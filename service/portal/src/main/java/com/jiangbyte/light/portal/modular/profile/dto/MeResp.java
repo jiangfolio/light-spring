@@ -1,0 +1,32 @@
+package com.jiangbyte.light.portal.modular.profile.dto;
+
+import lombok.Data;
+
+/** 当前用户信息响应。 */
+@Data
+public class MeResp {
+
+  /** 用户 ID（数字字符串） */
+  private String id;
+
+  /** 用户名 */
+  private String username;
+
+  /** 昵称 */
+  private String nickname;
+
+  /** 头像 object_key */
+  private String avatar;
+
+  /** 绑定邮箱（未绑定为空串） */
+  private String email;
+
+  /** 状态："1" 启用 "0" 停用 */
+  private String status;
+
+  /** 注册时间（yyyy-MM-dd HH:mm:ss） */
+  private String createdAt;
+
+  /** 最近更新时间（yyyy-MM-dd HH:mm:ss） */
+  private String updatedAt;
+}

@@ -1,0 +1,36 @@
+package com.jiangbyte.light.system.modular.audit.controller;
+
+import com.jiangbyte.light.common.page.PageResult;
+import com.jiangbyte.light.common.response.ApiResponse;
+import com.jiangbyte.light.system.modular.audit.dto.AuditDtos.AuditLoginItem;
+import com.jiangbyte.light.system.modular.audit.dto.AuditDtos.AuditLoginMyPageQuery;
+import com.jiangbyte.light.system.modular.audit.dto.AuditDtos.AuditOperItem;
+import com.jiangbyte.light.system.modular.audit.dto.AuditDtos.AuditOperMyPageQuery;
+import com.jiangbyte.light.system.modular.audit.service.AuditLoginService;
+import com.jiangbyte.light.system.modular.audit.service.AuditOperService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** 我的审计日志接口（登录即可看自己的）。 */
+@RestController
+@RequestMapping("/api/v1/audit/my")
+@RequiredArgsConstructor
+public class AuditMyController {
+
+  private final AuditLoginService auditLoginService;
+  private final AuditOperService auditOperService;
+
+  /** 审计-我的登录日志。 */
+  @GetMapping("/login/page")
+  public ApiResponse<PageResult<AuditLoginItem>> loginPage(AuditLoginMyPageQuery query) {
+    return ApiResponse.ok(auditLoginService.myPage(query));
+  }
+
+  /** 审计-我的操作日志。 */
+  @GetMapping("/oper/page")
+  public ApiResponse<PageResult<AuditOperItem>> operPage(AuditOperMyPageQuery query) {
+    return ApiResponse.ok(auditOperService.myPage(query));
+  }
+}

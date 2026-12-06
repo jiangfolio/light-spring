@@ -1,0 +1,46 @@
+server:
+  port: 8889
+
+spring:
+  application:
+    name: demoservice
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/light_spring?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: infra123!
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: infra123!
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      id-type: auto
+
+light:
+  # demoservice 对齐 gozero demo：本地 SignSecret + root 仍进程注入（无 sys_config 热更）
+  storage:
+    root: data/storage/objects
+    sign-secret: demoservice-local-sign-secret
+    chunk-size: 8388608
+    max-parts: 10000
+  pwd:
+    private-key: c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e5925
+
+sa-token:
+  token-name: Authorization
+  token-prefix: ""
+  is-read-header: true
+  is-read-cookie: false
+  timeout: 604800
+  active-timeout: 7200
+  is-concurrent: true
+  is-share: false

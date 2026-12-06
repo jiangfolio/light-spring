@@ -1,0 +1,16 @@
+target/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+*.log
+.DS_Store
+web/node_modules/
+web/**/node_modules/
+web/**/dist/
+data/
+**/data/storage/
+*.class
+.factorypath

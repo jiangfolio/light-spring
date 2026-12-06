@@ -1,0 +1,47 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: system
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/light_spring?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: infra123!
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: infra123!
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+
+light:
+  # 管理端前端根地址（密码重置邮件链接）；对齐 gozero FrontendBaseURL
+  frontend-base-url: http://127.0.0.1:8081
+  # 对齐 gozero PwdCipher.PrivateKey；同时作为本地存储 HMAC 签名密钥（不进 Storage yaml）
+  pwd:
+    private-key: c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e5925
+  # 对齐 gozero Storage：yaml 仅 AllowInsecurePublicURL；运营项在 sys_config
+  storage:
+    allow-insecure-public-url: true
+
+sa-token:
+  token-name: Authorization
+  token-prefix: ""
+  is-read-header: true
+  is-read-cookie: false
+  timeout: 604800
+  active-timeout: 7200
+  is-concurrent: true
+  is-share: false
+  alone-redis:
+    database: 1
