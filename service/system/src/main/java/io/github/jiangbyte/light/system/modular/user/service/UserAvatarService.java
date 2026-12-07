@@ -107,9 +107,7 @@ public class UserAvatarService {
     // 2. 校验文件归属：本人上传、biz_type=avatar、安全图片类型
     SysFile fileRow =
         fileMapper.selectOne(
-            new LambdaQueryWrapper<SysFile>()
-                .eq(SysFile::getObjectKey, objectKey)
-                .last("LIMIT 1"));
+            new LambdaQueryWrapper<SysFile>().eq(SysFile::getObjectKey, objectKey).last("LIMIT 1"));
     if (fileRow == null) {
       throw BizException.badRequest("头像文件不存在，请先上传");
     }

@@ -263,9 +263,7 @@ public class AuthSessionService {
     }
   }
 
-  /**
-   * 登录失败计数：单条原子 SQL 累加 fail_count，达阈同步写 locked_until（对齐 gozero IncrFailCount）。
-   */
+  /** 登录失败计数：单条原子 SQL 累加 fail_count，达阈同步写 locked_until（对齐 gozero IncrFailCount）。 */
   private void recordLoginFailure(BizUser user) {
     // 1. 计算锁定截止时间（仅当本次累加后达阈时由 SQL IF 写入）
     LocalDateTime lockUntil = LocalDateTime.now().plusMinutes(LOCK_MINUTES);
@@ -277,8 +275,7 @@ public class AuthSessionService {
             .setSql(
                 "fail_count = IFNULL(fail_count, 0) + 1, locked_until = IF(fail_count >= {0}, {1},"
                     + " locked_until)",
-                MAX_FAIL_ATTEMPTS,
-                lockUntil)
+                MAX_FAIL_ATTEMPTS, lockUntil)
             .set(BizUser::getUpdatedAt, LocalDateTime.now()));
     // 3. 回读失败次数写日志（不影响锁定裁决，裁决已由 SQL 完成）
     BizUser latest = bizUserMapper.selectById(user.getId());

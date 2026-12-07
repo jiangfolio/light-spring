@@ -1,6 +1,7 @@
 package io.github.jiangbyte.light.system.core.support;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.system.modular.org.entity.SysOrg;
 import io.github.jiangbyte.light.system.modular.org.mapper.SysOrgMapper;
@@ -19,7 +20,6 @@ import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import io.github.jiangbyte.light.common.auth.CurrentUser;
 
 /**
  * 数据范围解析与校验（对齐 gozero RbacGuard.ResolveDataScope / datascope）。 1本人 / 2本部门 / 3本部门及以下 / 4指定部门 /
@@ -247,10 +247,7 @@ public class DataScopeSupport {
     return result;
   }
 
-  /**
-   * 数据范围结果：全局 / 仅本人 / 组织集合（空集合表示无权限）。
-   * 密封层次保证断言与分页过滤可穷尽匹配。
-   */
+  /** 数据范围结果：全局 / 仅本人 / 组织集合（空集合表示无权限）。 密封层次保证断言与分页过滤可穷尽匹配。 */
   public sealed interface DataScopeResult
       permits DataScopeResult.All, DataScopeResult.SelfOnly, DataScopeResult.Orgs {
 

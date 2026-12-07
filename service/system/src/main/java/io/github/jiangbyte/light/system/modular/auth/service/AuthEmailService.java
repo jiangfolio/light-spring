@@ -1,9 +1,9 @@
 package io.github.jiangbyte.light.system.modular.auth.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.system.core.support.CaptchaSupport;
-import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.system.core.support.OtpSupport;
 import io.github.jiangbyte.light.system.modular.auth.dto.AuthDtos.BindEmailConfirmReq;
 import io.github.jiangbyte.light.system.modular.auth.dto.AuthDtos.BindEmailSendReq;

@@ -8,9 +8,7 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 
 /** 管理端个人中心：SysUser → ProfileMeResp（orgName 由调用方补齐）。 */
-@Mapper(
-    componentModel = MappingConstants.ComponentModel.SPRING,
-    uses = NumberStringConvert.class)
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, uses = NumberStringConvert.class)
 public interface ProfileConvert {
 
   /** 当前用户信息；orgName 忽略，由 Service 查询后写入。 */

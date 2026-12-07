@@ -11,9 +11,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class CsvExporter {
 
-  /**
-   * 写出 CSV：headers 为表头，rows 为每行单元格。
-   */
+  /** 写出 CSV：headers 为表头，rows 为每行单元格。 */
   public void write(
       HttpServletResponse response, String filename, List<String> headers, List<List<String>> rows)
       throws IOException {

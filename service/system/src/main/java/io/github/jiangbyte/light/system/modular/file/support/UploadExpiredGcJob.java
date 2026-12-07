@@ -6,9 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/**
- * 上传会话过期 GC 定时任务（对齐 gozero Manager.StartExpiredGC，默认 15 分钟）。
- */
+/** 上传会话过期 GC 定时任务（对齐 gozero Manager.StartExpiredGC，默认 15 分钟）。 */
 @Slf4j
 @Component
 @RequiredArgsConstructor

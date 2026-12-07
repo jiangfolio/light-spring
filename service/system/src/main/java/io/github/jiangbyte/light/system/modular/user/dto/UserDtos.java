@@ -3,8 +3,8 @@ package io.github.jiangbyte.light.system.modular.user.dto;
 import io.github.jiangbyte.light.system.modular.resource.dto.ResourceDtos;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
-import java.util.List;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.Data;
 
 /** 用户域契约：管理、头像、角色绑定与用户资源。 */

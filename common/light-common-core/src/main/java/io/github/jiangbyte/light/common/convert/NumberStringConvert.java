@@ -2,9 +2,7 @@ package io.github.jiangbyte.light.common.convert;
 
 import org.springframework.stereotype.Component;
 
-/**
- * 出站数字 → 数字字符串（API 边界约定）；供 MapStruct {@code uses} 与业务手写复用。
- */
+/** 出站数字 → 数字字符串（API 边界约定）；供 MapStruct {@code uses} 与业务手写复用。 */
 @Component
 public class NumberStringConvert {
 

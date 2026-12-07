@@ -6,13 +6,13 @@ import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.crypto.Sm2PasswordCipher;
 import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.system.core.support.AdminSessionMetaStore;
 import io.github.jiangbyte.light.system.core.support.AppConfigSupport;
 import io.github.jiangbyte.light.system.core.support.AuditSupport;
 import io.github.jiangbyte.light.system.core.support.CaptchaSupport;
-import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.system.core.support.OtpSupport;
 import io.github.jiangbyte.light.system.core.support.PasswordSupport;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
@@ -283,8 +283,7 @@ public class AuthSessionService {
             .setSql(
                 "fail_count = IFNULL(fail_count, 0) + 1, locked_until = IF(fail_count >= {0}, {1},"
                     + " locked_until)",
-                maxFail,
-                lockUntil)
+                maxFail, lockUntil)
             .set(SysUser::getUpdatedBy, user.getId()));
     // 3. 回读失败次数，判断是否已锁定（踢会话仅在锁定时执行）
     SysUser latest = userMapper.selectById(user.getId());

@@ -57,9 +57,7 @@ public class ProfileAvatarService {
     // 3. 元数据须为 avatar；非法统一 404
     BizFile meta =
         bizFileMapper.selectOne(
-            new LambdaQueryWrapper<BizFile>()
-                .eq(BizFile::getObjectKey, avatarKey)
-                .last("LIMIT 1"));
+            new LambdaQueryWrapper<BizFile>().eq(BizFile::getObjectKey, avatarKey).last("LIMIT 1"));
     if (meta == null || !"avatar".equals(StrUtil.trimToEmpty(meta.getBizType()))) {
       throw BizException.of(404, "头像不存在");
     }
@@ -104,9 +102,7 @@ public class ProfileAvatarService {
     // 2. 校验文件归属：本人上传、biz_type=avatar、安全图片类型
     BizFile fileRow =
         bizFileMapper.selectOne(
-            new LambdaQueryWrapper<BizFile>()
-                .eq(BizFile::getObjectKey, avatarKey)
-                .last("LIMIT 1"));
+            new LambdaQueryWrapper<BizFile>().eq(BizFile::getObjectKey, avatarKey).last("LIMIT 1"));
     if (fileRow == null) {
       throw BizException.badRequest("头像文件不存在，请先上传");
     }

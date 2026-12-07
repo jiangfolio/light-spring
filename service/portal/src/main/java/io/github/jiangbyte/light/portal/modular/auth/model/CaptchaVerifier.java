@@ -1,6 +1,5 @@
 package io.github.jiangbyte.light.portal.modular.auth.model;
 
-
 import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.common.auth.LoginTypes;
 import io.github.jiangbyte.light.common.exception.BizException;

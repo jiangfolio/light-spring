@@ -12,18 +12,14 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-/**
- * C 端公开接口按 IP 周期限流（对齐 gozero portal:rl: / PeriodLimit）。 覆盖登录/注册/发码/找回、验证码、公钥。
- */
+/** C 端公开接口按 IP 周期限流（对齐 gozero portal:rl: / PeriodLimit）。 覆盖登录/注册/发码/找回、验证码、公钥。 */
 @Component
 @RequiredArgsConstructor
 public class RateLimitInterceptor implements HandlerInterceptor {
 
   private static final String KEY_PREFIX = "portal:rl:";
 
-  /**
-   * 对齐 gozero PeriodLimit：原子 INCR；首击设 EXPIRE；若键已存在但无 TTL（TTL 小于 0）则补设，防止永不失效。
-   */
+  /** 对齐 gozero PeriodLimit：原子 INCR；首击设 EXPIRE；若键已存在但无 TTL（TTL 小于 0）则补设，防止永不失效。 */
   private static final DefaultRedisScript<Long> PERIOD_INCR_SCRIPT = new DefaultRedisScript<>();
 
   static {
@@ -74,8 +70,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     // 2. Lua 原子计数 + 窗口 TTL（对齐 PeriodLimit；超配额拒绝）
     String ip = CurrentUser.clientIp(request);
     String key = KEY_PREFIX + suffix + ip;
-    Long count =
-        redis.execute(PERIOD_INCR_SCRIPT, List.of(key), String.valueOf(period));
+    Long count = redis.execute(PERIOD_INCR_SCRIPT, List.of(key), String.valueOf(period));
     if (count != null && count > quota) {
       throw BizException.of(429, "请求过于频繁，请稍后再试");
     }

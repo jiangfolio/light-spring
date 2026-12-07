@@ -9,9 +9,7 @@ import tools.jackson.databind.ext.javatime.deser.LocalDateTimeDeserializer;
 import tools.jackson.databind.ext.javatime.ser.LocalDateTimeSerializer;
 import tools.jackson.databind.module.SimpleModule;
 
-/**
- * 出入站 LocalDateTime 统一 yyyy-MM-dd HH:mm:ss（全局 Jackson，替代手写 format）。
- */
+/** 出入站 LocalDateTime 统一 yyyy-MM-dd HH:mm:ss（全局 Jackson，替代手写 format）。 */
 @Configuration
 public class JacksonTimeConfig {
 

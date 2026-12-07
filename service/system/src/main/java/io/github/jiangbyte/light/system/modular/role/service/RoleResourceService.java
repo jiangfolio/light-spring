@@ -2,8 +2,8 @@ package io.github.jiangbyte.light.system.modular.role.service;
 
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
+import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.common.util.IdUtil;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
 import io.github.jiangbyte.light.system.modular.resource.entity.SysResource;

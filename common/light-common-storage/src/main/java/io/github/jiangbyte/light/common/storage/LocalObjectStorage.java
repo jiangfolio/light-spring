@@ -33,10 +33,8 @@ public class LocalObjectStorage {
   /** 已完成状态（与 UploadSession / DB 枚举一致；完成会话不应被 GC） */
   private static final int STATUS_COMPLETED = 1;
 
-  private static final Pattern EXPIRE_AT_RE =
-      Pattern.compile("\"expireAt\"\\s*:\\s*(\\d+)");
-  private static final Pattern CREATED_AT_RE =
-      Pattern.compile("\"createdAt\"\\s*:\\s*(\\d+)");
+  private static final Pattern EXPIRE_AT_RE = Pattern.compile("\"expireAt\"\\s*:\\s*(\\d+)");
+  private static final Pattern CREATED_AT_RE = Pattern.compile("\"createdAt\"\\s*:\\s*(\\d+)");
   private static final Pattern STATUS_RE = Pattern.compile("\"status\"\\s*:\\s*(\\d+)");
 
   @Getter private final Path root;

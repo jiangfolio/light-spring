@@ -12,9 +12,7 @@ import org.mapstruct.MappingConstants;
 import org.mapstruct.MappingTarget;
 
 /** 快捷入口实体 → 出站 DTO（关联资源展示字段）。 */
-@Mapper(
-    componentModel = MappingConstants.ComponentModel.SPRING,
-    uses = NumberStringConvert.class)
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, uses = NumberStringConvert.class)
 public interface ShortcutConvert {
 
   /** 快捷入口行；资源缺失时标题/路径/图标置空串占位。 */

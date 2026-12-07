@@ -13,9 +13,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
-/**
- * 线程复用入口：内置 common/io 共享池，并支持按参数创建/注册自定义池（纯代码配置，不读 yaml）。
- */
+/** 线程复用入口：内置 common/io 共享池，并支持按参数创建/注册自定义池（纯代码配置，不读 yaml）。 */
 public final class ThreadPools {
 
   private static final RejectedExecutionHandler CALLER_RUNS =
@@ -40,7 +38,8 @@ public final class ThreadPools {
           60L);
 
   static {
-    Runtime.getRuntime().addShutdownHook(new Thread(ThreadPools::shutdownAll, "light-thread-shutdown"));
+    Runtime.getRuntime()
+        .addShutdownHook(new Thread(ThreadPools::shutdownAll, "light-thread-shutdown"));
   }
 
   private ThreadPools() {}

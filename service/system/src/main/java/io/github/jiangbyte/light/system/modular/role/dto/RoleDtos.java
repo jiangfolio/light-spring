@@ -2,8 +2,8 @@ package io.github.jiangbyte.light.system.modular.role.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
-import java.util.List;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.Data;
 
 /** 角色域契约：管理、角色资源绑定。 */

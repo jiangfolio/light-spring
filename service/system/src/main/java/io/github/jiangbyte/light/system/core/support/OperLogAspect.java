@@ -179,8 +179,7 @@ public class OperLogAspect {
   }
 
   private HttpServletRequest currentRequest() {
-    if (RequestContextHolder.getRequestAttributes()
-        instanceof ServletRequestAttributes attrs) {
+    if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
       return attrs.getRequest();
     }
     return null;

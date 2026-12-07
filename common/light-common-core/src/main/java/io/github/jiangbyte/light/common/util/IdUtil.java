@@ -4,10 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.common.exception.BizException;
 import java.util.List;
 
-/**
- * 出入站数字字符串解析：站内转数值类型。
- * 合并原 system Numbers / 部分 IdUtil 能力。
- */
+/** 出入站数字字符串解析：站内转数值类型。 合并原 system Numbers / 部分 IdUtil 能力。 */
 public final class IdUtil {
 
   private IdUtil() {}

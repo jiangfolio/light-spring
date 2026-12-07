@@ -13,9 +13,7 @@ import org.mapstruct.MappingTarget;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** 文件元数据实体 → 出站 DTO（sys / biz 同源字段）。 */
-@Mapper(
-    componentModel = MappingConstants.ComponentModel.SPRING,
-    uses = NumberStringConvert.class)
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, uses = NumberStringConvert.class)
 public abstract class FileInfoConvert {
 
   @Autowired protected StorageManager storageManager;

@@ -1,8 +1,8 @@
 package io.github.jiangbyte.light.system.modular.org.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import java.util.List;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.Data;
 
 /** 组织域契约：分页 / 树 / 详情与增改。 */

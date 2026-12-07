@@ -1,8 +1,8 @@
 package io.github.jiangbyte.light.system.modular.shortcut.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import java.util.List;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.Data;
 
 /** 快捷入口域契约。 */

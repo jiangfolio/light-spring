@@ -7,9 +7,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.MappingConstants;
 
 /** 门户用户实体 → 出站 DTO。 */
-@Mapper(
-    componentModel = MappingConstants.ComponentModel.SPRING,
-    uses = NumberStringConvert.class)
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, uses = NumberStringConvert.class)
 public interface BizUserConvert {
 
   /** 门户用户列表/详情行。 */

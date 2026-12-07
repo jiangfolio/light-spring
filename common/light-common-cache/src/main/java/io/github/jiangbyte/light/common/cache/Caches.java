@@ -5,9 +5,7 @@ import io.github.jiangbyte.light.common.cache.redis.RedisCacheOperator;
 import java.time.Duration;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
-/**
- * 缓存工厂：按需创建 Caffeine / Redis 实例（代码配置，不绑固定两级模式）。
- */
+/** 缓存工厂：按需创建 Caffeine / Redis 实例（代码配置，不绑固定两级模式）。 */
 public final class Caches {
 
   private Caches() {}

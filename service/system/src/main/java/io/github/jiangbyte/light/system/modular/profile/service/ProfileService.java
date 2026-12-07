@@ -1,8 +1,8 @@
 package io.github.jiangbyte.light.system.modular.profile.service;
 
 import cn.hutool.core.util.StrUtil;
-import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
+import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.system.modular.org.entity.SysOrg;
 import io.github.jiangbyte.light.system.modular.org.mapper.SysOrgMapper;
 import io.github.jiangbyte.light.system.modular.profile.convert.ProfileConvert;

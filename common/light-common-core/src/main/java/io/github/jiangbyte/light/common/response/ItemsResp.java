@@ -4,9 +4,7 @@ import java.util.Collections;
 import java.util.List;
 import lombok.Data;
 
-/**
- * 列表/树出站包装（对齐 gozero {@code Items []T `json:"items"`}）。
- */
+/** 列表/树出站包装（对齐 gozero {@code Items []T `json:"items"`}）。 */
 @Data
 public class ItemsResp<T> {
 

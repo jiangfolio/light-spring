@@ -8,9 +8,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.MappingConstants;
 
 /** 系统配置实体 → 出站 DTO。 */
-@Mapper(
-    componentModel = MappingConstants.ComponentModel.SPRING,
-    uses = NumberStringConvert.class)
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, uses = NumberStringConvert.class)
 public interface ConfigConvert {
 
   /** 配置列表/详情行。 */

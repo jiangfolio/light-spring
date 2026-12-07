@@ -8,14 +8,10 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 
 /** 管理端登录用户信息转换。 */
-@Mapper(
-    componentModel = MappingConstants.ComponentModel.SPRING,
-    uses = NumberStringConvert.class)
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, uses = NumberStringConvert.class)
 public interface AuthUserConvert {
 
   /** 登录响应中的用户摘要。 */
-  @Mapping(
-      target = "email",
-      expression = "java(user.getEmail() == null ? \"\" : user.getEmail())")
+  @Mapping(target = "email", expression = "java(user.getEmail() == null ? \"\" : user.getEmail())")
   LoginUser toLoginUser(SysUser user);
 }

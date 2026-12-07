@@ -2,13 +2,13 @@ package io.github.jiangbyte.light.system.core.support;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
+import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
-import io.github.jiangbyte.light.common.auth.CurrentUser;
 
 /** 敏感操作二次确认票据：一次性、短有效期（X-Reauth-Ticket 请求头）。 */
 @Component

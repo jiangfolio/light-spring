@@ -4,8 +4,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * 非 Jackson 边界的时间互转（query 字符串、审计哈希拼接、CSV 单元格等）。
- * HTTP JSON 请用 {@link LocalDateTime} 字段，由全局 Jackson 配置序列化为 yyyy-MM-dd HH:mm:ss。
+ * 非 Jackson 边界的时间互转（query 字符串、审计哈希拼接、CSV 单元格等）。 HTTP JSON 请用 {@link LocalDateTime} 字段，由全局 Jackson
+ * 配置序列化为 yyyy-MM-dd HH:mm:ss。
  */
 public final class TimeUtil {
 

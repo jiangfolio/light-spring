@@ -13,9 +13,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * 带代际短缓存的应用配置读取（system/portal 共用键空间）。写路径调用 {@link #invalidate()} 推进 gen，读侧立刻 miss 回源 DB。
- */
+/** 带代际短缓存的应用配置读取（system/portal 共用键空间）。写路径调用 {@link #invalidate()} 推进 gen，读侧立刻 miss 回源 DB。 */
 @Slf4j
 public class AppConfigService implements StorageConfigSource {
 

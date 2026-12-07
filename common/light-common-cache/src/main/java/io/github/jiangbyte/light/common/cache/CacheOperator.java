@@ -3,9 +3,7 @@ package io.github.jiangbyte.light.common.cache;
 import java.time.Duration;
 import java.util.Collection;
 
-/**
- * 缓存门面：Caffeine / Redis 各自实现本接口，业务按需注入或用 {@link Caches} 创建，不强制两级叠加。
- */
+/** 缓存门面：Caffeine / Redis 各自实现本接口，业务按需注入或用 {@link Caches} 创建，不强制两级叠加。 */
 public interface CacheOperator {
 
   /** 读取字符串；缺失返回 null。 */

@@ -194,8 +194,7 @@ public class FileUploadService {
     String uploadId = requireUploadId(req.getUploadId());
     requireOwnedSession(uploadId, req.getObjectKey());
     // 2. 先 CAS：UPLOADING → ABORTED；抢不到说明已完成/已中止
-    if (!casUploadStatus(
-        uploadId, BizFileUpload.STATUS_UPLOADING, BizFileUpload.STATUS_ABORTED)) {
+    if (!casUploadStatus(uploadId, BizFileUpload.STATUS_UPLOADING, BizFileUpload.STATUS_ABORTED)) {
       throw BizException.of(409, "上传会话状态不允许此操作");
     }
     // 3. CAS 成功后再清理会话目录（session.json + 已上传分片）
@@ -328,9 +327,7 @@ public class FileUploadService {
     return resp;
   }
 
-  /**
-   * 短事务落库元数据并 CAS 会话状态；CAS 抢不到则抛 409 并回滚元数据写入。
-   */
+  /** 短事务落库元数据并 CAS 会话状态；CAS 抢不到则抛 409 并回滚元数据写入。 */
   private long persistCompleteMetaAndCas(
       UploadSession session,
       String uploadId,
@@ -692,8 +689,7 @@ public class FileUploadService {
       throw BizException.badRequest("object_key 与上传会话不一致");
     }
     // 过期会话拒绝继续分片/合并（对齐 gozero ExpireAt 校验）
-    if (session.getExpireAt() > 0
-        && Instant.now().getEpochSecond() > session.getExpireAt()) {
+    if (session.getExpireAt() > 0 && Instant.now().getEpochSecond() > session.getExpireAt()) {
       throw BizException.badRequest("上传会话已过期");
     }
     return session;

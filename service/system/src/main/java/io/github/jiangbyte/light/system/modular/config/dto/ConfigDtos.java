@@ -2,8 +2,8 @@ package io.github.jiangbyte.light.system.modular.config.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
-import java.util.List;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.Data;
 
 /** 配置域契约：通用配置页、安全配置页与公开白名单。 */

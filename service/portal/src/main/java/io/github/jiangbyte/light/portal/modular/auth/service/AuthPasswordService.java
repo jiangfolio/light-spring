@@ -59,7 +59,8 @@ public class AuthPasswordService {
   private final PasswordPolicyService passwordPolicyService;
   private final CaptchaVerifier captchaVerifier;
   private final StringRedisTemplate stringRedisTemplate;
-  private final io.github.jiangbyte.light.portal.modular.config.model.SysConfigReader sysConfigReader;
+  private final io.github.jiangbyte.light.portal.modular.config.model.SysConfigReader
+      sysConfigReader;
   private final PortalConfig.AppProperties appProperties;
 
   /** 修改密码：校验原密码 + 新密码策略 + 历史不复用，成功后全端强退。 */

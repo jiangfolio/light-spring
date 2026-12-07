@@ -1,8 +1,8 @@
 package io.github.jiangbyte.light.system.modular.dict.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import java.util.List;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.Data;
 
 /** 字典域契约：类型（parent_id=0）与项同表。 */

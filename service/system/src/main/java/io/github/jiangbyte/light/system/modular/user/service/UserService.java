@@ -4,14 +4,14 @@ import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.crypto.Sm2PasswordCipher;
 import io.github.jiangbyte.light.common.exception.BizException;
+import io.github.jiangbyte.light.common.page.PageQuery;
 import io.github.jiangbyte.light.common.page.PageResult;
 import io.github.jiangbyte.light.common.response.IdResp;
 import io.github.jiangbyte.light.common.response.IdsReq;
-import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.util.IdUtil;
-import io.github.jiangbyte.light.common.page.PageQuery;
 import io.github.jiangbyte.light.system.core.support.DataScopeSupport;
 import io.github.jiangbyte.light.system.core.support.PasswordSupport;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
@@ -225,8 +225,7 @@ public class UserService {
       if (orgMapper.selectById(orgId) == null) {
         throw BizException.badRequest("所属组织不存在");
       }
-      dataScopeSupport.assertAllowOrg(
-          dataScopeSupport.resolve(CurrentUser.userId()), 0, orgId);
+      dataScopeSupport.assertAllowOrg(dataScopeSupport.resolve(CurrentUser.userId()), 0, orgId);
     }
     // 3. 改密：解密 + 策略 + 历史防复用，置强制改密
     String newHash = null;
@@ -303,5 +302,4 @@ public class UserService {
     }
     return result;
   }
-
 }

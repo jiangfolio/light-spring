@@ -11,9 +11,7 @@ import org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfigurat
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
-/**
- * 分别装配 Caffeine / Redis 两套 CacheOperator，业务按 Bean 名或 Qualifier 选用；不强制两级叠加。
- */
+/** 分别装配 Caffeine / Redis 两套 CacheOperator，业务按 Bean 名或 Qualifier 选用；不强制两级叠加。 */
 @AutoConfiguration(after = DataRedisAutoConfiguration.class)
 public class CacheAutoConfiguration {
 
