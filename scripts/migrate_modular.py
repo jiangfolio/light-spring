@@ -84,7 +84,7 @@ def migrate_app(app: str, domain_map: dict[str, str], core_map: dict[str, str], 
         if rel_s in core_config_files:
             new_rel = Path("core/config") / rel.name
             old_pkg = package_of(java)
-            new_pkg = f"com.jiangbyte.light.{app}.core.config"
+            new_pkg = f"io.github.jiangbyte.light.{app}.core.config"
             moves.append((java, base / new_rel, old_pkg, new_pkg))
             continue
 
@@ -95,7 +95,7 @@ def migrate_app(app: str, domain_map: dict[str, str], core_map: dict[str, str], 
             new_rel = Path("core") / layer / rel.name
             # keep nested under support? flatten
             old_pkg = package_of(java)
-            new_pkg = f"com.jiangbyte.light.{app}.core.{layer}"
+            new_pkg = f"io.github.jiangbyte.light.{app}.core.{layer}"
             moves.append((java, base / new_rel, old_pkg, new_pkg))
             continue
 
@@ -115,7 +115,7 @@ def migrate_app(app: str, domain_map: dict[str, str], core_map: dict[str, str], 
                 # remaining config files → core.config
                 new_rel = Path("core/config") / rel.name
                 old_pkg = package_of(java)
-                new_pkg = f"com.jiangbyte.light.{app}.core.config"
+                new_pkg = f"io.github.jiangbyte.light.{app}.core.config"
                 moves.append((java, base / new_rel, old_pkg, new_pkg))
             continue
 
@@ -125,7 +125,7 @@ def migrate_app(app: str, domain_map: dict[str, str], core_map: dict[str, str], 
             pass
         new_rel = Path("modular") / domain / layer / rel.name
         old_pkg = package_of(java)
-        new_pkg = f"com.jiangbyte.light.{app}.modular.{domain}.{layer}"
+        new_pkg = f"io.github.jiangbyte.light.{app}.modular.{domain}.{layer}"
         moves.append((java, base / new_rel, old_pkg, new_pkg))
 
     # execute moves

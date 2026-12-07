@@ -1,4 +1,6 @@
 -- 存储 Local.Root / S3 密钥迁入 sys_config（幂等）
+USE light_spring;
+
 SET NAMES utf8mb4;
 
 INSERT INTO sys_config (config_key, config_value, value_type, group_name, remark, status, created_by, updated_by)

@@ -1,4 +1,6 @@
 -- 允许上传的文件扩展名白名单（运维可调；上传 init 强制校验）
+USE light_spring;
+
 INSERT INTO sys_config (config_key, config_value, value_type, group_name, remark, status, created_by, updated_by)
 SELECT 'storage.allowed_extensions',
        'jpg,jpeg,png,gif,webp,bmp,pdf,txt,csv,doc,docx,xls,xlsx,ppt,pptx,zip,7z,mp3,mp4',

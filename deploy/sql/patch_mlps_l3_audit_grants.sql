@@ -7,4 +7,6 @@
 -- FLUSH PRIVILEGES;
 --
 -- 本文件默认不执行任何变更，仅作部署说明。
+USE light_spring;
+
 SELECT 'review and apply REVOKE manually' AS notice;

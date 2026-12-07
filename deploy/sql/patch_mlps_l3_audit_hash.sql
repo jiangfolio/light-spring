@@ -1,4 +1,6 @@
 -- 三级等保：审计表 SM3 哈希链列（幂等）
+USE light_spring;
+
 SET NAMES utf8mb4;
 
 SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sys_login_log' AND COLUMN_NAME='prev_hash');

@@ -1,4 +1,6 @@
 -- sys_file / biz_file 元数据与上传会话 + 管理端 RBAC（幂等）
+USE light_spring;
+
 SET NAMES utf8mb4;
 SET @sys = 0;
 SET @role_id = 1;

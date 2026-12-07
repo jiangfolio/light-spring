@@ -1,4 +1,6 @@
 -- RateLimit / Storage 迁入 sys_config（幂等）
+USE light_spring;
+
 SET NAMES utf8mb4;
 
 -- 限流（安全分组）

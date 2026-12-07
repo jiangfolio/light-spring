@@ -1,4 +1,6 @@
 -- 等保二级：审计日志导出权限（幂等补丁）
+USE light_spring;
+
 SET @sys = 0;
 SET @menu_audit_login = 53;
 SET @menu_audit_oper = 56;

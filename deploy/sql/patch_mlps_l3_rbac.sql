@@ -1,4 +1,6 @@
 -- 三级等保：三员角色种子 + 审计完整性/解锁按钮权限（幂等）
+USE light_spring;
+
 SET NAMES utf8mb4;
 
 -- 按钮：用户解锁

@@ -6,8 +6,10 @@ spring:
     name: system
   jackson:
     property-naming-strategy: SNAKE_CASE
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
   datasource:
-    url: jdbc:mysql://127.0.0.1:3306/light_spring?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    url: jdbc:mysql://127.0.0.1:3306/light_spring?useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_0900_ai_ci&serverTimezone=Asia/Shanghai
     username: root
     password: infra123!
     driver-class-name: com.mysql.cj.jdbc.Driver

@@ -1,4 +1,6 @@
 -- 三级等保：用户邮箱字段 + OTP 相关动态配置（幂等）
+USE light_spring;
+
 SET NAMES utf8mb4;
 
 -- sys_user.email

@@ -1,0 +1,72 @@
+package io.github.jiangbyte.light.demoservice.modular.file.controller;
+
+import io.github.jiangbyte.light.common.response.ApiResponse;
+import io.github.jiangbyte.light.demoservice.modular.file.dto.FilePutPartResp;
+import io.github.jiangbyte.light.demoservice.modular.file.dto.FileUploadAbortReq;
+import io.github.jiangbyte.light.demoservice.modular.file.dto.FileUploadCompleteReq;
+import io.github.jiangbyte.light.demoservice.modular.file.dto.FileUploadCompleteResp;
+import io.github.jiangbyte.light.demoservice.modular.file.dto.FileUploadInitReq;
+import io.github.jiangbyte.light.demoservice.modular.file.dto.FileUploadInitResp;
+import io.github.jiangbyte.light.demoservice.modular.file.dto.FileUploadPartUrlReq;
+import io.github.jiangbyte.light.demoservice.modular.file.dto.FileUploadPartUrlResp;
+import io.github.jiangbyte.light.demoservice.modular.file.dto.FileUploadPartsResp;
+import io.github.jiangbyte.light.demoservice.modular.file.service.FileUploadService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** 分片上传接口：init / abort / complete / part(PUT) / part/url / parts。 */
+@RestController
+@RequestMapping("/api/v1/file/upload")
+@RequiredArgsConstructor
+public class FileUploadController {
+
+  private final FileUploadService fileUploadService;
+
+  /** POST /api/v1/file/upload/init：初始化分片上传。 */
+  @PostMapping("/init")
+  public ApiResponse<FileUploadInitResp> init(@RequestBody FileUploadInitReq req) {
+    return ApiResponse.ok(fileUploadService.init(req));
+  }
+
+  /** POST /api/v1/file/upload/abort：取消分片上传。 */
+  @PostMapping("/abort")
+  public ApiResponse<Void> abort(@RequestBody FileUploadAbortReq req) {
+    fileUploadService.abort(req);
+    return ApiResponse.ok();
+  }
+
+  /** POST /api/v1/file/upload/complete：完成分片上传。 */
+  @PostMapping("/complete")
+  public ApiResponse<FileUploadCompleteResp> complete(@RequestBody FileUploadCompleteReq req) {
+    return ApiResponse.ok(fileUploadService.complete(req));
+  }
+
+  /** PUT /api/v1/file/upload/part：直传分片（请求体为二进制）。 */
+  @PutMapping("/part")
+  public ApiResponse<FilePutPartResp> putPart(
+      @RequestParam(name = "key") String key,
+      @RequestParam(name = "upload_id") String uploadId,
+      @RequestParam(name = "part_number") String partNumber,
+      @RequestBody byte[] body) {
+    return ApiResponse.ok(fileUploadService.putPart(key, uploadId, partNumber, body));
+  }
+
+  /** POST /api/v1/file/upload/part/url：获取分片签名上传 URL。 */
+  @PostMapping("/part/url")
+  public ApiResponse<FileUploadPartUrlResp> partUrl(@RequestBody FileUploadPartUrlReq req) {
+    return ApiResponse.ok(fileUploadService.partUrl(req));
+  }
+
+  /** GET /api/v1/file/upload/parts：已上传分片列表。 */
+  @GetMapping("/parts")
+  public ApiResponse<FileUploadPartsResp> parts(
+      @RequestParam(name = "key") String key, @RequestParam(name = "upload_id") String uploadId) {
+    return ApiResponse.ok(fileUploadService.listParts(key, uploadId));
+  }
+}

@@ -1,4 +1,6 @@
 -- 等保二级：空闲超时 + 单账号并发会话上限（幂等补丁）
+USE light_spring;
+
 SET @sys = 0;
 SET @cfg_idle_ttl = 89;
 SET @cfg_max_sess = 90;
