@@ -1,0 +1,22 @@
+package io.github.jiangbyte.light.portal.api.profile;
+
+import io.github.jiangbyte.light.portal.api.profile.dto.ProfileAvatarUpdateReq;
+import io.github.jiangbyte.light.types.response.ApiResponse;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
+
+/**
+ * 门户头像 HTTP 契约：二进制读流与 object_key 更新。
+ */
+public interface IProfileAvatarApi {
+
+    /**
+     * 获取头像二进制流（内联展示，无需登录，不走 JSON 包络）。
+     */
+    ResponseEntity<Resource> get(String id);
+
+    /**
+     * 更新头像 object_key。
+     */
+    ApiResponse<Void> update(ProfileAvatarUpdateReq req);
+}

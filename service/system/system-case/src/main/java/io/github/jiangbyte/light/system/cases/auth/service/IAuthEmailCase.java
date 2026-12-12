@@ -1,0 +1,26 @@
+package io.github.jiangbyte.light.system.cases.auth.service;
+
+import io.github.jiangbyte.light.system.api.auth.dto.BindEmailConfirmReq;
+import io.github.jiangbyte.light.system.api.auth.dto.BindEmailSendReq;
+import io.github.jiangbyte.light.system.api.auth.dto.SendEmailCodeReq;
+
+/**
+ * 邮箱绑定与邮箱登录验证码用例契约。
+ */
+public interface IAuthEmailCase {
+
+    /**
+     * 发送邮箱登录验证码（公开端点，图形验证码前置）。
+     */
+    void sendLoginCode(SendEmailCodeReq req);
+
+    /**
+     * 绑定邮箱-发送验证码。
+     */
+    void sendBindCode(BindEmailSendReq req);
+
+    /**
+     * 绑定邮箱-确认：校验验证码后写入当前用户邮箱。
+     */
+    void bindConfirm(BindEmailConfirmReq req);
+}

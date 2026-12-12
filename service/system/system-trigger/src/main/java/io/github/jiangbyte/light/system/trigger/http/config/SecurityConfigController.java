@@ -1,0 +1,50 @@
+package io.github.jiangbyte.light.system.trigger.http.config;
+
+import cn.dev33.satoken.annotation.SaCheckPermission;
+import io.github.jiangbyte.light.types.page.PageResult;
+import io.github.jiangbyte.light.types.response.ApiResponse;
+import io.github.jiangbyte.light.system.types.perm.Perm;
+import io.github.jiangbyte.light.system.api.config.ISecurityConfigApi;
+import io.github.jiangbyte.light.system.api.config.dto.ConfigItem;
+import io.github.jiangbyte.light.system.api.config.dto.ConfigUpdateReq;
+import io.github.jiangbyte.light.system.api.config.dto.SecurityConfigPageQuery;
+import io.github.jiangbyte.light.system.cases.config.service.ISecurityConfigCase;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 网络安全策略配置接口。
+ */
+@RestController
+@RequestMapping("/api/v1/config/security")
+@RequiredArgsConstructor
+public class SecurityConfigController implements ISecurityConfigApi {
+
+    private final ISecurityConfigCase securityConfigCase;
+
+    /**
+     * 配置-安全策略分页。
+     */
+    @Override
+    @SaCheckPermission(value = Perm.SYSTEM_SECURITY_CONFIG_PAGE, type = "system")
+    @GetMapping("/page")
+    public ApiResponse<PageResult<ConfigItem>> page(SecurityConfigPageQuery query) {
+        return ApiResponse.ok(securityConfigCase.page(query));
+    }
+
+    /**
+     * 配置-安全策略更新（需二次确认）。
+     */
+    @Override
+    @SaCheckPermission(value = Perm.SYSTEM_SECURITY_CONFIG_UPDATE, type = "system")
+    @PostMapping("/update")
+    public ApiResponse<Void> update(@RequestBody @Valid ConfigUpdateReq req) {
+        securityConfigCase.update(req);
+        return ApiResponse.ok();
+    }
+}

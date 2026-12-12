@@ -1,0 +1,26 @@
+package io.github.jiangbyte.light.portal.cases.auth.service;
+
+import io.github.jiangbyte.light.portal.api.auth.dto.ChangePasswordReq;
+import io.github.jiangbyte.light.portal.api.auth.dto.ForgotResetReq;
+import io.github.jiangbyte.light.portal.api.auth.dto.ForgotSendCodeReq;
+
+/**
+ * 门户密码安全用例契约：修改密码与忘记密码重置。
+ */
+public interface IAuthPasswordCase {
+
+    /**
+     * 修改密码：校验原密码、策略与历史，更新哈希并记录历史。
+     */
+    void change(ChangePasswordReq req);
+
+    /**
+     * 忘记密码-发送重置链接（公开）：不暴露邮箱是否注册。
+     */
+    void forgotSendCode(ForgotSendCodeReq req);
+
+    /**
+     * 忘记密码-凭令牌重置（公开）：一次性消费令牌。
+     */
+    void forgotReset(ForgotResetReq req);
+}

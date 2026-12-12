@@ -19,7 +19,7 @@
     <description>light-spring：多应用 Spring Boot 脚手架（system / portal / demoservice）</description>
 
     <modules>
-        <module>common</module>
+        <module>shared</module>
         <module>service</module>
     </modules>
 
@@ -42,32 +42,37 @@
         <dependencies>
             <dependency>
                 <groupId>io.github.jiangbyte.light</groupId>
-                <artifactId>light-common-core</artifactId>
+                <artifactId>light-types</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.github.jiangbyte.light</groupId>
-                <artifactId>light-common-web</artifactId>
+                <artifactId>light-infrastructure-security</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.github.jiangbyte.light</groupId>
-                <artifactId>light-common-mybatis-plus</artifactId>
+                <artifactId>light-infrastructure-web</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.github.jiangbyte.light</groupId>
-                <artifactId>light-common-storage</artifactId>
+                <artifactId>light-infrastructure-mybatis-plus</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.github.jiangbyte.light</groupId>
-                <artifactId>light-common-cache</artifactId>
+                <artifactId>light-infrastructure-storage</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.github.jiangbyte.light</groupId>
-                <artifactId>light-common-auth</artifactId>
+                <artifactId>light-infrastructure-cache</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.jiangbyte.light</groupId>
+                <artifactId>light-infrastructure-auth</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>io.github.jiangbyte.light</groupId>
+        <artifactId>system</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+    <artifactId>system-app</artifactId>
+    <name>system-app</name>
+    <description>system 组成根：Application + config + resources（迁移期承载旧 MVC 代码）</description>
+    <dependencies>
+        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>system-trigger</artifactId></dependency>
+        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>system-infrastructure</artifactId></dependency>
+        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-types</artifactId></dependency>
+        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-security</artifactId></dependency>
+        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-web</artifactId></dependency>
+        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-mybatis-plus</artifactId></dependency>
+        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-cache</artifactId></dependency>
+        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-auth</artifactId></dependency>
+        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-storage</artifactId></dependency>
+        <dependency><groupId>cn.hutool</groupId><artifactId>hutool-captcha</artifactId></dependency>
+        <dependency><groupId>org.mapstruct</groupId><artifactId>mapstruct</artifactId></dependency>
+        <dependency><groupId>com.mysql</groupId><artifactId>mysql-connector-j</artifactId><scope>runtime</scope></dependency>
+        <dependency><groupId>org.projectlombok</groupId><artifactId>lombok</artifactId><optional>true</optional></dependency>
+        <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-aspectj</artifactId></dependency>
+        <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
+    </dependencies>
+    <build>
+        <resources>
+            <resource><directory>src/main/resources</directory></resource>
+            <resource>
+                <directory>src/main/java</directory>
+                <includes><include>**/*.xml</include></includes>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

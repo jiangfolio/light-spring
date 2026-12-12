@@ -1,4 +1,4 @@
-JAVA_HOME ?= /home/jiang/workspace/sdks/jdk-25
+JAVA_HOME := /home/jiang/workspace/sdks/jdk-25
 export JAVA_HOME
 export PATH := $(JAVA_HOME)/bin:$(PATH)
 MVN ?= mvn
@@ -13,10 +13,10 @@ build:
 	$(MVN) -DskipTests package
 
 run-system:
-	$(MVN) -pl service/system -am spring-boot:run
+	$(MVN) -pl service/system/system-app -am spring-boot:run
 
 run-portal:
-	$(MVN) -pl service/portal -am spring-boot:run
+	$(MVN) -pl service/portal/portal-app -am spring-boot:run
 
 run-demo:
 	$(MVN) -pl service/demoservice -am spring-boot:run

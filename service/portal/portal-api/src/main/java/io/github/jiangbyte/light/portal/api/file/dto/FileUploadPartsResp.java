@@ -1,0 +1,17 @@
+package io.github.jiangbyte.light.portal.api.file.dto;
+
+import java.util.List;
+
+import lombok.Data;
+
+/**
+ * 已上传分片列表响应。
+ */
+@Data
+public class FileUploadPartsResp {
+
+    /**
+     * 分片条目（按分片号升序）
+     */
+    private List<FileUploadPartItem> items;
+}

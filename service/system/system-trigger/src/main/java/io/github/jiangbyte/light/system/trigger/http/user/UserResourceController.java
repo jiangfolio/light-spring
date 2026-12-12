@@ -1,0 +1,34 @@
+package io.github.jiangbyte.light.system.trigger.http.user;
+
+import io.github.jiangbyte.light.types.response.ApiResponse;
+import io.github.jiangbyte.light.system.api.user.IUserResourceApi;
+import io.github.jiangbyte.light.system.api.user.dto.UserResourcesQuery;
+import io.github.jiangbyte.light.system.api.user.dto.UserResourcesResp;
+import io.github.jiangbyte.light.system.cases.user.service.IUserResourceCase;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 用户资源树接口。
+ *
+ * <p>自助菜单/权限接口：登录即可（服务内强制仅限本人），不加按钮权限门禁，否则无 system:user:resources 的内置角色登录会被 403（对齐 gozero
+ * UserResources）。
+ */
+@RestController
+@RequestMapping("/api/v1/user")
+@RequiredArgsConstructor
+public class UserResourceController implements IUserResourceApi {
+
+    private final IUserResourceCase userResourceCase;
+
+    /**
+     * 用户-用户资源树（user_id 缺省取当前登录人；仅允许查询本人）。
+     */
+    @Override
+    @GetMapping("/resources")
+    public ApiResponse<UserResourcesResp> resources(UserResourcesQuery query) {
+        return ApiResponse.ok(userResourceCase.resources(query));
+    }
+}
