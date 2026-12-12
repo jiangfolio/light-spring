@@ -1,6 +1,11 @@
 package io.github.jiangbyte.light.system.modular.user.mapper;
 
+import org.apache.ibatis.annotations.Mapper;
+
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import io.github.jiangbyte.light.system.modular.user.entity.SysUser;
 
-public interface SysUserMapper extends BaseMapper<SysUser> {}
+@Mapper
+
+public interface SysUserMapper extends BaseMapper<SysUser> {
+}

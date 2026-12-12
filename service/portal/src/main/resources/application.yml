@@ -20,6 +20,8 @@ spring:
       password: infra123!
 
 mybatis-plus:
+  # 常规用注解/BaseMapper；特殊场景 XML 放源码树 .../mapper/xml/ 下（随 src/main/java 打包）
+  mapper-locations: classpath*:io/github/jiangbyte/light/**/mapper/xml/*.xml
   configuration:
     map-underscore-to-camel-case: true
   global-config:

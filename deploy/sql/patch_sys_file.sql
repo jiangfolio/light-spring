@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS biz_file (
 
 CREATE TABLE IF NOT EXISTS sys_file_upload (
     id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-    upload_id       VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '存储层上传会话ID',
+    upload_id       VARCHAR(128)    NOT NULL DEFAULT '' COMMENT '存储层上传会话ID',
     object_key      VARCHAR(512)    NOT NULL DEFAULT '' COMMENT '对象存储键',
     original_name   VARCHAR(255)    NOT NULL DEFAULT '' COMMENT '原始文件名',
     content_type    VARCHAR(128)    NOT NULL DEFAULT '' COMMENT 'Content-Type',
@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS sys_file_upload (
 
 CREATE TABLE IF NOT EXISTS biz_file_upload (
     id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-    upload_id       VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '存储层上传会话ID',
+    upload_id       VARCHAR(128)    NOT NULL DEFAULT '' COMMENT '存储层上传会话ID',
     object_key      VARCHAR(512)    NOT NULL DEFAULT '' COMMENT '对象存储键',
     original_name   VARCHAR(255)    NOT NULL DEFAULT '' COMMENT '原始文件名',
     content_type    VARCHAR(128)    NOT NULL DEFAULT '' COMMENT 'Content-Type',

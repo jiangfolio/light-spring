@@ -53,6 +53,7 @@ CREATE TABLE sys_user (
     locked_until          DATETIME(3)  NULL DEFAULT NULL COMMENT '锁定截止时间',
     password_changed_at   DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '最近改密时间',
     must_change_password  TINYINT      NOT NULL DEFAULT 0 COMMENT '是否强制改密：1是 0否',
+    auth_version          BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '认证代际（改密/停用递增以吊销旧会话）',
     created_by            BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '创建人ID',
     updated_by            BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '更新人ID',
     created_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
@@ -238,7 +239,7 @@ CREATE TABLE biz_file (
 
 CREATE TABLE sys_file_upload (
     id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-    upload_id       VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '存储层上传会话ID',
+    upload_id       VARCHAR(128)    NOT NULL DEFAULT '' COMMENT '存储层上传会话ID',
     object_key      VARCHAR(512)    NOT NULL DEFAULT '' COMMENT '对象存储键',
     original_name   VARCHAR(255)    NOT NULL DEFAULT '' COMMENT '原始文件名',
     content_type    VARCHAR(128)    NOT NULL DEFAULT '' COMMENT 'Content-Type',
@@ -257,7 +258,7 @@ CREATE TABLE sys_file_upload (
 
 CREATE TABLE biz_file_upload (
     id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-    upload_id       VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '存储层上传会话ID',
+    upload_id       VARCHAR(128)    NOT NULL DEFAULT '' COMMENT '存储层上传会话ID',
     object_key      VARCHAR(512)    NOT NULL DEFAULT '' COMMENT '对象存储键',
     original_name   VARCHAR(255)    NOT NULL DEFAULT '' COMMENT '原始文件名',
     content_type    VARCHAR(128)    NOT NULL DEFAULT '' COMMENT 'Content-Type',
@@ -300,6 +301,7 @@ CREATE TABLE biz_user (
     locked_until          DATETIME(3)  NULL DEFAULT NULL COMMENT '锁定截止时间',
     password_changed_at   DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '最近改密时间',
     must_change_password  TINYINT      NOT NULL DEFAULT 0 COMMENT '是否强制改密：1是 0否',
+    auth_version          BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '认证代际（改密/停用递增以吊销旧会话）',
     created_by            BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '创建人ID',
     updated_by            BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '更新人ID',
     created_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
@@ -338,6 +340,7 @@ CREATE TABLE sys_login_log (
     message    VARCHAR(255) NOT NULL DEFAULT '' COMMENT '说明',
     prev_hash  VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '上一行 SM3',
     row_hash   VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '本行 SM3',
+    hash_version TINYINT     NOT NULL DEFAULT 0 COMMENT '哈希算法版本：0/1=|拼接 2=长度前缀',
     created_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     PRIMARY KEY (id),
     KEY idx_login_log_time (created_at),
@@ -359,11 +362,38 @@ CREATE TABLE sys_oper_log (
     message     VARCHAR(512) NOT NULL DEFAULT '' COMMENT '说明（可读摘要）',
     prev_hash   VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '上一行 SM3',
     row_hash    VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '本行 SM3',
+    hash_version TINYINT     NOT NULL DEFAULT 0 COMMENT '哈希算法版本：0/1=|拼接 2=长度前缀',
     created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     PRIMARY KEY (id),
     KEY idx_oper_log_time (created_at),
     KEY idx_oper_log_user (user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作审计日志';
+
+DROP TABLE IF EXISTS sys_audit_outbox;
+CREATE TABLE sys_audit_outbox (
+    id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    user_id       BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '操作人ID',
+    username      VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '操作人用户名',
+    module        VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '模块',
+    action        VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '动作',
+    method        VARCHAR(16)  NOT NULL DEFAULT '' COMMENT 'HTTP方法',
+    path          VARCHAR(255) NOT NULL DEFAULT '' COMMENT '请求路径',
+    req_body      VARCHAR(2000) NOT NULL DEFAULT '' COMMENT '请求摘要（已脱敏）',
+    ip            VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '客户端IP',
+    latency_ms    BIGINT       NOT NULL DEFAULT 0 COMMENT '耗时毫秒',
+    result        VARCHAR(16)  NOT NULL DEFAULT '' COMMENT '结果：success/fail',
+    message       VARCHAR(512) NOT NULL DEFAULT '' COMMENT '说明',
+    finalized     TINYINT      NOT NULL DEFAULT 0 COMMENT '是否已回填结果',
+    status        TINYINT      NOT NULL DEFAULT 0 COMMENT '0待处理 1处理中 2失败',
+    attempts      INT          NOT NULL DEFAULT 0 COMMENT '已尝试次数',
+    next_retry_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '下次重试时间',
+    locked_until  DATETIME(3)  NULL COMMENT '处理租约到期',
+    last_error    VARCHAR(512) NOT NULL DEFAULT '' COMMENT '最近错误',
+    created_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    PRIMARY KEY (id),
+    KEY idx_outbox_scan (status, next_retry_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作审计异步外箱';
 
 SET @org_id = 1;
 SET @user_id = 1;

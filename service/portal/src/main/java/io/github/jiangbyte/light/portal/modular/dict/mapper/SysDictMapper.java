@@ -5,4 +5,5 @@ import io.github.jiangbyte.light.portal.modular.dict.entity.SysDict;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface SysDictMapper extends BaseMapper<SysDict> {}
+public interface SysDictMapper extends BaseMapper<SysDict> {
+}

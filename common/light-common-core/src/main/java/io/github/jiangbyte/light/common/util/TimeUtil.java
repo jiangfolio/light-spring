@@ -9,20 +9,25 @@ import java.time.format.DateTimeFormatter;
  */
 public final class TimeUtil {
 
-  public static final DateTimeFormatter STD = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    public static final DateTimeFormatter STD = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-  private TimeUtil() {}
-
-  /** LocalDateTime 转文案；null 返回空串。 */
-  public static String format(LocalDateTime time) {
-    return time == null ? "" : STD.format(time);
-  }
-
-  /** 文案转 LocalDateTime；空白返回 null。 */
-  public static LocalDateTime parse(String raw) {
-    if (raw == null || raw.isBlank()) {
-      return null;
+    private TimeUtil() {
     }
-    return LocalDateTime.parse(raw.trim(), STD);
-  }
+
+    /**
+     * LocalDateTime 转文案；null 返回空串。
+     */
+    public static String format(LocalDateTime time) {
+        return time == null ? "" : STD.format(time);
+    }
+
+    /**
+     * 文案转 LocalDateTime；空白返回 null。
+     */
+    public static LocalDateTime parse(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        return LocalDateTime.parse(raw.trim(), STD);
+    }
 }

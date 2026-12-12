@@ -14,6 +14,9 @@ importers:
       axios:
         specifier: ^1.21.1
         version: 1.21.1
+      cropperjs:
+        specifier: ^1.6.2
+        version: 1.7.0
       dayjs:
         specifier: ^1.11.23
         version: 1.11.23
@@ -23,11 +26,14 @@ importers:
       sm-crypto:
         specifier: ^0.5.9
         version: 0.5.9
+      validator:
+        specifier: ^13.15.35
+        version: 13.15.35
       vue:
-        specifier: ^3.5.44
+        specifier: ^3.5.46
         version: 3.5.46(typescript@6.0.3)
       vue-router:
-        specifier: ^5.5.1
+        specifier: ^5.5.3
         version: 5.5.3(@vue/compiler-sfc@3.5.46)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.3.4)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(less@4.9.1))(vue@3.5.46(typescript@6.0.3))
     devDependencies:
       '@antdv-next/auto-import-resolver':
@@ -48,20 +54,26 @@ importers:
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(less@4.9.1))
+      '@types/cropperjs':
+        specifier: ^1.3.3
+        version: 1.3.3
       '@types/node':
-        specifier: ^24.19.2
+        specifier: ^24.19.4
         version: 24.19.4
+      '@types/validator':
+        specifier: ^13.15.11
+        version: 13.15.11
       '@vitejs/plugin-vue':
-        specifier: ^6.0.10
+        specifier: ^6.0.11
         version: 6.0.11(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(less@4.9.1))(vue@3.5.46(typescript@6.0.3))
       '@vue/tsconfig':
         specifier: ^0.9.1
         version: 0.9.1(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))
       eslint:
-        specifier: ^10.15.0
+        specifier: ^10.16.0
         version: 10.16.0(jiti@2.7.0)
       eslint-config-prettier:
-        specifier: ^10.1.8
+        specifier: ^10.1.9
         version: 10.1.9(eslint@10.16.0(jiti@2.7.0))
       eslint-plugin-vue:
         specifier: ^10.12.1
@@ -94,7 +106,7 @@ importers:
         specifier: ^32.1.0
         version: 32.1.0(rolldown@1.3.4)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(less@4.9.1))(vue@3.5.46(typescript@6.0.3))
       vite:
-        specifier: ^8.3.6
+        specifier: ^8.4.0
         version: 8.4.0(@types/node@24.19.4)(jiti@2.7.0)(less@4.9.1)
       vue-eslint-parser:
         specifier: ^10.4.2
@@ -496,6 +508,10 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
+  '@types/cropperjs@1.3.3':
+    resolution: {integrity: sha512-xpX516HBzuFpvprQAB+djtV89eYBGhN8Hxw5jM2DPVW6VMmxW1y2keOcna2sKhlFO+QlqpzaJOINQGvX8ai5WQ==}
+    deprecated: This is a stub types definition. cropperjs provides its own type definitions, so you do not need this installed.
+
   '@types/esrecurse@4.3.1':
     resolution: {integrity: sha512-xJBAbDifo5hpffDBuHl0Y8ywswbiAp/Wi7Y/GtAgSlZyIABppyurxVueOPE8LUQOxdlgi6Zqce7uoEpqNTeiUw==}
 
@@ -507,6 +523,9 @@ packages:
 
   '@types/node@24.19.4':
     resolution: {integrity: sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==}
+
+  '@types/validator@13.15.11':
+    resolution: {integrity: sha512-Hpk1k5wmmbVyQSJMDrr6p0BAoXEXQGwrruN6XIINxbN2EAK5RKhajZSWs3xqSSfU4+i/NhtF3EzlHE+KQt6n0Q==}
 
   '@types/web-bluetooth@0.0.21':
     resolution: {integrity: sha512-oIQLCGWtcFZy2JW77j9k8nHzAOpqMHLQejDA48XXMWH6tjCQHz5RCFz1bzsmROyL6PUm+LLnUiI4BCn221inxA==}
@@ -980,6 +999,9 @@ packages:
   copy-anything@3.0.5:
     resolution: {integrity: sha512-yCEafptTtb4bk7GLEQoM8KVJpxAfdBJYaXyzQEgQQQgYrZiDp8SJmGKlYza6CYjEDNstAdNdKA3UuoULlEbS6w==}
     engines: {node: '>=12.13'}
+
+  cropperjs@1.7.0:
+    resolution: {integrity: sha512-AkGnZxr7xAJBa63ObXq5ZKLkh9c8wisC+Ym8VzIDn3KZ+6qRTbBnOl2w2dFOTMzLP5IcfOpEK9PICDywNXhncg==}
 
   cross-spawn@7.1.2:
     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
@@ -1776,6 +1798,10 @@ packages:
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
 
+  validator@13.15.35:
+    resolution: {integrity: sha512-TQ5pAGhd5whStmqWvYF4OjQROlmv9SMFVt37qoCBdqRffuuklWYQlCNnEs2ZaIBD1kZRNnikiZOS1eqgkar0iw==}
+    engines: {node: '>= 0.10'}
+
   vite@8.4.0:
     resolution: {integrity: sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -2206,6 +2232,10 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.4.0(@types/node@24.19.4)(jiti@2.7.0)(less@4.9.1)
 
+  '@types/cropperjs@1.3.3':
+    dependencies:
+      cropperjs: 1.7.0
+
   '@types/esrecurse@4.3.1': {}
 
   '@types/estree@1.0.11': {}
@@ -2215,6 +2245,8 @@ snapshots:
   '@types/node@24.19.4':
     dependencies:
       undici-types: 7.24.6
+
+  '@types/validator@13.15.11': {}
 
   '@types/web-bluetooth@0.0.21': {}
 
@@ -2849,6 +2881,8 @@ snapshots:
   copy-anything@3.0.5:
     dependencies:
       is-what: 4.1.16
+
+  cropperjs@1.7.0: {}
 
   cross-spawn@7.1.2:
     dependencies:
@@ -3615,6 +3649,8 @@ snapshots:
       punycode: 2.3.1
 
   util-deprecate@1.0.2: {}
+
+  validator@13.15.35: {}
 
   vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(less@4.9.1):
     dependencies:

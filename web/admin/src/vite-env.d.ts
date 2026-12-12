@@ -5,7 +5,6 @@ interface ImportMetaEnv {
   readonly VITE_DEV_HOST?: string
   readonly VITE_DEV_PORT?: string
   readonly VITE_PROXY_SYSTEM?: string
-  readonly VITE_PROXY_DEMO?: string
 }
 
 interface ImportMeta {

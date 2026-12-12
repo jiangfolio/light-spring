@@ -15,41 +15,49 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 管理端文件元数据接口：page / detail / delete。 */
+/**
+ * 管理端文件元数据接口：page / detail / delete。
+ */
 @RestController
 @RequestMapping("/api/v1/file")
 @RequiredArgsConstructor
 public class FileManageController {
 
-  private final FileManageService fileManageService;
+    private final FileManageService fileManageService;
 
-  /** GET /api/v1/file/page */
-  @SaCheckPermission(Perm.SYSTEM_FILE_PAGE)
-  @GetMapping("/page")
-  public ApiResponse<FilePageResp> page(
-      @RequestParam(name = "page") String page,
-      @RequestParam(name = "page_size") String pageSize,
-      @RequestParam(name = "source", required = false) String source,
-      @RequestParam(name = "original_name", required = false) String originalName,
-      @RequestParam(name = "object_key", required = false) String objectKey,
-      @RequestParam(name = "biz_type", required = false) String bizType) {
-    return ApiResponse.ok(
-        fileManageService.page(page, pageSize, source, originalName, objectKey, bizType));
-  }
+    /**
+     * GET /api/v1/file/page
+     */
+    @SaCheckPermission(value = Perm.SYSTEM_FILE_PAGE, type = "system")
+    @GetMapping("/page")
+    public ApiResponse<FilePageResp> page(
+            @RequestParam(name = "page") String page,
+            @RequestParam(name = "page_size") String pageSize,
+            @RequestParam(name = "source", required = false) String source,
+            @RequestParam(name = "original_name", required = false) String originalName,
+            @RequestParam(name = "object_key", required = false) String objectKey,
+            @RequestParam(name = "biz_type", required = false) String bizType) {
+        return ApiResponse.ok(
+                fileManageService.page(page, pageSize, source, originalName, objectKey, bizType));
+    }
 
-  /** GET /api/v1/file/detail */
-  @SaCheckPermission(Perm.SYSTEM_FILE_DETAIL)
-  @GetMapping("/detail")
-  public ApiResponse<FileInfo> detail(
-      @RequestParam(name = "id") String id, @RequestParam(name = "source") String source) {
-    return ApiResponse.ok(fileManageService.detail(id, source));
-  }
+    /**
+     * GET /api/v1/file/detail
+     */
+    @SaCheckPermission(value = Perm.SYSTEM_FILE_DETAIL, type = "system")
+    @GetMapping("/detail")
+    public ApiResponse<FileInfo> detail(
+            @RequestParam(name = "id") String id, @RequestParam(name = "source") String source) {
+        return ApiResponse.ok(fileManageService.detail(id, source));
+    }
 
-  /** POST /api/v1/file/delete */
-  @SaCheckPermission(Perm.SYSTEM_FILE_DELETE)
-  @PostMapping("/delete")
-  public ApiResponse<Void> delete(@RequestBody FileDeleteReq req) {
-    fileManageService.delete(req);
-    return ApiResponse.ok();
-  }
+    /**
+     * POST /api/v1/file/delete
+     */
+    @SaCheckPermission(value = Perm.SYSTEM_FILE_DELETE, type = "system")
+    @PostMapping("/delete")
+    public ApiResponse<Void> delete(@RequestBody FileDeleteReq req) {
+        fileManageService.delete(req);
+        return ApiResponse.ok();
+    }
 }

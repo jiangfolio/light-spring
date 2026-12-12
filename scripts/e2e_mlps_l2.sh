@@ -38,7 +38,7 @@ login_sys() {
   local CAP CID CCODE CPWD LOGIN
   CAP="$(curl -sS "$SYS/auth/captcha")"
   CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-  CCODE="$(redis_cli GET "light:captcha:$CID" | tr -d '\r')"
+  CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
   CPWD="$(enc "$p")"
   LOGIN="$(curl -sS -X POST "$SYS/auth/login" -H 'Content-Type: application/json' \
     -d "{\"login_type\":\"password\",\"username\":\"$u\",\"password\":\"$CPWD\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"
@@ -107,7 +107,7 @@ BAD="$(enc 'WrongPass@999')"
 for i in 1 2 3 4 5; do
   CAP="$(curl -sS "$SYS/auth/captcha")"
   CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-  CCODE="$(redis_cli GET "light:captcha:$CID" | tr -d '\r')"
+  CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
   curl -sS -X POST "$SYS/auth/login" -H 'Content-Type: application/json' \
     -d "{\"username\":\"mlps_lock\",\"password\":\"$BAD\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}" >/dev/null
 done

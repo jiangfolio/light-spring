@@ -1,0 +1,25 @@
+-- 操作审计异步外箱（对齐 gozero common/audit outbox）：低风险普通写异步落库，安全相关审计仍同步。
+CREATE TABLE IF NOT EXISTS sys_audit_outbox (
+    id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    user_id       BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '操作人ID',
+    username      VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '操作人用户名',
+    module        VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '模块',
+    action        VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '动作',
+    method        VARCHAR(16)  NOT NULL DEFAULT '' COMMENT 'HTTP方法',
+    path          VARCHAR(255) NOT NULL DEFAULT '' COMMENT '请求路径',
+    req_body      VARCHAR(2000) NOT NULL DEFAULT '' COMMENT '请求摘要（已脱敏）',
+    ip            VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '客户端IP',
+    latency_ms    BIGINT       NOT NULL DEFAULT 0 COMMENT '耗时毫秒',
+    result        VARCHAR(16)  NOT NULL DEFAULT '' COMMENT '结果：success/fail',
+    message       VARCHAR(512) NOT NULL DEFAULT '' COMMENT '说明',
+    finalized     TINYINT      NOT NULL DEFAULT 0 COMMENT '是否已回填结果',
+    status        TINYINT      NOT NULL DEFAULT 0 COMMENT '0待处理 1处理中 2失败',
+    attempts      INT          NOT NULL DEFAULT 0 COMMENT '已尝试次数',
+    next_retry_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '下次重试时间',
+    locked_until  DATETIME(3)  NULL COMMENT '处理租约到期',
+    last_error    VARCHAR(512) NOT NULL DEFAULT '' COMMENT '最近错误',
+    created_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    PRIMARY KEY (id),
+    KEY idx_outbox_scan (status, next_retry_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作审计异步外箱';

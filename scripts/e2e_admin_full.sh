@@ -156,7 +156,7 @@ expect_code forgot_send_empty 400 "$(curl -sS -X POST -H 'Content-Type: applicat
   "$BASE/auth/password/forgot/send/code" -d '{}')"
 FCAP="$(curl -sS "$BASE/auth/captcha")"
 FCID="$(printf '%s' "$FCAP" | json_get "['data']['captcha_id']")"
-FCCODE="$(redis_cli GET "light:captcha:$FCID" | tr -d '\r')"
+FCCODE="$(redis_cli GET "admin:captcha:$FCID" | tr -d '\r')"
 assert_ok forgot_send_unknown "$(curl -sS -X POST -H 'Content-Type: application/json' \
   "$BASE/auth/password/forgot/send/code" \
   -d "{\"email\":\"nobody_e2e_${TS}@example.invalid\",\"captcha_id\":\"$FCID\",\"captcha_code\":\"$FCCODE\"}")"
@@ -178,7 +178,7 @@ fi
 # ---------------------------------------------------------------------------
 if should_run home; then
 echo "======== 首页 ========"
-check_authz home_resources GET "/user/resources"
+check_authz home_resources GET "/user/resources" "" 1
 RES="$(http_auth GET "/user/resources")"
 assert_ok home_resources "$RES"
 assert_has home_resources "$RES" "data.resources"

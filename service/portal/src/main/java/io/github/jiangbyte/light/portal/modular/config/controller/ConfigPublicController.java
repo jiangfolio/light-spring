@@ -9,18 +9,22 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 配置接口。 */
+/**
+ * 配置接口。
+ */
 @RestController
 @RequestMapping("/api/v1/config")
 @RequiredArgsConstructor
 public class ConfigPublicController {
 
-  private final ConfigPublicService configPublicService;
+    private final ConfigPublicService configPublicService;
 
-  /** GET /api/v1/config/public：公开配置（无需登录）。 */
-  @SaIgnore
-  @GetMapping("/public")
-  public ApiResponse<ConfigPublicResp> publicConfigs() {
-    return ApiResponse.ok(configPublicService.listPublic());
-  }
+    /**
+     * GET /api/v1/config/public：公开配置（无需登录）。
+     */
+    @SaIgnore
+    @GetMapping("/public")
+    public ApiResponse<ConfigPublicResp> publicConfigs() {
+        return ApiResponse.ok(configPublicService.listPublic());
+    }
 }

@@ -15,26 +15,32 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 门户头像接口。 */
+/**
+ * 门户头像接口。
+ */
 @RestController
 @RequestMapping("/api/v1/profile/avatar")
 @RequiredArgsConstructor
 public class ProfileAvatarController {
 
-  private final ProfileAvatarService profileAvatarService;
+    private final ProfileAvatarService profileAvatarService;
 
-  /** GET /api/v1/profile/avatar：获取头像二进制流（内联展示，无需登录，不走 JSON 包络）。 */
-  @SaIgnore
-  @GetMapping
-  public ResponseEntity<Resource> get(@RequestParam(name = "id") String id) {
-    return profileAvatarService.get(id);
-  }
+    /**
+     * GET /api/v1/profile/avatar：获取头像二进制流（内联展示，无需登录，不走 JSON 包络）。
+     */
+    @SaIgnore
+    @GetMapping
+    public ResponseEntity<Resource> get(@RequestParam(name = "id") String id) {
+        return profileAvatarService.get(id);
+    }
 
-  /** POST /api/v1/profile/avatar/update：更新头像 object_key。 */
-  @SaCheckLogin
-  @PostMapping("/update")
-  public ApiResponse<Void> update(@RequestBody ProfileAvatarUpdateReq req) {
-    profileAvatarService.update(req);
-    return ApiResponse.ok();
-  }
+    /**
+     * POST /api/v1/profile/avatar/update：更新头像 object_key。
+     */
+    @SaCheckLogin(type = "portal")
+    @PostMapping("/update")
+    public ApiResponse<Void> update(@RequestBody ProfileAvatarUpdateReq req) {
+        profileAvatarService.update(req);
+        return ApiResponse.ok();
+    }
 }

@@ -8,22 +8,26 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** portal 应用基础 Bean。 */
+/**
+ * portal 应用基础 Bean。
+ */
 @Configuration
 @EnableConfigurationProperties(PortalConfig.AppProperties.class)
 public class PortalConfig {
 
-  @Bean
-  public Sm2PasswordCipher sm2PasswordCipher(
-      @Value("${light.pwd.private-key}") String privateKeyHex) {
-    return new Sm2PasswordCipher(privateKeyHex);
-  }
+    @Bean
+    public Sm2PasswordCipher sm2PasswordCipher(
+            @Value("${light.pwd.private-key}") String privateKeyHex) {
+        return new Sm2PasswordCipher(privateKeyHex);
+    }
 
-  @Data
-  @ConfigurationProperties(prefix = "light")
-  public static class AppProperties {
+    @Data
+    @ConfigurationProperties(prefix = "light")
+    public static class AppProperties {
 
-    /** 门户前端基址（拼接找回密码重置链接等） */
-    private String frontendBaseUrl = "http://127.0.0.1:8082";
-  }
+        /**
+         * 门户前端基址（拼接找回密码重置链接等）
+         */
+        private String frontendBaseUrl = "http://127.0.0.1:8082";
+    }
 }

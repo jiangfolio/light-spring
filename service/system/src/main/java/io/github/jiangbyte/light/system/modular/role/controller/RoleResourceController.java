@@ -3,7 +3,7 @@ package io.github.jiangbyte.light.system.modular.role.controller;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.modular.role.dto.RoleDtos.RoleBindResourcesReq;
+import io.github.jiangbyte.light.system.modular.role.dto.RoleBindResourcesReq;
 import io.github.jiangbyte.light.system.modular.role.service.RoleResourceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -12,27 +12,33 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 角色资源绑定接口。 */
+/**
+ * 角色资源绑定接口。
+ */
 @RestController
 @RequestMapping("/api/v1/role/resource")
 @RequiredArgsConstructor
 public class RoleResourceController {
 
-  private final RoleResourceService roleResourceService;
+    private final RoleResourceService roleResourceService;
 
-  /** 角色-绑定资源（需二次确认）。 */
-  @SaCheckPermission(Perm.SYSTEM_ROLE_BIND_RESOURCES)
-  @PostMapping("/bind")
-  public ApiResponse<Void> bind(@RequestBody @Valid RoleBindResourcesReq req) {
-    roleResourceService.bind(req);
-    return ApiResponse.ok();
-  }
+    /**
+     * 角色-绑定资源（需二次确认）。
+     */
+    @SaCheckPermission(value = Perm.SYSTEM_ROLE_BIND_RESOURCES, type = "system")
+    @PostMapping("/bind")
+    public ApiResponse<Void> bind(@RequestBody @Valid RoleBindResourcesReq req) {
+        roleResourceService.bind(req);
+        return ApiResponse.ok();
+    }
 
-  /** 角色-解绑资源。 */
-  @SaCheckPermission(Perm.SYSTEM_ROLE_UNBIND_RESOURCES)
-  @PostMapping("/unbind")
-  public ApiResponse<Void> unbind(@RequestBody @Valid RoleBindResourcesReq req) {
-    roleResourceService.unbind(req);
-    return ApiResponse.ok();
-  }
+    /**
+     * 角色-解绑资源。
+     */
+    @SaCheckPermission(value = Perm.SYSTEM_ROLE_UNBIND_RESOURCES, type = "system")
+    @PostMapping("/unbind")
+    public ApiResponse<Void> unbind(@RequestBody @Valid RoleBindResourcesReq req) {
+        roleResourceService.unbind(req);
+        return ApiResponse.ok();
+    }
 }

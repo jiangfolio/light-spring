@@ -10,13 +10,12 @@
         <version>1.0.0-SNAPSHOT</version>
     </parent>
 
-    <artifactId>light-service</artifactId>
+    <artifactId>service</artifactId>
     <packaging>pom</packaging>
-    <name>light-service</name>
+    <name>service</name>
 
     <modules>
         <module>system</module>
         <module>portal</module>
-        <module>demoservice</module>
     </modules>
 </project>

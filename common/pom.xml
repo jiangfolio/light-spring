@@ -10,9 +10,9 @@
         <version>1.0.0-SNAPSHOT</version>
     </parent>
 
-    <artifactId>light-common-parent</artifactId>
+    <artifactId>common</artifactId>
     <packaging>pom</packaging>
-    <name>light-common-parent</name>
+    <name>common</name>
     <description>light-common 多能力子模块父工程</description>
 
     <modules>

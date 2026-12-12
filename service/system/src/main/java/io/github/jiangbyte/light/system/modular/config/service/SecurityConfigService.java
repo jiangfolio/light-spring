@@ -9,83 +9,114 @@ import io.github.jiangbyte.light.common.page.PageQuery;
 import io.github.jiangbyte.light.common.page.PageResult;
 import io.github.jiangbyte.light.common.util.IdUtil;
 import io.github.jiangbyte.light.system.core.support.AppConfigSupport;
+import io.github.jiangbyte.light.system.core.support.ConfigValidator;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
 import io.github.jiangbyte.light.system.modular.config.convert.ConfigConvert;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigDtos.ConfigItem;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigDtos.ConfigUpdateReq;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigDtos.SecurityConfigPageQuery;
+import io.github.jiangbyte.light.system.modular.config.dto.ConfigItem;
+import io.github.jiangbyte.light.system.modular.config.dto.ConfigUpdateReq;
+import io.github.jiangbyte.light.system.modular.config.dto.SecurityConfigPageQuery;
 import io.github.jiangbyte.light.system.modular.config.entity.SysConfig;
 import io.github.jiangbyte.light.system.modular.config.mapper.SysConfigMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 网络安全策略配置：仅暴露 auth/captcha/otp/audit/ratelimit 分组。 */
+/**
+ * 网络安全策略配置：仅暴露 auth/captcha/otp/audit/ratelimit 分组。
+ */
 @Service
 @RequiredArgsConstructor
 public class SecurityConfigService {
 
-  private final SysConfigMapper configMapper;
-  private final AppConfigSupport appConfig;
-  private final ReauthSupport reauthSupport;
-  private final ConfigConvert configConvert;
+    private final SysConfigMapper configMapper;
+    private final AppConfigSupport appConfig;
+    private final ReauthSupport reauthSupport;
+    private final ConfigConvert configConvert;
+    private final ConfigValidator configValidator;
 
-  /** 安全配置分页：仅查安全分组。 */
-  public PageResult<ConfigItem> page(SecurityConfigPageQuery query) {
-    // 1. 解析分页参数
-    var page = PageQuery.of(query.getPage(), query.getPage_size());
-    // 2. 仅查安全分组
-    LambdaQueryWrapper<SysConfig> wrapper =
-        new LambdaQueryWrapper<SysConfig>()
-            .in(SysConfig::getGroupName, AppConfigSupport.SECURITY_GROUPS)
-            .like(
-                StrUtil.isNotBlank(query.getConfig_key()),
-                SysConfig::getConfigKey,
-                query.getConfig_key())
-            .eq(
-                StrUtil.isNotBlank(query.getStatus()),
-                SysConfig::getStatus,
-                IdUtil.toInt(query.getStatus(), "status", 1))
-            .orderByAsc(SysConfig::getId);
-    Page<SysConfig> result =
-        configMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
-    return PageResult.of(
-        result.getRecords().stream().map(configConvert::toItem).toList(),
-        page.page(),
-        page.pageSize(),
-        result.getTotal());
-  }
+    /**
+     * 安全配置分页：仅查安全分组。
+     */
+    public PageResult<ConfigItem> page(SecurityConfigPageQuery query) {
+        // 1. 解析分页参数
+        var page = PageQuery.of(query.getPage(), query.getPage_size());
+        // 2. 仅查安全分组
+        LambdaQueryWrapper<SysConfig> wrapper =
+                new LambdaQueryWrapper<SysConfig>()
+                        .in(SysConfig::getGroupName, AppConfigSupport.SECURITY_GROUPS)
+                        .like(
+                                StrUtil.isNotBlank(query.getConfig_key()),
+                                SysConfig::getConfigKey,
+                                query.getConfig_key())
+                        .eq(
+                                StrUtil.isNotBlank(query.getStatus()),
+                                SysConfig::getStatus,
+                                IdUtil.toInt(query.getStatus(), "status", 1))
+                        .orderByAsc(SysConfig::getId);
+        Page<SysConfig> result =
+                configMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
+        return PageResult.of(
+                result.getRecords().stream().map(configConvert::toItem).toList(),
+                page.page(),
+                page.pageSize(),
+                result.getTotal());
+    }
 
-  /** 安全配置更新：需二次确认；键必须属于安全分组。 */
-  @Transactional(rollbackFor = Exception.class)
-  public void update(ConfigUpdateReq req) {
-    long operator = CurrentUser.userId();
-    // 1. 二次确认票据（一次性）
-    reauthSupport.require(operator);
-    // 2. 逐键校验存在且属于安全分组
-    for (var item : req.getItems()) {
-      SysConfig row =
-          configMapper.selectOne(
-              new LambdaQueryWrapper<SysConfig>()
-                  .eq(SysConfig::getConfigKey, item.getConfigKey().trim()));
-      if (row == null) {
-        throw BizException.badRequest("配置不存在：" + item.getConfigKey());
-      }
-      if (!appConfig.isSecurityGroup(row.getGroupName())) {
-        throw BizException.badRequest("仅允许更新安全策略配置");
-      }
+    /**
+     * 安全配置更新：需二次确认；键必须属于安全分组。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void update(ConfigUpdateReq req) {
+        long operator = CurrentUser.userId();
+        // 1. 二次确认票据（一次性）
+        reauthSupport.require(operator);
+        // 2. 批量加载（500 一批，禁止循环内单查），校验存在且属于安全分组
+        java.util.List<String> keys =
+                req.getItems().stream().map(i -> i.getConfigKey().trim()).toList();
+        java.util.List<SysConfig> loaded = new java.util.ArrayList<>();
+        for (int i = 0; i < keys.size(); i += 500) {
+            loaded.addAll(
+                    configMapper.selectList(
+                            new LambdaQueryWrapper<SysConfig>()
+                                    .in(SysConfig::getConfigKey, keys.subList(i, Math.min(i + 500, keys.size())))));
+        }
+        java.util.Map<String, SysConfig> rowByKey = new java.util.LinkedHashMap<>();
+        for (SysConfig row : loaded) {
+            rowByKey.put(row.getConfigKey(), row);
+        }
+        for (String key : keys) {
+            SysConfig row = rowByKey.get(key);
+            if (row == null) {
+                throw BizException.of(404, "配置不存在：" + key);
+            }
+            if (!appConfig.isSecurityGroup(row.getGroupName())) {
+                throw BizException.forbidden("非安全配置不可由此接口更新：" + key);
+            }
+        }
+        // 3. 按 value_type 校验并逐个组装待写行
+        java.util.Map<String, String> submitted = new java.util.HashMap<>();
+        java.util.List<SysConfig> toSave = new java.util.ArrayList<>();
+        for (var item : req.getItems()) {
+            String key = item.getConfigKey().trim();
+            SysConfig row = rowByKey.get(key);
+            String value = StrUtil.trimToEmpty(item.getConfigValue());
+            ConfigValidator.validateValue(row.getValueType(), value);
+            ConfigValidator.validateBounds(row.getConfigKey(), row.getValueType(), value);
+            ConfigValidator.validateEnums(row.getConfigKey(), value);
+            SysConfig patch = new SysConfig();
+            patch.setId(row.getId());
+            patch.setConfigValue(value);
+            patch.setUpdatedBy(operator);
+            toSave.add(patch);
+            submitted.put(key, value);
+        }
+        // 3.1 空闲超时不得超过绝对会话有效期
+        configValidator.validateIdleVsTokenTTL(submitted);
+        // 4. 落库并推进配置代际
+        for (SysConfig patch : toSave) {
+            configMapper.updateById(patch);
+        }
+        appConfig.invalidate();
+        io.github.jiangbyte.light.common.audit.AuditSummary.set("更新安全配置 " + toSave.size() + " 项");
     }
-    // 3. 逐键更新值
-    for (var item : req.getItems()) {
-      SysConfig patch = new SysConfig();
-      patch.setConfigValue(item.getConfigValue().trim());
-      patch.setUpdatedBy(operator);
-      configMapper.update(
-          patch,
-          new LambdaQueryWrapper<SysConfig>()
-              .eq(SysConfig::getConfigKey, item.getConfigKey().trim()));
-    }
-    // 4. 推进配置代际，读侧立刻回源
-    appConfig.invalidate();
-  }
 }

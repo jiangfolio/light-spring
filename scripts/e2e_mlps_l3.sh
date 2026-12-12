@@ -34,7 +34,7 @@ login_sys() {
   local CAP CID CCODE CPWD LOGIN
   CAP="$(curl -sS "$SYS/auth/captcha")"
   CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-  CCODE="$(redis_cli GET "light:captcha:$CID" | tr -d '\r')"
+  CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
   CPWD="$(enc "$p")"
   LOGIN="$(curl -sS -X POST "$SYS/auth/login" -H 'Content-Type: application/json' \
     -d "{\"login_type\":\"password\",\"username\":\"$u\",\"password\":\"$CPWD\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"
@@ -56,7 +56,7 @@ AUTH=(-H "Authorization: $TOK" -H 'Content-Type: application/json')
 echo "== 2. email otp login =="
 CAP="$(curl -sS "$SYS/auth/captcha")"
 CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-CCODE="$(redis_cli GET "light:captcha:$CID" | tr -d '\r')"
+CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
 SEND="$(curl -sS -X POST "$SYS/auth/email/send/code" -H 'Content-Type: application/json' \
   -d "{\"email\":\"$EMAIL\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\",\"channel\":\"email\"}")"
 SEND_CODE="$(printf '%s' "$SEND" | code_of)"
@@ -71,7 +71,7 @@ OTP="$(redis_cli GET "light:otp:code:login:$EMAIL" | tr -d '\r')"
 # OTP 登录同样要求图形验证码（防撞库/刷票）
 CAP="$(curl -sS "$SYS/auth/captcha")"
 CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-CCODE="$(redis_cli GET "light:captcha:$CID" | tr -d '\r')"
+CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
 EMAIL_LOGIN="$(curl -sS -X POST "$SYS/auth/login" -H 'Content-Type: application/json' \
   -d "{\"login_type\":\"email_otp\",\"email\":\"$EMAIL\",\"otp_code\":\"$OTP\",\"channel\":\"email\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"
 assert_ok email_login "$EMAIL_LOGIN"
@@ -80,7 +80,7 @@ echo "== 3. forgot password send link (no reset to keep demo password) =="
 redis_cli DEL "light:otp:sendat:login:$EMAIL" >/dev/null || true
 CAP="$(curl -sS "$SYS/auth/captcha")"
 CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-CCODE="$(redis_cli GET "light:captcha:$CID" | tr -d '\r')"
+CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
 FSEND="$(curl -sS -X POST "$SYS/auth/password/forgot/send/code" -H 'Content-Type: application/json' \
   -d "{\"email\":\"$EMAIL\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\",\"channel\":\"email\"}")"
 FSEND_CODE="$(printf '%s' "$FSEND" | code_of)"

@@ -5,4 +5,5 @@ import io.github.jiangbyte.light.portal.modular.file.entity.BizFile;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface BizFileMapper extends BaseMapper<BizFile> {}
+public interface BizFileMapper extends BaseMapper<BizFile> {
+}

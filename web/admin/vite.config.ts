@@ -14,7 +14,6 @@ export default defineConfig(({ mode }) => {
   const host = env.VITE_DEV_HOST || '127.0.0.1'
   const port = Number(env.VITE_DEV_PORT) || 8081
   const proxySystem = env.VITE_PROXY_SYSTEM || 'http://127.0.0.1:8888'
-  const proxyDemo = env.VITE_PROXY_DEMO || 'http://127.0.0.1:8889'
 
   return {
     plugins: [
@@ -61,12 +60,6 @@ export default defineConfig(({ mode }) => {
       host,
       port,
       proxy: {
-        // demoservice 单独前缀；须写在 /api 之前
-        '/api/demo': {
-          target: proxyDemo,
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api\/demo/, '/api'),
-        },
         // 应用 API 统一 /api/v1/... → system
         '/api': {
           target: proxySystem,

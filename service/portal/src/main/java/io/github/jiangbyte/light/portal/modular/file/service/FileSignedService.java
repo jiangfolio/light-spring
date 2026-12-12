@@ -19,64 +19,84 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class FileSignedService {
 
-  private final StorageManager storageManager;
-  private final FileUploadService fileUploadService;
-  private final FileDownloadService fileDownloadService;
+    private final StorageManager storageManager;
+    private final FileUploadService fileUploadService;
+    private final FileDownloadService fileDownloadService;
 
-  /** 签名 PUT：验签通过后写入对象（分片路径走分片写入逻辑）。 */
-  public ApiResponse<Void> put(String key, String expires, String method, String sig, byte[] body) {
-    // 1. method 必须与实际请求动词一致，防止 PUT 签名被挪用为 GET 读取
-    requireMethod(method, "PUT");
-    // 2. 校验 HMAC 签名（过期/篡改在存储层验签时拒绝）
-    verify(key, expires, "PUT", sig);
-    // 3. 分片路径（.uploads/…）走会话校验 + 原子写入；其余按通用对象覆盖写入
-    requirePartBody(body);
-    if (!fileUploadService.writeSignedPartIfMatch(key, body)) {
-      storageManager.store().putBytes(key, body);
+    /**
+     * 签名 PUT：验签通过后写入对象（分片路径走分片写入逻辑）。
+     */
+    public ApiResponse<Void> put(String key, String expires, String method, String sig, byte[] body) {
+        // S3 直传走对象存储预签名 URL，不经本端点
+        if (storageManager.isS3()) {
+            throw BizException.forbidden("当前存储不支持签名直通端点");
+        }
+        // 1. method 必须与实际请求动词一致，防止 PUT 签名被挪用为 GET 读取
+        requireMethod(method, "PUT");
+        // 2. 校验 HMAC 签名（过期/篡改在存储层验签时拒绝）
+        verify(key, expires, "PUT", sig);
+        // 3. 分片路径（.uploads/…）走会话校验 + 原子写入；其余按通用对象覆盖写入
+        requirePartBody(body);
+        if (!fileUploadService.writeSignedPartIfMatch(key, body)) {
+            storageManager.store().putBytes(key, body);
+        }
+        log.info("签名上传完成, key={}, size={}", key, body.length);
+        return ApiResponse.ok();
     }
-    log.info("签名上传完成, key={}, size={}", key, body.length);
-    return ApiResponse.ok();
-  }
 
-  /** 签名 GET：验签通过后流式返回对象内容。 */
-  public ResponseEntity<Resource> get(String key, String expires, String method, String sig) {
-    // 1. method 必须与实际请求动词一致，防止 GET 签名被挪用为 PUT 写入
-    requireMethod(method, "GET");
-    // 2. 校验 HMAC 签名
-    verify(key, expires, "GET", sig);
-    // 3. 复用下载链路以内联形态流式返回
-    return fileDownloadService.stream(key, false);
-  }
-
-  /** 校验 query 中的 method 与实际请求动词一致。 */
-  private void requireMethod(String method, String expected) {
-    if (!expected.equalsIgnoreCase(StrUtil.trimToEmpty(method))) {
-      throw BizException.badRequest("method 与请求不匹配");
+    /**
+     * 签名 GET：验签通过后流式返回对象内容。
+     */
+    public ResponseEntity<Resource> get(String key, String expires, String method, String sig) {
+        // S3 下载走预签名直链，不经本端点
+        if (storageManager.isS3()) {
+            throw BizException.of(404, "文件不存在");
+        }
+        // 1. method 必须与实际请求动词一致，防止 GET 签名被挪用为 PUT 写入
+        requireMethod(method, "GET");
+        // 2. 校验 HMAC 签名
+        verify(key, expires, "GET", sig);
+        // 3. 复用下载链路以内联形态流式返回
+        return fileDownloadService.stream(key, false);
     }
-  }
 
-  /** 解析 expires 并交给存储层验签（过期/无效签名统一 403）。 */
-  private void verify(String key, String expires, String method, String sig) {
-    long expiresAt = parseExpires(expires);
-    storageManager.store().verifySignature(method, key, expiresAt, sig);
-  }
+    /**
+     * 校验 query 中的 method 与实际请求动词一致。
+     */
+    private void requireMethod(String method, String expected) {
+        if (!expected.equalsIgnoreCase(StrUtil.trimToEmpty(method))) {
+            throw BizException.badRequest("method 与请求不匹配");
+        }
+    }
 
-  /** 解析 expires 数字字符串。 */
-  private long parseExpires(String expires) {
-    if (StrUtil.isBlank(expires)) {
-      throw BizException.badRequest("expires 不能为空");
+    /**
+     * 解析 expires 并交给存储层验签（过期/无效签名统一 403）。
+     */
+    private void verify(String key, String expires, String method, String sig) {
+        long expiresAt = parseExpires(expires);
+        storageManager.store().verifySignature(method, key, expiresAt, sig);
     }
-    try {
-      return Long.parseLong(expires.trim());
-    } catch (NumberFormatException ex) {
-      throw BizException.badRequest("expires 无效");
-    }
-  }
 
-  /** 校验请求体非空。 */
-  private void requirePartBody(byte[] body) {
-    if (body == null || body.length == 0) {
-      throw BizException.badRequest("请求体不能为空");
+    /**
+     * 解析 expires 数字字符串。
+     */
+    private long parseExpires(String expires) {
+        if (StrUtil.isBlank(expires)) {
+            throw BizException.badRequest("expires 不能为空");
+        }
+        try {
+            return Long.parseLong(expires.trim());
+        } catch (NumberFormatException ex) {
+            throw BizException.badRequest("expires 无效");
+        }
     }
-  }
+
+    /**
+     * 校验请求体非空。
+     */
+    private void requirePartBody(byte[] body) {
+        if (body == null || body.length == 0) {
+            throw BizException.badRequest("请求体不能为空");
+        }
+    }
 }

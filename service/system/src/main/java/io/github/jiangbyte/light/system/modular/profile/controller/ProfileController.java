@@ -1,8 +1,8 @@
 package io.github.jiangbyte.light.system.modular.profile.controller;
 
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.system.modular.profile.dto.ProfileDtos.ProfileMeResp;
-import io.github.jiangbyte.light.system.modular.profile.dto.ProfileDtos.ProfileUpdateReq;
+import io.github.jiangbyte.light.system.modular.profile.dto.ProfileMeResp;
+import io.github.jiangbyte.light.system.modular.profile.dto.ProfileUpdateReq;
 import io.github.jiangbyte.light.system.modular.profile.service.ProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -12,24 +12,30 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 个人中心接口。 */
+/**
+ * 个人中心接口。
+ */
 @RestController
 @RequestMapping("/api/v1/profile")
 @RequiredArgsConstructor
 public class ProfileController {
 
-  private final ProfileService profileService;
+    private final ProfileService profileService;
 
-  /** 个人中心-当前用户信息。 */
-  @GetMapping("/me")
-  public ApiResponse<ProfileMeResp> me() {
-    return ApiResponse.ok(profileService.me());
-  }
+    /**
+     * 个人中心-当前用户信息。
+     */
+    @GetMapping("/me")
+    public ApiResponse<ProfileMeResp> me() {
+        return ApiResponse.ok(profileService.me());
+    }
 
-  /** 个人中心-更新（昵称）。 */
-  @PostMapping("/update")
-  public ApiResponse<Void> update(@RequestBody @Valid ProfileUpdateReq req) {
-    profileService.update(req);
-    return ApiResponse.ok();
-  }
+    /**
+     * 个人中心-更新（昵称）。
+     */
+    @PostMapping("/update")
+    public ApiResponse<Void> update(@RequestBody @Valid ProfileUpdateReq req) {
+        profileService.update(req);
+        return ApiResponse.ok();
+    }
 }

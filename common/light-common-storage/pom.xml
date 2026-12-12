@@ -6,7 +6,7 @@
 
     <parent>
         <groupId>io.github.jiangbyte.light</groupId>
-        <artifactId>light-common-parent</artifactId>
+        <artifactId>common</artifactId>
         <version>1.0.0-SNAPSHOT</version>
     </parent>
 
@@ -22,6 +22,17 @@
         <dependency>
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-core</artifactId>
+        </dependency>
+        <!-- S3/MinIO 兼容后端（AWS SDK v2，同步客户端 + URL 连接） -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <version>2.30.30</version>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>url-connection-client</artifactId>
+            <version>2.30.30</version>
         </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>

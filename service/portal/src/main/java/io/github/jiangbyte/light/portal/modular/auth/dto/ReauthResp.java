@@ -2,10 +2,14 @@ package io.github.jiangbyte.light.portal.modular.auth.dto;
 
 import lombok.Data;
 
-/** 二次确认响应。 */
+/**
+ * 二次确认响应。
+ */
 @Data
 public class ReauthResp {
 
-  /** 短期二次确认票据（敏感操作请求头携带） */
-  private String reauthTicket;
+    /**
+     * 短期二次确认票据（敏感操作请求头携带）
+     */
+    private String reauthTicket;
 }

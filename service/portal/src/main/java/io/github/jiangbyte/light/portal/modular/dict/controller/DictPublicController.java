@@ -10,18 +10,22 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 字典接口。 */
+/**
+ * 字典接口。
+ */
 @RestController
 @RequestMapping("/api/v1/dict")
 @RequiredArgsConstructor
 public class DictPublicController {
 
-  private final DictPublicService dictPublicService;
+    private final DictPublicService dictPublicService;
 
-  /** GET /api/v1/dict/by/code：按编码查询字典选项（无需登录）。 */
-  @SaIgnore
-  @GetMapping("/by/code")
-  public ApiResponse<DictByCodeResp> byCode(@RequestParam(name = "dict_code") String dictCode) {
-    return ApiResponse.ok(dictPublicService.byCode(dictCode));
-  }
+    /**
+     * GET /api/v1/dict/by/code：按编码查询字典选项（无需登录）。
+     */
+    @SaIgnore
+    @GetMapping("/by/code")
+    public ApiResponse<DictByCodeResp> byCode(@RequestParam(name = "dict_code") String dictCode) {
+        return ApiResponse.ok(dictPublicService.byCode(dictCode));
+    }
 }
