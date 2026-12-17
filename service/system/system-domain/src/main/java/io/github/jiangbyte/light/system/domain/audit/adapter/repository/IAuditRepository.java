@@ -3,7 +3,7 @@ package io.github.jiangbyte.light.system.domain.audit.adapter.repository;
 import io.github.jiangbyte.light.system.domain.audit.model.entity.AuditOutboxEntity;
 import io.github.jiangbyte.light.system.domain.audit.model.entity.LoginLogEntity;
 import io.github.jiangbyte.light.system.domain.audit.model.entity.OperLogEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -14,20 +14,18 @@ import java.util.List;
 public interface IAuditRepository {
 
     /** 登录日志分页（用户名 / 结果过滤，按 id 倒序）。 */
-    PageResult<LoginLogEntity> pageLogin(
-            long page, long pageSize, String username, String result);
+    Page<LoginLogEntity> pageLogin(Page<?> page, String username, String result);
 
     /** 我的登录日志分页（按不可变 user_id 过滤）。 */
-    PageResult<LoginLogEntity> pageLoginByUser(
-            long page, long pageSize, long userId, String result);
+    Page<LoginLogEntity> pageLoginByUser(Page<?> page, long userId, String result);
 
     /** 操作日志分页（用户名 / 模块 / 结果过滤，按 id 倒序）。 */
-    PageResult<OperLogEntity> pageOper(
-            long page, long pageSize, String username, String module, String result);
+    Page<OperLogEntity> pageOper(
+            Page<?> page, String username, String module, String result);
 
     /** 我的操作日志分页（按不可变 user_id 过滤）。 */
-    PageResult<OperLogEntity> pageOperByUser(
-            long page, long pageSize, long userId, String module, String result);
+    Page<OperLogEntity> pageOperByUser(
+            Page<?> page, long userId, String module, String result);
 
     /** 按时间半开区间 [begin, end) 导出登录日志（按 id 倒序、有界）。 */
     List<LoginLogEntity> exportLogin(

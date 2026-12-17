@@ -11,8 +11,6 @@ import lombok.Data;
  */
 @Data
 public class NoticePageParam {
-    private Long page;
-    private Long page_size;
     private String side;
     private String title;
     private String type;

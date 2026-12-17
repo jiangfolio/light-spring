@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.domain.biz.user.adapter.repository;
 
 import io.github.jiangbyte.light.system.domain.biz.user.model.entity.BizUserEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -21,7 +21,7 @@ public interface IBizUserRepository {
     List<BizUserEntity> findByIds(List<Long> ids);
 
     /** 分页查询。 */
-    PageResult<BizUserEntity> page(long page, long pageSize, String username, Integer status);
+    Page<BizUserEntity> page(Page<?> page, String username, Integer status);
 
     /** 按 ID 批量删除。 */
     void deleteByIds(List<Long> ids);

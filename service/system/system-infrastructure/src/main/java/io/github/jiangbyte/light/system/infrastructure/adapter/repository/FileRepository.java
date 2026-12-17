@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.system.domain.file.adapter.repository.IFileRepository;
 import io.github.jiangbyte.light.system.domain.file.model.entity.BizFileEntity;
 import io.github.jiangbyte.light.system.domain.file.model.entity.SysFileEntity;
@@ -15,7 +16,6 @@ import io.github.jiangbyte.light.system.infrastructure.dao.file.SysFileUploadMap
 import io.github.jiangbyte.light.system.infrastructure.dao.file.po.BizFile;
 import io.github.jiangbyte.light.system.infrastructure.dao.file.po.SysFile;
 import io.github.jiangbyte.light.system.infrastructure.dao.file.po.SysFileUpload;
-import io.github.jiangbyte.light.types.page.PageResult;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -74,9 +74,8 @@ public class FileRepository implements IFileRepository {
     }
 
     @Override
-    public PageResult<SysFileEntity> pageSys(
-            long page,
-            long pageSize,
+    public Page<SysFileEntity> pageSys(
+            Page<?> page,
             String originalName,
             String objectKey,
             String bizType,
@@ -97,12 +96,10 @@ public class FileRepository implements IFileRepository {
                                 StrUtil.trimToEmpty(bizType))
                         .eq(createdBy != null, SysFile::getCreatedBy, createdBy)
                         .orderByDesc(SysFile::getId);
-        Page<SysFile> result = sysFileMapper.selectPage(new Page<>(page, pageSize), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(po -> BeanUtil.toBean(po, SysFileEntity.class)).toList(),
-                page,
-                pageSize,
-                result.getTotal());
+        Page<SysFile> result =
+                sysFileMapper.selectPage(
+                        new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, po -> BeanUtil.toBean(po, SysFileEntity.class));
     }
 
     @Override
@@ -129,8 +126,8 @@ public class FileRepository implements IFileRepository {
     }
 
     @Override
-    public PageResult<BizFileEntity> pageBiz(
-            long page, long pageSize, String originalName, String objectKey, String bizType) {
+    public Page<BizFileEntity> pageBiz(
+            Page<?> page, String originalName, String objectKey, String bizType) {
         LambdaQueryWrapper<BizFile> wrapper =
                 new LambdaQueryWrapper<BizFile>()
                         .like(
@@ -146,12 +143,10 @@ public class FileRepository implements IFileRepository {
                                 BizFile::getBizType,
                                 StrUtil.trimToEmpty(bizType))
                         .orderByDesc(BizFile::getId);
-        Page<BizFile> result = bizFileMapper.selectPage(new Page<>(page, pageSize), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(po -> BeanUtil.toBean(po, BizFileEntity.class)).toList(),
-                page,
-                pageSize,
-                result.getTotal());
+        Page<BizFile> result =
+                bizFileMapper.selectPage(
+                        new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, po -> BeanUtil.toBean(po, BizFileEntity.class));
     }
 
     @Override

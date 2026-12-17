@@ -5,11 +5,11 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.system.domain.notice.adapter.repository.INoticeRepository;
 import io.github.jiangbyte.light.system.domain.notice.model.entity.NoticeEntity;
 import io.github.jiangbyte.light.system.infrastructure.dao.notice.SysNoticeMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.notice.po.SysNotice;
-import io.github.jiangbyte.light.types.page.PageResult;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -60,8 +60,8 @@ public class NoticeRepository implements INoticeRepository {
     }
 
     @Override
-    public PageResult<NoticeEntity> pageAdmin(
-            long page, long pageSize, String side, String title, Integer type, Integer status) {
+    public Page<NoticeEntity> pageAdmin(
+            Page<?> page, String side, String title, Integer type, Integer status) {
         LambdaQueryWrapper<SysNotice> wrapper =
                 new LambdaQueryWrapper<SysNotice>()
                         .eq(SysNotice::getSide, side)
@@ -71,12 +71,12 @@ public class NoticeRepository implements INoticeRepository {
                         .orderByAsc(SysNotice::getSort)
                         .orderByDesc(SysNotice::getPublishAt)
                         .orderByDesc(SysNotice::getCreatedAt);
-        return page(wrapper, page, pageSize);
+        return page(wrapper, page);
     }
 
     @Override
-    public PageResult<NoticeEntity> pagePublished(
-            long page, long pageSize, String side, String title, Integer type) {
+    public Page<NoticeEntity> pagePublished(
+            Page<?> page, String side, String title, Integer type) {
         LambdaQueryWrapper<SysNotice> wrapper =
                 new LambdaQueryWrapper<SysNotice>()
                         .eq(SysNotice::getStatus, 1)
@@ -86,17 +86,14 @@ public class NoticeRepository implements INoticeRepository {
                         .orderByAsc(SysNotice::getSort)
                         .orderByDesc(SysNotice::getPublishAt)
                         .orderByDesc(SysNotice::getCreatedAt);
-        return page(wrapper, page, pageSize);
+        return page(wrapper, page);
     }
 
-    private PageResult<NoticeEntity> page(
-            LambdaQueryWrapper<SysNotice> wrapper, long page, long pageSize) {
-        Page<SysNotice> result = mapper.selectPage(new Page<>(page, pageSize), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(po -> BeanUtil.toBean(po, NoticeEntity.class)).toList(),
-                page,
-                pageSize,
-                result.getTotal());
+    private Page<NoticeEntity> page(
+            LambdaQueryWrapper<SysNotice> wrapper, Page<?> page) {
+        Page<SysNotice> result =
+                mapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, po -> BeanUtil.toBean(po, NoticeEntity.class));
     }
 
     @Override

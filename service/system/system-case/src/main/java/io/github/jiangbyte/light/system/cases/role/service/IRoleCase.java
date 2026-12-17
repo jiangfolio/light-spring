@@ -5,7 +5,7 @@ import io.github.jiangbyte.light.system.api.role.param.RoleDetailParam;
 import io.github.jiangbyte.light.system.api.role.result.RoleResult;
 import io.github.jiangbyte.light.system.api.role.param.RolePageParam;
 import io.github.jiangbyte.light.system.api.role.param.RoleUpdateParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.IdsParam;
 
 /**
@@ -31,7 +31,7 @@ public interface IRoleCase {
     /**
      * 角色分页列表（关联批量补齐）。
      */
-    PageResult<RoleResult> page(RolePageParam query);
+    Page<RoleResult> page(Page<?> page, RolePageParam query);
 
     /**
      * 更新角色：编码不可撞车；数据范围与指定部门联动。

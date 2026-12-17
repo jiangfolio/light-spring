@@ -3,7 +3,7 @@ package io.github.jiangbyte.light.system.api.audit;
 import io.github.jiangbyte.light.system.api.audit.param.AuditLoginExportParam;
 import io.github.jiangbyte.light.system.api.audit.result.AuditLoginResult;
 import io.github.jiangbyte.light.system.api.audit.param.AuditLoginPageParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -17,7 +17,7 @@ public interface IAuditLoginApi {
     /**
      * 审计-登录日志分页。
      */
-    ApiResponse<PageResult<AuditLoginResult>> page(AuditLoginPageParam query);
+    ApiResponse<Page<AuditLoginResult>> page(AuditLoginPageParam query, Page<AuditLoginResult> page);
 
     /**
      * 审计-登录日志导出（CSV 流，需二次确认票据）。

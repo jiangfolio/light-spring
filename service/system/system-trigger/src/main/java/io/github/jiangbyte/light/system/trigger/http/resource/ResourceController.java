@@ -15,8 +15,8 @@ import io.github.jiangbyte.light.system.api.resource.result.ResourceResult;
 import io.github.jiangbyte.light.system.cases.resource.service.IResourceCase;
 import io.github.jiangbyte.light.system.domain.resource.model.entity.ResourceEntity;
 import io.github.jiangbyte.light.system.types.perm.Perm;
-import io.github.jiangbyte.light.types.page.PageParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 import io.github.jiangbyte.light.types.response.ItemsResult;
@@ -99,13 +99,12 @@ public class ResourceController implements IResourceApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<ResourceResult>> page(ResourcePageParam query) {
-        var page = PageParam.of(query.getPage(), query.getPage_size());
+    public ApiResponse<Page<ResourceResult>> page(
+            ResourcePageParam query, Page<ResourceResult> page) {
         return ApiResponse.ok(
                 toPage(
                         resourceCase.page(
-                                page.page(),
-                                page.pageSize(),
+                                page,
                                 query.getName(),
                                 query.getType(),
                                 query.getParent_id(),
@@ -192,8 +191,8 @@ public class ResourceController implements IResourceApi {
         return resources.stream().map(this::toItem).toList();
     }
 
-    private PageResult<ResourceResult> toPage(PageResult<ResourceEntity> result) {
-        return result.withItems(toItems(result.getItems()));
+    private Page<ResourceResult> toPage(Page<ResourceEntity> result) {
+        return PageRecords.map(result, this::toItem);
     }
 
     private ResourceNodeResult toNode(ResourceEntity res) {

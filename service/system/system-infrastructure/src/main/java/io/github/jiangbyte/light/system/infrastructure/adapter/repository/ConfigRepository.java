@@ -4,11 +4,11 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.system.domain.config.adapter.repository.IConfigRepository;
 import io.github.jiangbyte.light.system.domain.config.model.entity.ConfigEntity;
 import io.github.jiangbyte.light.system.infrastructure.dao.config.SysConfigMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.config.po.SysConfig;
-import io.github.jiangbyte.light.types.page.PageResult;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -82,9 +82,8 @@ public class ConfigRepository implements IConfigRepository {
     }
 
     @Override
-    public PageResult<ConfigEntity> pageInGroups(
-            long page,
-            long pageSize,
+    public Page<ConfigEntity> pageInGroups(
+            Page<?> page,
             Collection<String> groupNames,
             String configKey,
             Integer status) {
@@ -93,13 +92,12 @@ public class ConfigRepository implements IConfigRepository {
             wrapper.in(SysConfig::getGroupName, groupNames);
         }
         applyFilters(wrapper, configKey, status);
-        return page(wrapper, page, pageSize);
+        return page(wrapper, page);
     }
 
     @Override
-    public PageResult<ConfigEntity> pageExcludingGroups(
-            long page,
-            long pageSize,
+    public Page<ConfigEntity> pageExcludingGroups(
+            Page<?> page,
             Collection<String> excludeGroupNames,
             String configKey,
             Integer status) {
@@ -108,7 +106,7 @@ public class ConfigRepository implements IConfigRepository {
             wrapper.notIn(SysConfig::getGroupName, excludeGroupNames);
         }
         applyFilters(wrapper, configKey, status);
-        return page(wrapper, page, pageSize);
+        return page(wrapper, page);
     }
 
     private void applyFilters(
@@ -118,13 +116,10 @@ public class ConfigRepository implements IConfigRepository {
                 .orderByAsc(SysConfig::getId);
     }
 
-    private PageResult<ConfigEntity> page(
-            LambdaQueryWrapper<SysConfig> wrapper, long page, long pageSize) {
-        Page<SysConfig> result = mapper.selectPage(new Page<>(page, pageSize), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(po -> BeanUtil.toBean(po, ConfigEntity.class)).toList(),
-                page,
-                pageSize,
-                result.getTotal());
+    private Page<ConfigEntity> page(
+            LambdaQueryWrapper<SysConfig> wrapper, Page<?> page) {
+        Page<SysConfig> result =
+                mapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, po -> BeanUtil.toBean(po, ConfigEntity.class));
     }
 }

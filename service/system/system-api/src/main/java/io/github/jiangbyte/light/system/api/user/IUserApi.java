@@ -1,6 +1,6 @@
 package io.github.jiangbyte.light.system.api.user;
 
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 import io.github.jiangbyte.light.system.api.user.param.UserCreateParam;
@@ -33,7 +33,7 @@ public interface IUserApi {
     /**
      * 用户-分页列表。
      */
-    ApiResponse<PageResult<UserResult>> page(UserPageParam query);
+    ApiResponse<Page<UserResult>> page(UserPageParam query, Page<UserResult> page);
 
     /**
      * 用户-解锁。

@@ -5,7 +5,7 @@ import io.github.jiangbyte.light.system.domain.user.model.entity.RoleEntity;
 import io.github.jiangbyte.light.system.domain.user.model.entity.UserEntity;
 import io.github.jiangbyte.light.system.domain.user.model.entity.UserFileMeta;
 import io.github.jiangbyte.light.system.domain.user.model.entity.UserRoleRelEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.Collection;
 import java.util.List;
@@ -32,9 +32,8 @@ public interface IUserRepository {
      * @param onlyUserId 仅查询该用户（仅本人数据范围）；{@code null} 表示不限制
      * @param visibleOrgIds 可见组织 ID 集合；{@code null} 表示不受数据范围限制，空集合表示无可见组织
      */
-    PageResult<UserEntity> page(
-            long page,
-            long pageSize,
+    Page<UserEntity> page(
+            Page<?> page,
             String username,
             Long orgId,
             Integer status,

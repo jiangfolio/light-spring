@@ -7,8 +7,7 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IDataScopePort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 import java.util.Set;
@@ -121,11 +120,8 @@ public class OrgService implements IOrgService {
     }
 
     @Override
-    public PageResult<OrgEntity> page(
-            Long page, Long pageSize, String name, String code, Integer status) {
-        // 1. 解析分页参数
-        var resolved = PageParam.of(page, pageSize);
-        // 2. 数据范围过滤：范围为空直接返回空页（对齐 gozero ForOrgPage）
+    public Page<OrgEntity> page(Page<?> page, String name, String code, Integer status) {
+        // 数据范围过滤：范围为空直接返回空页（对齐 gozero ForOrgPage）
         long operatorId = currentUser.userId();
         Set<Long> visibleOrgIds =
                 visibleOrgIds(
@@ -133,10 +129,9 @@ public class OrgService implements IOrgService {
                         repository.findUserOrgId(operatorId));
         // 3. 组装过滤条件
         Integer statusValue = status;
-        PageResult<OrgEntity> result =
+        Page<OrgEntity> result =
                 repository.page(
-                        resolved.page(),
-                        resolved.pageSize(),
+                        page,
                         visibleOrgIds,
                         name,
                         code,

@@ -5,7 +5,7 @@ import io.github.jiangbyte.light.system.api.config.result.ConfigResult;
 import io.github.jiangbyte.light.system.api.config.param.ConfigPageParam;
 import io.github.jiangbyte.light.system.api.config.result.ConfigPublicResult;
 import io.github.jiangbyte.light.system.api.config.param.ConfigUpdateParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 
 /**
@@ -21,7 +21,7 @@ public interface IConfigManageApi {
     /**
      * 配置-分页列表。
      */
-    ApiResponse<PageResult<ConfigResult>> page(ConfigPageParam query);
+    ApiResponse<Page<ConfigResult>> page(ConfigPageParam query, Page<ConfigResult> page);
 
     /**
      * 配置-公开访问（公开端点，硬编码白名单）。

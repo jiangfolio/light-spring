@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.domain.resource.adapter.repository;
 
 import io.github.jiangbyte.light.system.domain.resource.model.entity.ResourceEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 import java.util.Set;
@@ -32,8 +32,8 @@ public interface IResourceRepository {
     List<ResourceEntity> list(Long parentId, String type, String name, Integer status);
 
     /** 资源分页查询。 */
-    PageResult<ResourceEntity> page(
-            long page, long pageSize, String name, String type, Long parentId, Integer status);
+    Page<ResourceEntity> page(
+            Page<?> page, String name, String type, Long parentId, Integer status);
 
     /** 树形查询：type 为空时只取目录/菜单。 */
     List<ResourceEntity> findTree(String name, String type, Integer status);

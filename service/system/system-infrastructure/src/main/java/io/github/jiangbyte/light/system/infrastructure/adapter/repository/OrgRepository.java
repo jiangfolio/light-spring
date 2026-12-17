@@ -4,13 +4,13 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.system.domain.org.adapter.repository.IOrgRepository;
 import io.github.jiangbyte.light.system.domain.org.model.entity.OrgEntity;
 import io.github.jiangbyte.light.system.infrastructure.dao.org.SysOrgMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.org.po.SysOrg;
 import io.github.jiangbyte.light.system.infrastructure.dao.user.SysUserMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.user.po.SysUser;
-import io.github.jiangbyte.light.types.page.PageResult;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -116,9 +116,8 @@ public class OrgRepository implements IOrgRepository {
     }
 
     @Override
-    public PageResult<OrgEntity> page(
-            long page,
-            long pageSize,
+    public Page<OrgEntity> page(
+            Page<?> page,
             Set<Long> visibleOrgIds,
             String name,
             String code,
@@ -126,7 +125,7 @@ public class OrgRepository implements IOrgRepository {
         LambdaQueryWrapper<SysOrg> wrapper = new LambdaQueryWrapper<>();
         if (visibleOrgIds != null) {
             if (visibleOrgIds.isEmpty()) {
-                return PageResult.of(List.of(), page, pageSize, 0);
+                return new Page<>(page.getCurrent(), page.getSize(), 0);
             }
             wrapper.in(SysOrg::getId, visibleOrgIds);
         }
@@ -135,12 +134,9 @@ public class OrgRepository implements IOrgRepository {
                 .eq(status != null, SysOrg::getStatus, status)
                 .orderByAsc(SysOrg::getSort)
                 .orderByDesc(SysOrg::getCreatedAt);
-        Page<SysOrg> result = mapper.selectPage(new Page<>(page, pageSize), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(po -> BeanUtil.toBean(po, OrgEntity.class)).toList(),
-                page,
-                pageSize,
-                result.getTotal());
+        Page<SysOrg> result =
+                mapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, po -> BeanUtil.toBean(po, OrgEntity.class));
     }
 
     @Override

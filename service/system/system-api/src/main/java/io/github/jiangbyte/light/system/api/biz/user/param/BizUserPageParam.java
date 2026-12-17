@@ -11,8 +11,6 @@ import lombok.Data;
  */
 @Data
 public class BizUserPageParam {
-    private Long page;
-    private Long page_size;
     private String username;
     private Integer status;
 }

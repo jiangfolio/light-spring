@@ -2,7 +2,7 @@ package io.github.jiangbyte.light.system.cases.org.service;
 
 import io.github.jiangbyte.light.system.domain.org.model.entity.OrgEntity;
 import io.github.jiangbyte.light.system.domain.org.service.IOrgService;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -35,9 +35,8 @@ public class OrgCase implements IOrgCase {
     }
 
     @Override
-    public PageResult<OrgEntity> page(
-            Long page, Long pageSize, String name, String code, Integer status) {
-        return orgService.page(page, pageSize, name, code, status);
+    public Page<OrgEntity> page(Page<?> page, String name, String code, Integer status) {
+        return orgService.page(page, name, code, status);
     }
 
     @Override

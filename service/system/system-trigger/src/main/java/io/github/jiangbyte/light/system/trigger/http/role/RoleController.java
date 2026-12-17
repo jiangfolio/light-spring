@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.trigger.http.role;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 import io.github.jiangbyte.light.system.types.perm.Perm;
@@ -68,8 +68,8 @@ public class RoleController implements IRoleApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_ROLE_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<RoleResult>> page(RolePageParam query) {
-        return ApiResponse.ok(roleCase.page(query));
+    public ApiResponse<Page<RoleResult>> page(RolePageParam query, Page<RoleResult> page) {
+        return ApiResponse.ok(roleCase.page(page, query));
     }
 
     /**

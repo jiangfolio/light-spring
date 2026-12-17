@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.domain.org.adapter.repository;
 
 import io.github.jiangbyte.light.system.domain.org.model.entity.OrgEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 import java.util.Set;
@@ -42,9 +42,8 @@ public interface IOrgRepository {
      *
      * @param visibleOrgIds 可见组织 ID 集合；{@code null} 表示不受数据范围限制，空集合表示无可见组织
      */
-    PageResult<OrgEntity> page(
-            long page,
-            long pageSize,
+    Page<OrgEntity> page(
+            Page<?> page,
             Set<Long> visibleOrgIds,
             String name,
             String code,

@@ -4,11 +4,11 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.system.domain.dict.adapter.repository.IDictRepository;
 import io.github.jiangbyte.light.system.domain.dict.model.entity.DictEntity;
 import io.github.jiangbyte.light.system.infrastructure.dao.dict.SysDictMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.dict.po.SysDict;
-import io.github.jiangbyte.light.types.page.PageResult;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -104,8 +104,8 @@ public class DictRepository implements IDictRepository {
     }
 
     @Override
-    public PageResult<DictEntity> pageTypes(
-            long page, long pageSize, String dictCode, String label, Integer status) {
+    public Page<DictEntity> pageTypes(
+            Page<?> page, String dictCode, String label, Integer status) {
         LambdaQueryWrapper<SysDict> wrapper =
                 new LambdaQueryWrapper<SysDict>()
                         .eq(SysDict::getParentId, 0)
@@ -114,12 +114,12 @@ public class DictRepository implements IDictRepository {
                         .eq(status != null, SysDict::getStatus, status)
                         .orderByAsc(SysDict::getSort)
                         .orderByDesc(SysDict::getCreatedAt);
-        return page(wrapper, page, pageSize);
+        return page(wrapper, page);
     }
 
     @Override
-    public PageResult<DictEntity> pageItems(
-            long page, long pageSize, long parentId, String label, String value, Integer status) {
+    public Page<DictEntity> pageItems(
+            Page<?> page, long parentId, String label, String value, Integer status) {
         LambdaQueryWrapper<SysDict> wrapper =
                 new LambdaQueryWrapper<SysDict>()
                         .eq(SysDict::getParentId, parentId)
@@ -128,16 +128,13 @@ public class DictRepository implements IDictRepository {
                         .eq(status != null, SysDict::getStatus, status)
                         .orderByAsc(SysDict::getSort)
                         .orderByDesc(SysDict::getCreatedAt);
-        return page(wrapper, page, pageSize);
+        return page(wrapper, page);
     }
 
-    private PageResult<DictEntity> page(
-            LambdaQueryWrapper<SysDict> wrapper, long page, long pageSize) {
-        Page<SysDict> result = mapper.selectPage(new Page<>(page, pageSize), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(po -> BeanUtil.toBean(po, DictEntity.class)).toList(),
-                page,
-                pageSize,
-                result.getTotal());
+    private Page<DictEntity> page(
+            LambdaQueryWrapper<SysDict> wrapper, Page<?> page) {
+        Page<SysDict> result =
+                mapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, po -> BeanUtil.toBean(po, DictEntity.class));
     }
 }

@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.system.domain.role.adapter.repository.IRoleRepository;
 import io.github.jiangbyte.light.system.domain.role.model.entity.RoleEntity;
 import io.github.jiangbyte.light.system.infrastructure.dao.org.SysOrgMapper;
@@ -18,7 +19,6 @@ import io.github.jiangbyte.light.system.infrastructure.dao.role.po.RelRoleResour
 import io.github.jiangbyte.light.system.infrastructure.dao.role.po.SysRole;
 import io.github.jiangbyte.light.system.infrastructure.dao.user.RelUserRoleMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.user.po.RelUserRole;
-import io.github.jiangbyte.light.types.page.PageResult;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -79,20 +79,16 @@ public class RoleRepository implements IRoleRepository {
     }
 
     @Override
-    public PageResult<RoleEntity> page(
-            long page, long pageSize, String name, String code, Integer status) {
+    public Page<RoleEntity> page(Page<?> page, String name, String code, Integer status) {
         LambdaQueryWrapper<SysRole> wrapper =
                 new LambdaQueryWrapper<SysRole>()
                         .like(StrUtil.isNotBlank(name), SysRole::getName, name)
                         .eq(StrUtil.isNotBlank(code), SysRole::getCode, code)
                         .eq(status != null, SysRole::getStatus, status)
                         .orderByDesc(SysRole::getId);
-        Page<SysRole> result = roleMapper.selectPage(new Page<>(page, pageSize), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(po -> BeanUtil.toBean(po, RoleEntity.class)).toList(),
-                page,
-                pageSize,
-                result.getTotal());
+        Page<SysRole> result =
+                roleMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, po -> BeanUtil.toBean(po, RoleEntity.class));
     }
 
     @Override

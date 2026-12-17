@@ -1,6 +1,6 @@
 package io.github.jiangbyte.light.system.api.role;
 
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 import io.github.jiangbyte.light.system.api.role.param.RoleCreateParam;
@@ -32,7 +32,7 @@ public interface IRoleApi {
     /**
      * 角色-分页列表。
      */
-    ApiResponse<PageResult<RoleResult>> page(RolePageParam query);
+    ApiResponse<Page<RoleResult>> page(RolePageParam query, Page<RoleResult> page);
 
     /**
      * 角色-更新。

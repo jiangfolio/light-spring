@@ -9,7 +9,7 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IProtectPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IRbacCachePort;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -152,9 +152,9 @@ public class ResourceService implements IResourceService {
     }
 
     @Override
-    public PageResult<ResourceEntity> page(
-            long page, long pageSize, String name, String type, Long parentId, Integer status) {
-        return repository.page(page, pageSize, name, type, parentId, status);
+    public Page<ResourceEntity> page(
+            Page<?> page, String name, String type, Long parentId, Integer status) {
+        return repository.page(page, name, type, parentId, status);
     }
 
     @Override

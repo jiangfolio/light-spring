@@ -10,7 +10,7 @@ import io.github.jiangbyte.light.system.api.biz.user.param.BizUserUnlockParam;
 import io.github.jiangbyte.light.system.api.biz.user.param.BizUserUpdateParam;
 import io.github.jiangbyte.light.system.cases.biz.user.service.IBizUserCase;
 import io.github.jiangbyte.light.system.types.perm.Perm;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 import jakarta.validation.Valid;
@@ -69,8 +69,9 @@ public class BizUserController implements IBizUserApi {
     @Override
     @SaCheckPermission(value = Perm.BIZ_USER_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<BizUserResult>> page(BizUserPageParam query) {
-        return ApiResponse.ok(bizUserCase.page(query));
+    public ApiResponse<Page<BizUserResult>> page(
+            BizUserPageParam query, Page<BizUserResult> page) {
+        return ApiResponse.ok(bizUserCase.page(page, query));
     }
 
     /**

@@ -12,8 +12,6 @@ import lombok.Data;
  */
 @Data
 public class SessionPageParam {
-    private Long page;
-    private Long page_size;
     private String realm;
     private String username;
 }

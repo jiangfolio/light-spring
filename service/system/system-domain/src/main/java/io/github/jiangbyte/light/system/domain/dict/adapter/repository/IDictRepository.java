@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.domain.dict.adapter.repository;
 
 import io.github.jiangbyte.light.system.domain.dict.model.entity.DictEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -32,9 +32,9 @@ public interface IDictRepository {
     /** 按编码取启用项（parentId>0 且 status=1，sort/createdAt 升序）。 */
     List<DictEntity> listEnabledItemsByCode(String dictCode);
 
-    PageResult<DictEntity> pageTypes(
-            long page, long pageSize, String dictCode, String label, Integer status);
+    Page<DictEntity> pageTypes(
+            Page<?> page, String dictCode, String label, Integer status);
 
-    PageResult<DictEntity> pageItems(
-            long page, long pageSize, long parentId, String label, String value, Integer status);
+    Page<DictEntity> pageItems(
+            Page<?> page, long parentId, String label, String value, Integer status);
 }

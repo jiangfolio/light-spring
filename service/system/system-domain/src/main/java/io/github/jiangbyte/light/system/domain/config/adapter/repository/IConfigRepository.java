@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.domain.config.adapter.repository;
 
 import io.github.jiangbyte.light.system.domain.config.model.entity.ConfigEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.Collection;
 import java.util.List;
@@ -28,17 +28,15 @@ public interface IConfigRepository {
     List<ConfigEntity> findByKeys(List<String> configKeys);
 
     /** 分页查询指定分组内的配置。 */
-    PageResult<ConfigEntity> pageInGroups(
-            long page,
-            long pageSize,
+    Page<ConfigEntity> pageInGroups(
+            Page<?> page,
             Collection<String> groupNames,
             String configKey,
             Integer status);
 
     /** 分页查询排除指定分组后的配置。 */
-    PageResult<ConfigEntity> pageExcludingGroups(
-            long page,
-            long pageSize,
+    Page<ConfigEntity> pageExcludingGroups(
+            Page<?> page,
             Collection<String> excludeGroupNames,
             String configKey,
             Integer status);

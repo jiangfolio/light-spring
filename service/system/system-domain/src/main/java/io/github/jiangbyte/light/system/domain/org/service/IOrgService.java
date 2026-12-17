@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.domain.org.service;
 
 import io.github.jiangbyte.light.system.domain.org.model.entity.OrgEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -33,8 +33,7 @@ public interface IOrgService {
     OrgEntity detail(Long id);
 
     /** 组织分页列表（数据范围过滤）。 */
-    PageResult<OrgEntity> page(
-            Long page, Long pageSize, String name, String code, Integer status);
+    Page<OrgEntity> page(Page<?> page, String name, String code, Integer status);
 
     /** 组织树形扁平结果（数据范围过滤，树形组装由入站适配层完成）。 */
     List<OrgEntity> tree(String name, String code, Integer status);

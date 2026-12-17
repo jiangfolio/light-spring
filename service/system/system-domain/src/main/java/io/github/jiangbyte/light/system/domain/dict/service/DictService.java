@@ -6,8 +6,7 @@ import io.github.jiangbyte.light.system.domain.dict.model.entity.DictEntity;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -134,13 +133,10 @@ public class DictService implements IDictService {
     }
 
     @Override
-    public PageResult<DictEntity> pageTypes(
-            Long page, Long pageSize, String dictCode, String label, Integer status) {
-        // 1. 解析分页参数
-        PageParam.ResolvedPage resolved = PageParam.of(page, pageSize);
-        // 2. 分页查询（仅类型行）
-        return repository.pageTypes(
-                resolved.page(), resolved.pageSize(), dictCode, label, status);
+    public Page<DictEntity> pageTypes(
+            Page<?> page, String dictCode, String label, Integer status) {
+        // 分页查询（仅类型行）
+        return repository.pageTypes(page, dictCode, label, status);
     }
 
     @Override
@@ -239,9 +235,8 @@ public class DictService implements IDictService {
     }
 
     @Override
-    public PageResult<DictEntity> pageItems(
-            Long page,
-            Long pageSize,
+    public Page<DictEntity> pageItems(
+            Page<?> page,
             Long parentId,
             String label,
             String value,
@@ -258,15 +253,8 @@ public class DictService implements IDictService {
         if (parent.getParentId() == null || parent.getParentId() != 0) {
             throw BizException.badRequest("parent_id 必须是字典类型");
         }
-        // 3. 分页查询
-        PageParam.ResolvedPage resolved = PageParam.of(page, pageSize);
-        return repository.pageItems(
-                resolved.page(),
-                resolved.pageSize(),
-                parentId,
-                label,
-                value,
-                status);
+        // 分页查询
+        return repository.pageItems(page, parentId, label, value, status);
     }
 
     @Override

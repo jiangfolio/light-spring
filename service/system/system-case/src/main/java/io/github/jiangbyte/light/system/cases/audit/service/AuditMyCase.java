@@ -4,7 +4,7 @@ import io.github.jiangbyte.light.system.api.audit.result.AuditLoginResult;
 import io.github.jiangbyte.light.system.api.audit.param.AuditLoginMyPageParam;
 import io.github.jiangbyte.light.system.api.audit.result.AuditOperResult;
 import io.github.jiangbyte.light.system.api.audit.param.AuditOperMyPageParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -22,15 +22,15 @@ public class AuditMyCase implements IAuditMyCase {
      * 我的登录日志分页。
      */
     @Override
-    public PageResult<AuditLoginResult> loginPage(AuditLoginMyPageParam query) {
-        return auditLoginCase.myPage(query);
+    public Page<AuditLoginResult> loginPage(Page<?> page, AuditLoginMyPageParam query) {
+        return auditLoginCase.myPage(page, query);
     }
 
     /**
      * 我的操作日志分页。
      */
     @Override
-    public PageResult<AuditOperResult> operPage(AuditOperMyPageParam query) {
-        return auditOperCase.myPage(query);
+    public Page<AuditOperResult> operPage(Page<?> page, AuditOperMyPageParam query) {
+        return auditOperCase.myPage(page, query);
     }
 }

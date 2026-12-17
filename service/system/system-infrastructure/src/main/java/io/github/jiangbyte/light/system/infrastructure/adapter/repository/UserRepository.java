@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.system.domain.user.adapter.repository.IUserRepository;
 import io.github.jiangbyte.light.system.domain.user.model.entity.PasswordHistoryEntity;
 import io.github.jiangbyte.light.system.domain.user.model.entity.ResourceEntity;
@@ -27,7 +28,6 @@ import io.github.jiangbyte.light.system.infrastructure.dao.user.SysUserMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.user.po.RelUserRole;
 import io.github.jiangbyte.light.system.infrastructure.dao.user.po.SysPasswordHistory;
 import io.github.jiangbyte.light.system.infrastructure.dao.user.po.SysUser;
-import io.github.jiangbyte.light.types.page.PageResult;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -96,9 +96,8 @@ public class UserRepository implements IUserRepository {
     }
 
     @Override
-    public PageResult<UserEntity> page(
-            long page,
-            long pageSize,
+    public Page<UserEntity> page(
+            Page<?> requestedPage,
             String username,
             Long orgId,
             Integer status,
@@ -110,7 +109,7 @@ public class UserRepository implements IUserRepository {
         }
         if (visibleOrgIds != null) {
             if (visibleOrgIds.isEmpty()) {
-                return PageResult.of(List.of(), page, pageSize, 0);
+                return new Page<UserEntity>(requestedPage.getCurrent(), requestedPage.getSize(), 0);
             }
             wrapper.in(SysUser::getOrgId, visibleOrgIds);
         }
@@ -118,12 +117,10 @@ public class UserRepository implements IUserRepository {
                 .eq(orgId != null, SysUser::getOrgId, orgId)
                 .eq(status != null, SysUser::getStatus, status)
                 .orderByDesc(SysUser::getCreatedAt);
-        Page<SysUser> result = userMapper.selectPage(new Page<>(page, pageSize), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(po -> BeanUtil.toBean(po, UserEntity.class)).toList(),
-                page,
-                pageSize,
-                result.getTotal());
+        Page<SysUser> result =
+                userMapper.selectPage(
+                        new Page<>(requestedPage.getCurrent(), requestedPage.getSize()), wrapper);
+        return PageRecords.map(result, po -> BeanUtil.toBean(po, UserEntity.class));
     }
 
     @Override

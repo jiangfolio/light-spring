@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.trigger.http.config;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.api.config.IConfigManageApi;
@@ -45,8 +45,8 @@ public class ConfigManageController implements IConfigManageApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_CONFIG_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<ConfigResult>> page(ConfigPageParam query) {
-        return ApiResponse.ok(configManageCase.page(query));
+    public ApiResponse<Page<ConfigResult>> page(ConfigPageParam query, Page<ConfigResult> page) {
+        return ApiResponse.ok(configManageCase.page(page, query));
     }
 
     /**

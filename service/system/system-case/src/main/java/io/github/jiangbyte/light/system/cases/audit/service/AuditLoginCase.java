@@ -10,8 +10,8 @@ import io.github.jiangbyte.light.system.domain.audit.model.entity.LoginLogEntity
 import io.github.jiangbyte.light.system.domain.audit.model.valobj.AuditResultNames;
 import io.github.jiangbyte.light.system.domain.audit.service.IAuditService;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
-import io.github.jiangbyte.light.types.page.PageParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,21 +30,19 @@ public class AuditLoginCase implements IAuditLoginCase {
     private final ICurrentUserPort currentUser;
 
     @Override
-    public PageResult<AuditLoginResult> page(AuditLoginPageParam query) {
-        var page = PageParam.of(query.getPage(), query.getPage_size());
-        PageResult<LoginLogEntity> result =
+    public Page<AuditLoginResult> page(Page<?> page, AuditLoginPageParam query) {
+        Page<LoginLogEntity> result =
                 repository.pageLogin(
-                        page.page(), page.pageSize(), query.getUsername(), intFilter(query.getResult()));
-        return result.withItems(result.getItems().stream().map(this::toItem).toList());
+                        page, query.getUsername(), intFilter(query.getResult()));
+        return PageRecords.map(result, this::toItem);
     }
 
     @Override
-    public PageResult<AuditLoginResult> myPage(AuditLoginMyPageParam query) {
-        var page = PageParam.of(query.getPage(), query.getPage_size());
-        PageResult<LoginLogEntity> result =
+    public Page<AuditLoginResult> myPage(Page<?> page, AuditLoginMyPageParam query) {
+        Page<LoginLogEntity> result =
                 repository.pageLoginByUser(
-                        page.page(), page.pageSize(), currentUser.userId(), intFilter(query.getResult()));
-        return result.withItems(result.getItems().stream().map(this::toItem).toList());
+                        page, currentUser.userId(), intFilter(query.getResult()));
+        return PageRecords.map(result, this::toItem);
     }
 
     @Override

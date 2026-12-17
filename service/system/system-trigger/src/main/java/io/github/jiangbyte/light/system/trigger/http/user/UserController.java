@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.trigger.http.user;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 import io.github.jiangbyte.light.system.types.perm.Perm;
@@ -69,8 +69,8 @@ public class UserController implements IUserApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_USER_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<UserResult>> page(UserPageParam query) {
-        return ApiResponse.ok(userCase.page(query));
+    public ApiResponse<Page<UserResult>> page(UserPageParam query, Page<UserResult> page) {
+        return ApiResponse.ok(userCase.page(page, query));
     }
 
     /**

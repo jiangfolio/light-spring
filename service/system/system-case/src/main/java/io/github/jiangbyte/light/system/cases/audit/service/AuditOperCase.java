@@ -10,8 +10,8 @@ import io.github.jiangbyte.light.system.domain.audit.model.entity.OperLogEntity;
 import io.github.jiangbyte.light.system.domain.audit.model.valobj.AuditResultNames;
 import io.github.jiangbyte.light.system.domain.audit.service.IAuditService;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
-import io.github.jiangbyte.light.types.page.PageParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,29 +30,25 @@ public class AuditOperCase implements IAuditOperCase {
     private final ICurrentUserPort currentUser;
 
     @Override
-    public PageResult<AuditOperResult> page(AuditOperPageParam query) {
-        var page = PageParam.of(query.getPage(), query.getPage_size());
-        PageResult<OperLogEntity> result =
+    public Page<AuditOperResult> page(Page<?> page, AuditOperPageParam query) {
+        Page<OperLogEntity> result =
                 repository.pageOper(
-                        page.page(),
-                        page.pageSize(),
+                        page,
                         query.getUsername(),
                         query.getModule(),
                         intFilter(query.getResult()));
-        return result.withItems(result.getItems().stream().map(this::toItem).toList());
+        return PageRecords.map(result, this::toItem);
     }
 
     @Override
-    public PageResult<AuditOperResult> myPage(AuditOperMyPageParam query) {
-        var page = PageParam.of(query.getPage(), query.getPage_size());
-        PageResult<OperLogEntity> result =
+    public Page<AuditOperResult> myPage(Page<?> page, AuditOperMyPageParam query) {
+        Page<OperLogEntity> result =
                 repository.pageOperByUser(
-                        page.page(),
-                        page.pageSize(),
+                        page,
                         currentUser.userId(),
                         query.getModule(),
                         intFilter(query.getResult()));
-        return result.withItems(result.getItems().stream().map(this::toItem).toList());
+        return PageRecords.map(result, this::toItem);
     }
 
     @Override

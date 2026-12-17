@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.domain.resource.service;
 
 import io.github.jiangbyte.light.system.domain.resource.model.entity.ResourceEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -44,8 +44,8 @@ public interface IResourceService {
     List<ResourceEntity> list(Long parentId, String type, String name, Integer status);
 
     /** 资源分页列表。 */
-    PageResult<ResourceEntity> page(
-            long page, long pageSize, String name, String type, Long parentId, Integer status);
+    Page<ResourceEntity> page(
+            Page<?> page, String name, String type, Long parentId, Integer status);
 
     /** 资源树形扁平结果（树形组装由入站适配层完成）。 */
     List<ResourceEntity> tree(String name, String type, Integer status);

@@ -32,7 +32,7 @@ trigger / infrastructure ← app
 
 | 模块 | 职责 | 何时新增 |
 |---|---|---|
-| `light-types` | 全局类型（`BizException`、`ApiResponse`、`PageResult`、`IdUtil`、`NumberStringConvert`）+ **跨应用端口契约**（`types.port`） | 多个应用都要用的纯类型/契约放这里 |
+| `light-types` | 全局类型（`BizException`、`ApiResponse` 等）+ **跨应用端口契约**（`types.port`） | 多个应用都要用的纯类型/契约放这里；不引入持久化框架 |
 | `light-infrastructure-security` | 国密 SM2、BCrypt 密码策略、OTP、审计链哈希 | 安全相关基础能力 |
 | `light-infrastructure-web` | 全局异常、Jackson、CSV | Web 通用能力 |
 | `light-infrastructure-mybatis-plus` | MyBatis-Plus 装配、分页插件 | 持久化基础能力 |
@@ -160,7 +160,7 @@ trigger / infrastructure ← app
 
 **何时出现**：domain 需要读写「本上下文的领域对象」到持久化介质。
 
-**负责**：声明领域视角的存取方法，参数/返回值都是**领域实体/值对象**（可配合 `light-types` 的 `PageResult`）。
+**负责**：声明领域视角的存取方法，参数/返回值都是**领域实体/值对象**。分页查询直接使用 MyBatis-Plus `Page`，业务记录转换保留原 Page 的分页信息。
 
 **示例**：`IBizUserRepository.save/findById/findByUsername/page/updatePassword...`。
 
@@ -510,7 +510,7 @@ grep -rn "\.modular\.\|light\.common\." service shared --include=*.java --includ
 
 - 领域服务：`I{X}Service` + `{X}Service`；用例服务：`I{X}Case` + `{X}Case`；HTTP 契约：`I{X}Api`（Controller 实现）。
 - 仓储：端口 `I{X}Repository`，实现 `{X}Repository`；转换器 `{X}PoConvert` / `{X}Convert`。
-- 出入站数字统一转字符串（`NumberStringConvert`）；列表/详情保持 `ApiResponse`/`PageResult` 结构，字段名逐字不变。
+- 普通数字按全局规则写出；分页接口直接返回 `Page` 的公开字段 `records/total/size/current/pages`，分页数字固定为 JSON 数值，ORM 查询配置不出站。
 - 中文注释（见 `.cursor/rules/core/chinese-comments.mdc`），`google-java-format` 格式化。
 - 上下文按两级命名：`biz.user` → `domain.biz.user`、`dao.biz.user`；新增 `biz.xxx` 同理。
 

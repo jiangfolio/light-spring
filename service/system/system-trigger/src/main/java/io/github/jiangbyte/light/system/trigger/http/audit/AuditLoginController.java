@@ -2,7 +2,7 @@ package io.github.jiangbyte.light.system.trigger.http.audit;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.infrastructure.auth.CurrentUser;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.util.TimeUtil;
 import io.github.jiangbyte.light.infrastructure.web.csv.CsvExporter;
@@ -47,8 +47,9 @@ public class AuditLoginController implements IAuditLoginApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_AUDIT_LOGIN_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<AuditLoginResult>> page(AuditLoginPageParam query) {
-        return ApiResponse.ok(auditLoginCase.page(query));
+    public ApiResponse<Page<AuditLoginResult>> page(
+            AuditLoginPageParam query, Page<AuditLoginResult> page) {
+        return ApiResponse.ok(auditLoginCase.page(page, query));
     }
 
     /**

@@ -9,6 +9,8 @@ import io.github.jiangbyte.light.system.api.user.param.UserPageParam;
 import io.github.jiangbyte.light.system.api.user.param.UserUnlockParam;
 import io.github.jiangbyte.light.system.api.user.param.UserUpdateParam;
 import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.system.api.resource.result.ResourceNodeResult;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
@@ -22,8 +24,6 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IProtectPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IReauthPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ISessionRegistryPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageParam;
-import io.github.jiangbyte.light.types.page.PageResult;
 import io.github.jiangbyte.light.types.response.IdsParam;
 
 import java.time.LocalDateTime;
@@ -151,10 +151,8 @@ public class UserCase implements IUserCase {
      * 用户分页列表（角色批量补齐，避免 N+1）。
      */
     @Override
-    public PageResult<UserResult> page(UserPageParam query) {
-        // 1. 解析分页参数
-        var page = PageParam.of(query.getPage(), query.getPage_size());
-        // 2. 组装过滤条件
+    public Page<UserResult> page(Page<?> page, UserPageParam query) {
+        // 组装过滤条件
         long operator = currentUser.userId();
         IDataScopePort.DataScopeResult scope = dataScopeSupport.resolve(operator);
         Long onlyUserId = null;
@@ -166,31 +164,28 @@ public class UserCase implements IUserCase {
             case IDataScopePort.DataScopeResult.SelfOnly() -> onlyUserId = operator;
             case IDataScopePort.DataScopeResult.Orgs(var orgIds) -> {
                 if (orgIds.isEmpty()) {
-                    return PageResult.of(List.of(), page.page(), page.pageSize(), 0);
+                    return new Page<>(page.getCurrent(), page.getSize(), 0);
                 }
                 visibleOrgIds = orgIds;
             }
         }
         // 4. 分页查询并批量补齐当前页角色，避免 N+1
-        PageResult<UserEntity> result =
+        Page<UserEntity> result =
                 repository.page(
-                        page.page(),
-                        page.pageSize(),
+                        page,
                         query.getUsername(),
                         query.getOrg_id(),
                         query.getStatus(),
                         onlyUserId,
                         visibleOrgIds);
-        List<UserEntity> records = result.getItems();
+        List<UserEntity> records = result.getRecords();
         List<Long> userIds = records.stream().map(UserEntity::getId).toList();
         Map<Long, List<Long>> roleMap = roleIdsOfUsers(userIds);
-        return result.withItems(
-                records.stream()
-                        .map(
-                                user ->
-                                        toUserResult(
-                                                user, roleMap.getOrDefault(user.getId(), List.of())))
-                        .toList());
+        return PageRecords.map(
+                result,
+                user ->
+                        toUserResult(
+                                user, roleMap.getOrDefault(user.getId(), List.of())));
     }
 
     /**

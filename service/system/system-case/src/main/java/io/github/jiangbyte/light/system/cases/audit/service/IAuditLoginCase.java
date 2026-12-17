@@ -5,7 +5,7 @@ import io.github.jiangbyte.light.system.api.audit.result.AuditLoginResult;
 import io.github.jiangbyte.light.system.api.audit.param.AuditLoginMyPageParam;
 import io.github.jiangbyte.light.system.api.audit.param.AuditLoginPageParam;
 import io.github.jiangbyte.light.system.domain.audit.model.entity.LoginLogEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -17,12 +17,12 @@ public interface IAuditLoginCase {
     /**
      * 登录日志分页（用户名 / 结果过滤）。
      */
-    PageResult<AuditLoginResult> page(AuditLoginPageParam query);
+    Page<AuditLoginResult> page(Page<?> page, AuditLoginPageParam query);
 
     /**
      * 我的登录日志分页（按 user_id 过滤：用户名可改、ID 不可变，对齐 gozero）。
      */
-    PageResult<AuditLoginResult> myPage(AuditLoginMyPageParam query);
+    Page<AuditLoginResult> myPage(Page<?> page, AuditLoginMyPageParam query);
 
     /**
      * 按导出条件拉取行（时间半开区间 [from, to) 必填，有界上限）。

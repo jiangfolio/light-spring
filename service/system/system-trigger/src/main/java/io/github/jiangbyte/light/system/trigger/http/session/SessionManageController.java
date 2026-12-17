@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.trigger.http.session;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.api.session.ISessionManageApi;
@@ -47,8 +47,9 @@ public class SessionManageController implements ISessionManageApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_SESSION_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<SessionResult>> page(SessionPageParam query) {
-        return ApiResponse.ok(sessionManageCase.page(query));
+    public ApiResponse<Page<SessionResult>> page(
+            SessionPageParam query, Page<SessionResult> page) {
+        return ApiResponse.ok(sessionManageCase.page(page, query));
     }
 
     /**

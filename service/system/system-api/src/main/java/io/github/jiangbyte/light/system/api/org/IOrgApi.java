@@ -7,7 +7,7 @@ import io.github.jiangbyte.light.system.api.org.result.OrgNodeResult;
 import io.github.jiangbyte.light.system.api.org.param.OrgPageParam;
 import io.github.jiangbyte.light.system.api.org.param.OrgTreeParam;
 import io.github.jiangbyte.light.system.api.org.param.OrgUpdateParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 import io.github.jiangbyte.light.types.response.ItemsResult;
@@ -35,7 +35,7 @@ public interface IOrgApi {
     /**
      * 组织-分页列表。
      */
-    ApiResponse<PageResult<OrgResult>> page(OrgPageParam query);
+    ApiResponse<Page<OrgResult>> page(OrgPageParam query, Page<OrgResult> page);
 
     /**
      * 组织-树形列表（data.items，对齐 gozero OrgTreeResp）。

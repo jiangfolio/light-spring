@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.domain.notice.service;
 
 import io.github.jiangbyte.light.system.domain.notice.model.entity.NoticeEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -31,9 +31,8 @@ public interface INoticeService {
     NoticeEntity detail(Long id);
 
     /** 管理端公告分页（全状态；side 缺省 admin）。 */
-    PageResult<NoticeEntity> page(
-            Long page,
-            Long pageSize,
+    Page<NoticeEntity> page(
+            Page<?> page,
             String side,
             String title,
             String type,
@@ -54,6 +53,6 @@ public interface INoticeService {
     NoticeEntity publishedDetail(Long id);
 
     /** 已发布公告分页（固定 status=1；屏蔽操作人 ID）。 */
-    PageResult<NoticeEntity> publishedPage(
-            Long page, Long pageSize, String side, String title, String type);
+    Page<NoticeEntity> publishedPage(
+            Page<?> page, String side, String title, String type);
 }

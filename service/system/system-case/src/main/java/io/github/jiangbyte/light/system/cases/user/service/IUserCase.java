@@ -6,7 +6,7 @@ import io.github.jiangbyte.light.system.api.user.result.UserResult;
 import io.github.jiangbyte.light.system.api.user.param.UserPageParam;
 import io.github.jiangbyte.light.system.api.user.param.UserUnlockParam;
 import io.github.jiangbyte.light.system.api.user.param.UserUpdateParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.IdsParam;
 
 /**
@@ -32,7 +32,7 @@ public interface IUserCase {
     /**
      * 用户分页列表（角色批量补齐，避免 N+1）。
      */
-    PageResult<UserResult> page(UserPageParam query);
+    Page<UserResult> page(Page<?> page, UserPageParam query);
 
     /**
      * 解锁用户：清失败计数与锁定时间（显式置 NULL）。

@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.cases.dict.service;
 
 import io.github.jiangbyte.light.system.domain.dict.model.entity.DictEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -21,8 +21,8 @@ public interface IDictTypeCase {
     DictEntity getType(Long id);
 
     /** 字典类型分页列表。 */
-    PageResult<DictEntity> pageTypes(
-            Long page, Long pageSize, String dictCode, String label, Integer status);
+    Page<DictEntity> pageTypes(
+            Page<?> page, String dictCode, String label, Integer status);
 
     /** 更新字典类型。 */
     void updateType(Long id, String label, Integer sort, Integer status, String remark);

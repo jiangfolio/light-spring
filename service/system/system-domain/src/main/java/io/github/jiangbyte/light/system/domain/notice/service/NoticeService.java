@@ -6,8 +6,8 @@ import io.github.jiangbyte.light.system.domain.notice.model.entity.NoticeEntity;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -144,15 +144,13 @@ public class NoticeService implements INoticeService {
     }
 
     @Override
-    public PageResult<NoticeEntity> page(
-            Long page,
-            Long pageSize,
+    public Page<NoticeEntity> page(
+            Page<?> page,
             String side,
             String title,
             String type,
             Integer status) {
-        // 1. 解析分页参数与枚举
-        PageParam.ResolvedPage resolved = PageParam.of(page, pageSize);
+        // 解析枚举
         String sideValue = StrUtil.blankToDefault(StrUtil.trimToEmpty(side), "admin");
         Integer typeValue = null;
         if (StrUtil.isNotBlank(type)) {
@@ -166,9 +164,9 @@ public class NoticeService implements INoticeService {
             statusValue = status;
         }
         // 2. 查询
-        PageResult<NoticeEntity> result =
+        Page<NoticeEntity> result =
                 repository.pageAdmin(
-                        resolved.page(), resolved.pageSize(), sideValue, title, typeValue,
+                        page, sideValue, title, typeValue,
                         statusValue);
         return result;
     }
@@ -255,11 +253,9 @@ public class NoticeService implements INoticeService {
     }
 
     @Override
-    public PageResult<NoticeEntity> publishedPage(
-            Long page, Long pageSize, String side, String title, String type) {
-        // 1. 解析分页参数
-        PageParam.ResolvedPage resolved = PageParam.of(page, pageSize);
-        // 2. side 缺省 admin，type 枚举校验
+    public Page<NoticeEntity> publishedPage(
+            Page<?> page, String side, String title, String type) {
+        // side 缺省 admin，type 枚举校验
         String sideValue = StrUtil.blankToDefault(StrUtil.trimToEmpty(side), "admin");
         Integer typeValue = null;
         if (StrUtil.isNotBlank(type)) {
@@ -270,11 +266,10 @@ public class NoticeService implements INoticeService {
             typeValue = t;
         }
         // 3. 查询并屏蔽操作人
-        PageResult<NoticeEntity> result =
+        Page<NoticeEntity> result =
                 repository.pagePublished(
-                        resolved.page(), resolved.pageSize(), sideValue, title, typeValue);
-        return result.withItems(
-                result.getItems().stream().map(NoticeService::hideOperators).toList());
+                        page, sideValue, title, typeValue);
+        return PageRecords.map(result, NoticeService::hideOperators);
     }
 
     /**

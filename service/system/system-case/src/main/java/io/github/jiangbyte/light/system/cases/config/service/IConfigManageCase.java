@@ -5,7 +5,7 @@ import io.github.jiangbyte.light.system.api.config.result.ConfigResult;
 import io.github.jiangbyte.light.system.api.config.param.ConfigPageParam;
 import io.github.jiangbyte.light.system.api.config.result.ConfigPublicResult;
 import io.github.jiangbyte.light.system.api.config.param.ConfigUpdateParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 /**
  * 系统配置管理用例契约。
@@ -20,7 +20,7 @@ public interface IConfigManageCase {
     /**
      * 通用配置分页：默认排除已有专属管理页的分组（安全组 + storage）； group_name 仅允许点名 storage 等非安全分组。
      */
-    PageResult<ConfigResult> page(ConfigPageParam query);
+    Page<ConfigResult> page(Page<?> page, ConfigPageParam query);
 
     /**
      * 公开配置白名单（无鉴权端点，仅返回硬编码白名单键）。

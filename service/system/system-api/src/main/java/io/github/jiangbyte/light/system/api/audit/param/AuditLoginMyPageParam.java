@@ -9,7 +9,5 @@ import lombok.Data;
  */
 @Data
 public class AuditLoginMyPageParam {
-    private Long page;
-    private Long page_size;
     private Integer result;
 }

@@ -5,7 +5,7 @@ import io.github.jiangbyte.light.system.api.dict.result.DictResult;
 import io.github.jiangbyte.light.system.api.dict.param.DictTypeCreateParam;
 import io.github.jiangbyte.light.system.api.dict.param.DictTypePageParam;
 import io.github.jiangbyte.light.system.api.dict.param.DictTypeUpdateParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 
@@ -32,7 +32,7 @@ public interface IDictTypeApi {
     /**
      * 字典-分页列表（类型）。
      */
-    ApiResponse<PageResult<DictResult>> page(DictTypePageParam query);
+    ApiResponse<Page<DictResult>> page(DictTypePageParam query, Page<DictResult> page);
 
     /**
      * 字典-更新（类型）。

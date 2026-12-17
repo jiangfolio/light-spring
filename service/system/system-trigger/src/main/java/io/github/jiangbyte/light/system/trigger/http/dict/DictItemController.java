@@ -2,7 +2,8 @@ package io.github.jiangbyte.light.system.trigger.http.dict;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.hutool.core.bean.BeanUtil;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 import io.github.jiangbyte.light.system.types.perm.Perm;
@@ -76,20 +77,16 @@ public class DictItemController implements IDictItemApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_DICT_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<DictResult>> page(DictItemPageParam query) {
-        PageResult<DictEntity> result =
+    public ApiResponse<Page<DictResult>> page(
+            DictItemPageParam query, Page<DictResult> page) {
+        Page<DictEntity> result =
                 dictItemCase.pageItems(
-                        query.getPage(),
-                        query.getPage_size(),
+                        page,
                         query.getParent_id(),
                         query.getLabel(),
                         query.getValue(),
                         query.getStatus());
-        return ApiResponse.ok(
-                result.withItems(
-                        result.getItems().stream()
-                                .map(row -> BeanUtil.toBean(row, DictResult.class))
-                                .toList()));
+        return ApiResponse.ok(PageRecords.map(result, row -> BeanUtil.toBean(row, DictResult.class)));
     }
 
     /**

@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.cases.notice.service;
 
 import io.github.jiangbyte.light.system.domain.notice.model.entity.NoticeEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -21,9 +21,8 @@ public interface INoticeCase {
     NoticeEntity detail(Long id);
 
     /** 管理端公告分页。 */
-    PageResult<NoticeEntity> page(
-            Long page,
-            Long pageSize,
+    Page<NoticeEntity> page(
+            Page<?> page,
             String side,
             String title,
             String type,

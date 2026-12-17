@@ -1,8 +1,9 @@
 package io.github.jiangbyte.light.system.api.file;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+
 import io.github.jiangbyte.light.system.api.file.param.FileDeleteParam;
 import io.github.jiangbyte.light.system.api.file.result.FileResult;
-import io.github.jiangbyte.light.system.api.file.result.FilePageResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 
 /**
@@ -13,9 +14,8 @@ public interface IFileManageApi {
     /**
      * GET /api/v1/file/page
      */
-    ApiResponse<FilePageResult> page(
-            Long page,
-            Long pageSize,
+    ApiResponse<Page<FileResult>> page(
+            Page<FileResult> page,
             String source,
             String originalName,
             String objectKey,

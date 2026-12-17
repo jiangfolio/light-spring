@@ -1,12 +1,12 @@
 package io.github.jiangbyte.light.system.trigger.http.file;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.api.file.IFileManageApi;
 import io.github.jiangbyte.light.system.api.file.param.FileDeleteParam;
 import io.github.jiangbyte.light.system.api.file.result.FileResult;
-import io.github.jiangbyte.light.system.api.file.result.FilePageResult;
 import io.github.jiangbyte.light.system.cases.file.service.IFileManageCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,15 +32,14 @@ public class FileManageController implements IFileManageApi {
     @SaCheckPermission(value = Perm.SYSTEM_FILE_PAGE, type = "system")
     @Override
     @GetMapping("/page")
-    public ApiResponse<FilePageResult> page(
-            @RequestParam(name = "page") Long page,
-            @RequestParam(name = "page_size") Long pageSize,
+    public ApiResponse<Page<FileResult>> page(
+            Page<FileResult> page,
             @RequestParam(name = "source", required = false) String source,
             @RequestParam(name = "original_name", required = false) String originalName,
             @RequestParam(name = "object_key", required = false) String objectKey,
             @RequestParam(name = "biz_type", required = false) String bizType) {
         return ApiResponse.ok(
-                fileManageCase.page(page, pageSize, source, originalName, objectKey, bizType));
+                fileManageCase.page(page, source, originalName, objectKey, bizType));
     }
 
     /**

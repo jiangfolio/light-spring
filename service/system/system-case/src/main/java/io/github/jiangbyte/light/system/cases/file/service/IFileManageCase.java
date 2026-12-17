@@ -1,8 +1,8 @@
 package io.github.jiangbyte.light.system.cases.file.service;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.system.api.file.param.FileDeleteParam;
 import io.github.jiangbyte.light.system.api.file.result.FileResult;
-import io.github.jiangbyte.light.system.api.file.result.FilePageResult;
 
 /**
  * 管理端文件元数据用例契约：统一分页/详情/删除（source=sys|biz）。
@@ -12,9 +12,8 @@ public interface IFileManageCase {
     /**
      * 分页列表：biz 有权限即可看全量；sys 非全局仅看本人上传。
      */
-    FilePageResult page(
-            Long page,
-            Long pageSize,
+    Page<FileResult> page(
+            Page<?> page,
             String source,
             String originalName,
             String objectKey,

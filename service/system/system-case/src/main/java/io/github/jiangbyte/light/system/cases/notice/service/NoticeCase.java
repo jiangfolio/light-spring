@@ -2,7 +2,7 @@ package io.github.jiangbyte.light.system.cases.notice.service;
 
 import io.github.jiangbyte.light.system.domain.notice.model.entity.NoticeEntity;
 import io.github.jiangbyte.light.system.domain.notice.service.INoticeService;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -35,14 +35,13 @@ public class NoticeCase implements INoticeCase {
     }
 
     @Override
-    public PageResult<NoticeEntity> page(
-            Long page,
-            Long pageSize,
+    public Page<NoticeEntity> page(
+            Page<?> page,
             String side,
             String title,
             String type,
             Integer status) {
-        return noticeService.page(page, pageSize, side, title, type, status);
+        return noticeService.page(page, side, title, type, status);
     }
 
     @Override

@@ -2,7 +2,7 @@ package io.github.jiangbyte.light.system.cases.resource.service;
 
 import io.github.jiangbyte.light.system.domain.resource.model.entity.ResourceEntity;
 import io.github.jiangbyte.light.system.domain.resource.service.IResourceService;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -44,9 +44,9 @@ public class ResourceCase implements IResourceCase {
     }
 
     @Override
-    public PageResult<ResourceEntity> page(
-            long page, long pageSize, String name, String type, Long parentId, Integer status) {
-        return resourceService.page(page, pageSize, name, type, parentId, status);
+    public Page<ResourceEntity> page(
+            Page<?> page, String name, String type, Long parentId, Integer status) {
+        return resourceService.page(page, name, type, parentId, status);
     }
 
     @Override

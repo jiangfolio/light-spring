@@ -13,7 +13,8 @@ import io.github.jiangbyte.light.system.api.org.result.OrgResult;
 import io.github.jiangbyte.light.system.cases.org.service.IOrgCase;
 import io.github.jiangbyte.light.system.domain.org.model.entity.OrgEntity;
 import io.github.jiangbyte.light.system.types.perm.Perm;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 import io.github.jiangbyte.light.types.response.ItemsResult;
@@ -72,15 +73,11 @@ public class OrgController implements IOrgApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_ORG_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<OrgResult>> page(OrgPageParam query) {
+    public ApiResponse<Page<OrgResult>> page(OrgPageParam query, Page<OrgResult> page) {
         return ApiResponse.ok(
                 toPage(
                         orgCase.page(
-                                query.getPage(),
-                                query.getPage_size(),
-                                query.getName(),
-                                query.getCode(),
-                                query.getStatus())));
+                                page, query.getName(), query.getCode(), query.getStatus())));
     }
 
     @Override
@@ -112,8 +109,8 @@ public class OrgController implements IOrgApi {
         return BeanUtil.toBean(org, OrgResult.class);
     }
 
-    private PageResult<OrgResult> toPage(PageResult<OrgEntity> result) {
-        return result.withItems(result.getItems().stream().map(this::toItem).toList());
+    private Page<OrgResult> toPage(Page<OrgEntity> result) {
+        return PageRecords.map(result, this::toItem);
     }
 
     private OrgNodeResult toNode(OrgEntity org) {

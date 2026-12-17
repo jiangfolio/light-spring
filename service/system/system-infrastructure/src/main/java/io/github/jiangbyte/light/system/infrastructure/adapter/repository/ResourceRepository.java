@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.system.domain.resource.adapter.repository.IResourceRepository;
 import io.github.jiangbyte.light.system.domain.resource.model.entity.ResourceEntity;
 import io.github.jiangbyte.light.system.domain.resource.model.valobj.ResourceType;
@@ -11,7 +12,6 @@ import io.github.jiangbyte.light.system.infrastructure.dao.resource.SysResourceM
 import io.github.jiangbyte.light.system.infrastructure.dao.resource.po.SysResource;
 import io.github.jiangbyte.light.system.infrastructure.dao.role.RelRoleResourceMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.role.po.RelRoleResource;
-import io.github.jiangbyte.light.types.page.PageResult;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -113,8 +113,8 @@ public class ResourceRepository implements IResourceRepository {
     }
 
     @Override
-    public PageResult<ResourceEntity> page(
-            long page, long pageSize, String name, String type, Long parentId, Integer status) {
+    public Page<ResourceEntity> page(
+            Page<?> page, String name, String type, Long parentId, Integer status) {
         LambdaQueryWrapper<SysResource> wrapper =
                 new LambdaQueryWrapper<SysResource>()
                         .like(StrUtil.isNotBlank(name), SysResource::getName, name)
@@ -123,12 +123,9 @@ public class ResourceRepository implements IResourceRepository {
                         .eq(status != null, SysResource::getStatus, status)
                         .orderByAsc(SysResource::getSort)
                         .orderByAsc(SysResource::getId);
-        Page<SysResource> result = mapper.selectPage(new Page<>(page, pageSize), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(po -> BeanUtil.toBean(po, ResourceEntity.class)).toList(),
-                page,
-                pageSize,
-                result.getTotal());
+        Page<SysResource> result =
+                mapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, po -> BeanUtil.toBean(po, ResourceEntity.class));
     }
 
     @Override

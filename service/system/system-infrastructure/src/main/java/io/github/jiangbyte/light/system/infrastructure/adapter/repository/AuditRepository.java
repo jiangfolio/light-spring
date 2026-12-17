@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.system.domain.audit.adapter.repository.IAuditRepository;
 import io.github.jiangbyte.light.system.domain.audit.model.entity.AuditOutboxEntity;
 import io.github.jiangbyte.light.system.domain.audit.model.entity.LoginLogEntity;
@@ -15,7 +16,6 @@ import io.github.jiangbyte.light.system.infrastructure.dao.audit.SysOperLogMappe
 import io.github.jiangbyte.light.system.infrastructure.dao.audit.po.SysAuditOutbox;
 import io.github.jiangbyte.light.system.infrastructure.dao.audit.po.SysLoginLog;
 import io.github.jiangbyte.light.system.infrastructure.dao.audit.po.SysOperLog;
-import io.github.jiangbyte.light.types.page.PageResult;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -38,49 +38,48 @@ public class AuditRepository implements IAuditRepository {
     private final SysAuditOutboxMapper outboxMapper;
 
     @Override
-    public PageResult<LoginLogEntity> pageLogin(
-            long page, long pageSize, String username, String result) {
+    public Page<LoginLogEntity> pageLogin(Page<?> page, String username, String result) {
         LambdaQueryWrapper<SysLoginLog> wrapper =
                 new LambdaQueryWrapper<SysLoginLog>()
                         .like(StrUtil.isNotBlank(username), SysLoginLog::getUsername, username)
                         .eq(StrUtil.isNotBlank(result), SysLoginLog::getResult, result)
                         .orderByDesc(SysLoginLog::getId);
-        return pageLogin(wrapper, page, pageSize);
+        return pageLogin(wrapper, page);
     }
 
     @Override
-    public PageResult<LoginLogEntity> pageLoginByUser(
-            long page, long pageSize, long userId, String result) {
+    public Page<LoginLogEntity> pageLoginByUser(
+            Page<?> page, long userId, String result) {
         LambdaQueryWrapper<SysLoginLog> wrapper =
                 new LambdaQueryWrapper<SysLoginLog>()
                         .eq(SysLoginLog::getUserId, userId)
                         .eq(StrUtil.isNotBlank(result), SysLoginLog::getResult, result)
                         .orderByDesc(SysLoginLog::getId);
-        return pageLogin(wrapper, page, pageSize);
+        return pageLogin(wrapper, page);
     }
 
     @Override
-    public PageResult<OperLogEntity> pageOper(
-            long page, long pageSize, String username, String module, String result) {
+    public Page<OperLogEntity> pageOper(
+            Page<?> page, String username, String module, String result) {
         LambdaQueryWrapper<SysOperLog> wrapper =
                 new LambdaQueryWrapper<SysOperLog>()
                         .like(StrUtil.isNotBlank(username), SysOperLog::getUsername, username)
                         .eq(StrUtil.isNotBlank(module), SysOperLog::getModule, module)
                         .eq(StrUtil.isNotBlank(result), SysOperLog::getResult, result)
                         .orderByDesc(SysOperLog::getId);
-        return pageOper(wrapper, page, pageSize);
+        return pageOper(wrapper, page);
     }
 
     @Override
-    public PageResult<OperLogEntity> pageOperByUser(
-            long page, long pageSize, long userId, String module, String result) {
+    public Page<OperLogEntity> pageOperByUser(
+            Page<?> page, long userId, String module, String result) {
         LambdaQueryWrapper<SysOperLog> wrapper =
                 new LambdaQueryWrapper<SysOperLog>()
                         .eq(SysOperLog::getUserId, userId)
                         .eq(StrUtil.isNotBlank(module), SysOperLog::getModule, module)
                         .eq(StrUtil.isNotBlank(result), SysOperLog::getResult, result)
                         .orderByDesc(SysOperLog::getId);
-        return pageOper(wrapper, page, pageSize);
+        return pageOper(wrapper, page);
     }
 
     @Override
@@ -174,23 +173,19 @@ public class AuditRepository implements IAuditRepository {
         outboxMapper.deleteById(id);
     }
 
-    private PageResult<LoginLogEntity> pageLogin(
-            LambdaQueryWrapper<SysLoginLog> wrapper, long page, long pageSize) {
-        Page<SysLoginLog> result = loginLogMapper.selectPage(new Page<>(page, pageSize), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(po -> BeanUtil.toBean(po, LoginLogEntity.class)).toList(),
-                page,
-                pageSize,
-                result.getTotal());
+    private Page<LoginLogEntity> pageLogin(
+            LambdaQueryWrapper<SysLoginLog> wrapper, Page<?> page) {
+        Page<SysLoginLog> result =
+                loginLogMapper.selectPage(
+                        new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, po -> BeanUtil.toBean(po, LoginLogEntity.class));
     }
 
-    private PageResult<OperLogEntity> pageOper(
-            LambdaQueryWrapper<SysOperLog> wrapper, long page, long pageSize) {
-        Page<SysOperLog> result = operLogMapper.selectPage(new Page<>(page, pageSize), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(po -> BeanUtil.toBean(po, OperLogEntity.class)).toList(),
-                page,
-                pageSize,
-                result.getTotal());
+    private Page<OperLogEntity> pageOper(
+            LambdaQueryWrapper<SysOperLog> wrapper, Page<?> page) {
+        Page<SysOperLog> result =
+                operLogMapper.selectPage(
+                        new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, po -> BeanUtil.toBean(po, OperLogEntity.class));
     }
 }

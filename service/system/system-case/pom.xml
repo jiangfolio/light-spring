@@ -14,6 +14,7 @@
     <dependencies>
         <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>system-domain</artifactId></dependency>
         <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>system-api</artifactId></dependency>
+        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-mybatis-plus</artifactId></dependency>
         <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-storage</artifactId></dependency>
         <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-security</artifactId></dependency>
         <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-auth</artifactId></dependency>

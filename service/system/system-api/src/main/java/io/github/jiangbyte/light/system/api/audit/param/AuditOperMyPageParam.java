@@ -9,8 +9,6 @@ import lombok.Data;
  */
 @Data
 public class AuditOperMyPageParam {
-    private Long page;
-    private Long page_size;
     private String module;
     private Integer result;
 }

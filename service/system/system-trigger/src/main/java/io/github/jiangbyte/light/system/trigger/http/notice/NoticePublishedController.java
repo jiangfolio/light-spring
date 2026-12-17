@@ -2,7 +2,8 @@ package io.github.jiangbyte.light.system.trigger.http.notice;
 
 import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.system.domain.notice.model.entity.NoticeEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.api.notice.INoticePublishedApi;
 import io.github.jiangbyte.light.system.api.notice.param.NoticeDetailParam;
@@ -38,16 +39,15 @@ public class NoticePublishedController implements INoticePublishedApi {
      */
     @Override
     @GetMapping("/page")
-    public ApiResponse<PageResult<NoticeResult>> page(NoticePublishedPageParam query) {
-        PageResult<NoticeEntity> source =
+    public ApiResponse<Page<NoticeResult>> page(
+            NoticePublishedPageParam query, Page<NoticeResult> page) {
+        Page<NoticeEntity> source =
                 noticePublishedCase.publishedPage(
-                        query.getPage(),
-                        query.getPage_size(),
+                        page,
                         query.getSide(),
                         query.getTitle(),
                         query.getType());
-        return ApiResponse.ok(
-                source.withItems(source.getItems().stream().map(this::toPublishedInfo).toList()));
+        return ApiResponse.ok(PageRecords.map(source, this::toPublishedInfo));
     }
 
     private NoticeResult toPublishedInfo(NoticeEntity notice) {

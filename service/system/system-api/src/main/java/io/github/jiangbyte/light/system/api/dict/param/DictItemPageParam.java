@@ -12,8 +12,6 @@ import lombok.Data;
  */
 @Data
 public class DictItemPageParam {
-    private Long page;
-    private Long page_size;
     private Long parent_id;
     private String label;
     private String value;

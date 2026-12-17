@@ -6,7 +6,7 @@ import io.github.jiangbyte.light.system.api.biz.user.result.BizUserResult;
 import io.github.jiangbyte.light.system.api.biz.user.param.BizUserPageParam;
 import io.github.jiangbyte.light.system.api.biz.user.param.BizUserUnlockParam;
 import io.github.jiangbyte.light.system.api.biz.user.param.BizUserUpdateParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 
@@ -33,7 +33,7 @@ public interface IBizUserApi {
     /**
      * 门户用户-分页列表。
      */
-    ApiResponse<PageResult<BizUserResult>> page(BizUserPageParam query);
+    ApiResponse<Page<BizUserResult>> page(BizUserPageParam query, Page<BizUserResult> page);
 
     /**
      * 门户用户-解锁。

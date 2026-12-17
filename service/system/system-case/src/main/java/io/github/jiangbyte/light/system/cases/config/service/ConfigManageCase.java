@@ -18,8 +18,8 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAppConfigPor
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IConfigValidationPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IReauthPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -74,7 +74,7 @@ public class ConfigManageCase implements IConfigManageCase {
      * 通用配置分页：默认排除已有专属管理页的分组（安全组 + storage）； group_name 仅允许点名 storage 等非安全分组。
      */
     @Override
-    public PageResult<ConfigResult> page(ConfigPageParam query) {
+    public Page<ConfigResult> page(Page<?> page, ConfigPageParam query) {
         // 1. group_name 合法性：安全分组不允许在通用页查看
         String group = StrUtil.blankToDefault(query.getGroup_name(), "").trim();
         if (!group.isEmpty() && domainService.isSecurityGroup(group)) {
@@ -83,16 +83,13 @@ public class ConfigManageCase implements IConfigManageCase {
         if (!group.isEmpty() && !domainService.isGeneralNamedGroup(group)) {
             throw BizException.forbidden("不支持的配置分组");
         }
-        // 2. 解析分页参数
-        PageParam.ResolvedPage page = PageParam.of(query.getPage(), query.getPage_size());
-        // 3. 组装过滤：点名分组时按组过滤；否则排除全部受管分组
+        // 组装过滤：点名分组时按组过滤；否则排除全部受管分组
         Integer status = query.getStatus();
-        PageResult<ConfigEntity> result;
+        Page<ConfigEntity> result;
         if (!group.isEmpty()) {
             result =
                     repository.pageInGroups(
-                            page.page(),
-                            page.pageSize(),
+                            page,
                             List.of(group),
                             query.getConfig_key(),
                             status);
@@ -101,13 +98,12 @@ public class ConfigManageCase implements IConfigManageCase {
             managed.addAll(domainService.generalNamedGroups());
             result =
                     repository.pageExcludingGroups(
-                            page.page(),
-                            page.pageSize(),
+                            page,
                             managed,
                             query.getConfig_key(),
                             status);
         }
-        return result.withItems(result.getItems().stream().map(this::toConfigItem).toList());
+        return PageRecords.map(result, this::toConfigItem);
     }
 
     /**

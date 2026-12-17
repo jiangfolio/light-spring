@@ -5,7 +5,7 @@ import io.github.jiangbyte.light.system.api.notice.param.NoticeDetailParam;
 import io.github.jiangbyte.light.system.api.notice.result.NoticeResult;
 import io.github.jiangbyte.light.system.api.notice.param.NoticePageParam;
 import io.github.jiangbyte.light.system.api.notice.param.NoticeUpdateParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 
@@ -32,7 +32,7 @@ public interface INoticeApi {
     /**
      * 公告-分页列表。
      */
-    ApiResponse<PageResult<NoticeResult>> page(NoticePageParam query);
+    ApiResponse<Page<NoticeResult>> page(NoticePageParam query, Page<NoticeResult> page);
 
     /**
      * 公告-更新。

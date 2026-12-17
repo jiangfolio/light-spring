@@ -2,7 +2,7 @@ package io.github.jiangbyte.light.system.cases.dict.service;
 
 import io.github.jiangbyte.light.system.domain.dict.model.entity.DictEntity;
 import io.github.jiangbyte.light.system.domain.dict.service.IDictService;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -35,9 +35,9 @@ public class DictTypeCase implements IDictTypeCase {
     }
 
     @Override
-    public PageResult<DictEntity> pageTypes(
-            Long page, Long pageSize, String dictCode, String label, Integer status) {
-        return dictService.pageTypes(page, pageSize, dictCode, label, status);
+    public Page<DictEntity> pageTypes(
+            Page<?> page, String dictCode, String label, Integer status) {
+        return dictService.pageTypes(page, dictCode, label, status);
     }
 
     @Override

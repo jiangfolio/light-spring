@@ -8,7 +8,7 @@ import io.github.jiangbyte.light.system.api.resource.result.ResourceNodeResult;
 import io.github.jiangbyte.light.system.api.resource.param.ResourcePageParam;
 import io.github.jiangbyte.light.system.api.resource.param.ResourceTreeParam;
 import io.github.jiangbyte.light.system.api.resource.param.ResourceUpdateParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 import io.github.jiangbyte.light.types.response.ItemsResult;
@@ -41,7 +41,7 @@ public interface IResourceApi {
     /**
      * 资源-分页列表。
      */
-    ApiResponse<PageResult<ResourceResult>> page(ResourcePageParam query);
+    ApiResponse<Page<ResourceResult>> page(ResourcePageParam query, Page<ResourceResult> page);
 
     /**
      * 资源-树形列表（data.items，对齐 gozero ResourceTreeResp）。

@@ -5,13 +5,13 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.system.domain.biz.user.adapter.repository.IBizUserRepository;
 import io.github.jiangbyte.light.system.domain.biz.user.model.entity.BizUserEntity;
 import io.github.jiangbyte.light.system.infrastructure.dao.biz.user.BizPasswordHistoryMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.biz.user.BizUserMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.biz.user.po.BizPasswordHistory;
 import io.github.jiangbyte.light.system.infrastructure.dao.biz.user.po.BizUser;
-import io.github.jiangbyte.light.types.page.PageResult;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -64,18 +64,15 @@ public class BizUserRepository implements IBizUserRepository {
     }
 
     @Override
-    public PageResult<BizUserEntity> page(long page, long pageSize, String username, Integer status) {
+    public Page<BizUserEntity> page(Page<?> page, String username, Integer status) {
         LambdaQueryWrapper<BizUser> wrapper =
                 new LambdaQueryWrapper<BizUser>()
                         .like(StrUtil.isNotBlank(username), BizUser::getUsername, username)
                         .eq(status != null, BizUser::getStatus, status)
                         .orderByDesc(BizUser::getCreatedAt);
-        Page<BizUser> result = userMapper.selectPage(new Page<>(page, pageSize), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(po -> BeanUtil.toBean(po, BizUserEntity.class)).toList(),
-                page,
-                pageSize,
-                result.getTotal());
+        Page<BizUser> result =
+                userMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, po -> BeanUtil.toBean(po, BizUserEntity.class));
     }
 
     @Override

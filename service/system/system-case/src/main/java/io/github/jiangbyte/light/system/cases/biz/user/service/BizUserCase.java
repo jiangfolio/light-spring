@@ -15,8 +15,8 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IPasswordPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.types.response.IdsParam;
 
 import java.time.LocalDateTime;
@@ -109,18 +109,12 @@ public class BizUserCase implements IBizUserCase {
      * 门户用户分页列表。
      */
     @Override
-    public PageResult<BizUserResult> page(BizUserPageParam query) {
-        // 1. 解析分页参数
-        PageParam.ResolvedPage page = PageParam.of(query.getPage(), query.getPage_size());
-        // 2. 解析过滤条件
+    public Page<BizUserResult> page(Page<?> page, BizUserPageParam query) {
+        // 解析过滤条件
         Integer status =
                 query.getStatus();
-        PageResult<BizUserEntity> result =
-                repository.page(page.page(), page.pageSize(), query.getUsername(), status);
-        return result.withItems(
-                result.getItems().stream()
-                        .map(user -> BeanUtil.toBean(user, BizUserResult.class))
-                        .toList());
+        Page<BizUserEntity> result = repository.page(page, query.getUsername(), status);
+        return PageRecords.map(result, user -> BeanUtil.toBean(user, BizUserResult.class));
     }
 
     /**

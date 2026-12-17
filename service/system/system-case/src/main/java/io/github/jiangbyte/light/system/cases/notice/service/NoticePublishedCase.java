@@ -2,7 +2,7 @@ package io.github.jiangbyte.light.system.cases.notice.service;
 
 import io.github.jiangbyte.light.system.domain.notice.model.entity.NoticeEntity;
 import io.github.jiangbyte.light.system.domain.notice.service.INoticeService;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,8 +22,8 @@ public class NoticePublishedCase implements INoticePublishedCase {
     }
 
     @Override
-    public PageResult<NoticeEntity> publishedPage(
-            Long page, Long pageSize, String side, String title, String type) {
-        return noticeService.publishedPage(page, pageSize, side, title, type);
+    public Page<NoticeEntity> publishedPage(
+            Page<?> page, String side, String title, String type) {
+        return noticeService.publishedPage(page, side, title, type);
     }
 }

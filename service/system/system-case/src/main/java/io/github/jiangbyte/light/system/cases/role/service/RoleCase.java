@@ -16,8 +16,8 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IProtectPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IRbacCachePort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IReauthPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.types.response.IdsParam;
 
 import java.util.List;
@@ -126,25 +126,21 @@ public class RoleCase implements IRoleCase {
      * 角色分页列表（关联批量补齐）。
      */
     @Override
-    public PageResult<RoleResult> page(RolePageParam query) {
-        // 1. 解析分页参数与过滤条件
-        var page = PageParam.of(query.getPage(), query.getPage_size());
+    public Page<RoleResult> page(Page<?> page, RolePageParam query) {
+        // 解析过滤条件
         Integer status = query.getStatus();
-        PageResult<RoleEntity> result =
-                repository.page(page.page(), page.pageSize(), query.getName(), query.getCode(), status);
+        Page<RoleEntity> result = repository.page(page, query.getName(), query.getCode(), status);
         // 2. 批量补齐部门与资源绑定
-        List<Long> roleIds = result.getItems().stream().map(RoleEntity::getId).toList();
+        List<Long> roleIds = result.getRecords().stream().map(RoleEntity::getId).toList();
         Map<Long, List<Long>> orgMap = repository.findOrgIdsByRoleIds(roleIds);
         Map<Long, List<Long>> resourceMap = repository.findResourceIdsByRoleIds(roleIds);
-        return result.withItems(
-                result.getItems().stream()
-                        .map(
-                                role ->
-                                        toRoleResult(
-                                                role,
-                                                orgMap.getOrDefault(role.getId(), List.of()),
-                                                resourceMap.getOrDefault(role.getId(), List.of())))
-                        .toList());
+        return PageRecords.map(
+                result,
+                role ->
+                        toRoleResult(
+                                role,
+                                orgMap.getOrDefault(role.getId(), List.of()),
+                                resourceMap.getOrDefault(role.getId(), List.of())));
     }
 
     /**

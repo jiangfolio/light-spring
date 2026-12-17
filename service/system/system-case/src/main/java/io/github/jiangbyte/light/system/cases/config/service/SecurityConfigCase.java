@@ -15,8 +15,8 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAppConfigPor
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IConfigValidationPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IReauthPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -47,19 +47,16 @@ public class SecurityConfigCase implements ISecurityConfigCase {
      * 安全配置分页：仅查安全分组。
      */
     @Override
-    public PageResult<ConfigResult> page(SecurityConfigPageParam query) {
-        // 1. 解析分页参数
-        PageParam.ResolvedPage page = PageParam.of(query.getPage(), query.getPage_size());
-        // 2. 仅查安全分组
+    public Page<ConfigResult> page(Page<?> page, SecurityConfigPageParam query) {
+        // 仅查安全分组
         Integer status = query.getStatus();
-        PageResult<ConfigEntity> result =
+        Page<ConfigEntity> result =
                 repository.pageInGroups(
-                        page.page(),
-                        page.pageSize(),
+                        page,
                         domainService.securityGroups(),
                         query.getConfig_key(),
                         status);
-        return result.withItems(result.getItems().stream().map(this::toConfigItem).toList());
+        return PageRecords.map(result, this::toConfigItem);
     }
 
     /**

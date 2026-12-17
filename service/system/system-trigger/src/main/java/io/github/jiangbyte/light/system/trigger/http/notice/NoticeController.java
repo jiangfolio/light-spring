@@ -2,7 +2,8 @@ package io.github.jiangbyte.light.system.trigger.http.notice;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.hutool.core.bean.BeanUtil;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 import io.github.jiangbyte.light.system.types.perm.Perm;
@@ -75,20 +76,16 @@ public class NoticeController implements INoticeApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_NOTICE_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<NoticeResult>> page(NoticePageParam query) {
-        PageResult<io.github.jiangbyte.light.system.domain.notice.model.entity.NoticeEntity> source =
+    public ApiResponse<Page<NoticeResult>> page(
+            NoticePageParam query, Page<NoticeResult> page) {
+        Page<io.github.jiangbyte.light.system.domain.notice.model.entity.NoticeEntity> source =
                 noticeCase.page(
-                        query.getPage(),
-                        query.getPage_size(),
+                        page,
                         query.getSide(),
                         query.getTitle(),
                         query.getType(),
                         query.getStatus());
-        return ApiResponse.ok(
-                source.withItems(
-                        source.getItems().stream()
-                                .map(row -> BeanUtil.toBean(row, NoticeResult.class))
-                                .toList()));
+        return ApiResponse.ok(PageRecords.map(source, row -> BeanUtil.toBean(row, NoticeResult.class)));
     }
 
     /**

@@ -5,7 +5,6 @@ import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.infrastructure.storage.StorageManager;
 import io.github.jiangbyte.light.system.api.file.param.FileDeleteParam;
 import io.github.jiangbyte.light.system.api.file.result.FileResult;
-import io.github.jiangbyte.light.system.api.file.result.FilePageResult;
 import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.system.domain.file.adapter.repository.IFileRepository;
 import io.github.jiangbyte.light.system.domain.file.model.entity.BizFileEntity;
@@ -14,8 +13,8 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IDataScopePort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,45 +45,29 @@ public class FileManageCase implements IFileManageCase {
      * 分页列表：biz 有权限即可看全量；sys 非全局仅看本人上传。
      */
     @Override
-    public FilePageResult page(
-            Long page,
-            Long pageSize,
+    public Page<FileResult> page(
+            Page<?> page,
             String source,
             String originalName,
             String objectKey,
             String bizType) {
-        // 1. 解析分页与来源
-        PageParam.ResolvedPage p = PageParam.of(page, pageSize);
+        // 解析来源
         String src = normalizeSource(source);
-        // 2. 按来源查表
-        FilePageResult resp = new FilePageResult();
-        resp.setPage(p.page());
-        resp.setPageSize(p.pageSize());
-        List<FileResult> items = new ArrayList<>();
+        // 按来源查表
         if (SOURCE_BIZ.equals(src)) {
-            PageResult<BizFileEntity> result =
-                    repository.pageBiz(p.page(), p.pageSize(), originalName, objectKey, bizType);
-            for (BizFileEntity row : result.getItems()) {
-                items.add(toBizInfo(row));
-            }
-            resp.setTotal(result.getTotal());
-        } else {
-            // 非全局数据范围：仅本人上传
-            Long createdBy = null;
-            IDataScopePort.DataScopeResult scope = dataScopeSupport.resolve(currentUser.userId());
-            if (!(scope instanceof IDataScopePort.DataScopeResult.All)) {
-                createdBy = currentUser.userId();
-            }
-            PageResult<SysFileEntity> result =
-                    repository.pageSys(
-                            p.page(), p.pageSize(), originalName, objectKey, bizType, createdBy);
-            for (SysFileEntity row : result.getItems()) {
-                items.add(toSysInfo(row));
-            }
-            resp.setTotal(result.getTotal());
+            Page<BizFileEntity> result =
+                    repository.pageBiz(page, originalName, objectKey, bizType);
+            return PageRecords.map(result, this::toBizInfo);
         }
-        resp.setItems(items);
-        return resp;
+        // 非全局数据范围：仅本人上传
+        Long createdBy = null;
+        IDataScopePort.DataScopeResult scope = dataScopeSupport.resolve(currentUser.userId());
+        if (!(scope instanceof IDataScopePort.DataScopeResult.All)) {
+            createdBy = currentUser.userId();
+        }
+        Page<SysFileEntity> result =
+                repository.pageSys(page, originalName, objectKey, bizType, createdBy);
+        return PageRecords.map(result, this::toSysInfo);
     }
 
     /**

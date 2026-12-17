@@ -6,7 +6,7 @@ import io.github.jiangbyte.light.system.api.biz.user.result.BizUserResult;
 import io.github.jiangbyte.light.system.api.biz.user.param.BizUserPageParam;
 import io.github.jiangbyte.light.system.api.biz.user.param.BizUserUnlockParam;
 import io.github.jiangbyte.light.system.api.biz.user.param.BizUserUpdateParam;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.IdsParam;
 
 /**
@@ -32,7 +32,7 @@ public interface IBizUserCase {
     /**
      * 门户用户分页列表。
      */
-    PageResult<BizUserResult> page(BizUserPageParam query);
+    Page<BizUserResult> page(Page<?> page, BizUserPageParam query);
 
     /**
      * 解锁门户用户：清失败计数与锁定时间。

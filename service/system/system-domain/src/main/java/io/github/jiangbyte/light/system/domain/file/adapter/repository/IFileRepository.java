@@ -3,7 +3,7 @@ package io.github.jiangbyte.light.system.domain.file.adapter.repository;
 import io.github.jiangbyte.light.system.domain.file.model.entity.BizFileEntity;
 import io.github.jiangbyte.light.system.domain.file.model.entity.SysFileEntity;
 import io.github.jiangbyte.light.system.domain.file.model.entity.SysFileUploadEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -30,9 +30,8 @@ public interface IFileRepository {
     /**
      * 系统文件分页：可选文件名 / object_key / 业务类型模糊或精确过滤，createdBy 非空时仅本人上传。
      */
-    PageResult<SysFileEntity> pageSys(
-            long page,
-            long pageSize,
+    Page<SysFileEntity> pageSys(
+            Page<?> page,
             String originalName,
             String objectKey,
             String bizType,
@@ -44,8 +43,8 @@ public interface IFileRepository {
 
     List<BizFileEntity> findBizByIds(List<Long> ids);
 
-    PageResult<BizFileEntity> pageBiz(
-            long page, long pageSize, String originalName, String objectKey, String bizType);
+    Page<BizFileEntity> pageBiz(
+            Page<?> page, String originalName, String objectKey, String bizType);
 
     void deleteBizByIds(List<Long> ids);
 

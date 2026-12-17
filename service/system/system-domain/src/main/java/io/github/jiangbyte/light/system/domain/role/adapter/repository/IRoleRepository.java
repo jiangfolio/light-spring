@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.domain.role.adapter.repository;
 
 import io.github.jiangbyte.light.system.domain.role.model.entity.RoleEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 import java.util.Map;
@@ -23,8 +23,7 @@ public interface IRoleRepository {
     RoleEntity findByCode(String code);
 
     /** 分页查询。 */
-    PageResult<RoleEntity> page(
-            long page, long pageSize, String name, String code, Integer status);
+    Page<RoleEntity> page(Page<?> page, String name, String code, Integer status);
 
     /** 按 ID 更新传入的非空字段。 */
     void updateById(RoleEntity patch);

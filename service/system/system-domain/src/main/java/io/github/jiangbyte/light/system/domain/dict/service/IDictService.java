@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.domain.dict.service;
 
 import io.github.jiangbyte.light.system.domain.dict.model.entity.DictEntity;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -33,8 +33,8 @@ public interface IDictService {
     DictEntity getType(Long id);
 
     /** 字典类型分页列表。 */
-    PageResult<DictEntity> pageTypes(
-            Long page, Long pageSize, String dictCode, String label, Integer status);
+    Page<DictEntity> pageTypes(
+            Page<?> page, String dictCode, String label, Integer status);
 
     /** 更新字典类型：编码不可改；仅更新名称 / 排序 / 状态 / 备注。 */
     void updateType(Long id, String label, Integer sort, Integer status, String remark);
@@ -55,9 +55,8 @@ public interface IDictService {
     DictEntity getItem(Long id);
 
     /** 字典项分页列表（parentId 必传，且须为存在的类型行）。 */
-    PageResult<DictEntity> pageItems(
-            Long page,
-            Long pageSize,
+    Page<DictEntity> pageItems(
+            Page<?> page,
             Long parentId,
             String label,
             String value,

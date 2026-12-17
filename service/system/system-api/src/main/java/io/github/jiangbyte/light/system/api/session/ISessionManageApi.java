@@ -6,7 +6,7 @@ import io.github.jiangbyte.light.system.api.session.param.SessionPageParam;
 import io.github.jiangbyte.light.system.api.session.result.SessionStatsResult;
 import io.github.jiangbyte.light.system.api.session.param.SessionTokensParam;
 import io.github.jiangbyte.light.system.api.session.result.SessionTokensResult;
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 
 /**
@@ -22,7 +22,7 @@ public interface ISessionManageApi {
     /**
      * 会话-分页列表（realm 缺省报业务错误）。
      */
-    ApiResponse<PageResult<SessionResult>> page(SessionPageParam query);
+    ApiResponse<Page<SessionResult>> page(SessionPageParam query, Page<SessionResult> page);
 
     /**
      * 会话-会话统计。

@@ -1,6 +1,6 @@
 package io.github.jiangbyte.light.system.trigger.http.audit;
 
-import io.github.jiangbyte.light.types.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.api.audit.IAuditMyApi;
 import io.github.jiangbyte.light.system.api.audit.result.AuditLoginResult;
@@ -28,8 +28,9 @@ public class AuditMyController implements IAuditMyApi {
      */
     @Override
     @GetMapping("/login/page")
-    public ApiResponse<PageResult<AuditLoginResult>> loginPage(AuditLoginMyPageParam query) {
-        return ApiResponse.ok(auditMyCase.loginPage(query));
+    public ApiResponse<Page<AuditLoginResult>> loginPage(
+            AuditLoginMyPageParam query, Page<AuditLoginResult> page) {
+        return ApiResponse.ok(auditMyCase.loginPage(page, query));
     }
 
     /**
@@ -37,7 +38,8 @@ public class AuditMyController implements IAuditMyApi {
      */
     @Override
     @GetMapping("/oper/page")
-    public ApiResponse<PageResult<AuditOperResult>> operPage(AuditOperMyPageParam query) {
-        return ApiResponse.ok(auditMyCase.operPage(query));
+    public ApiResponse<Page<AuditOperResult>> operPage(
+            AuditOperMyPageParam query, Page<AuditOperResult> page) {
+        return ApiResponse.ok(auditMyCase.operPage(page, query));
     }
 }
