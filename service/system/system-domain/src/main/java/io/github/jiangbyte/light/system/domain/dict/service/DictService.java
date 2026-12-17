@@ -118,7 +118,6 @@ public class DictService implements IDictService {
         assertNoChildren(distinct);
         // 4. 删除类型行
         repository.deleteByIds(distinct);
-        audit.setSummary("删除字典类型");
     }
 
     @Override
@@ -191,10 +190,6 @@ public class DictService implements IDictService {
         item.setCreatedBy(operator);
         item.setUpdatedBy(operator);
         repository.insert(item);
-        audit.setSummary(
-                "创建字典项「"
-                        + (StrUtil.isBlank(item.getLabel()) ? valueTrim : item.getLabel())
-                        + "」");
     }
 
     @Override
@@ -220,7 +215,6 @@ public class DictService implements IDictService {
         }
         // 3. 分批删除
         repository.deleteByIds(distinct);
-        audit.setSummary("删除字典项");
     }
 
     @Override
@@ -280,6 +274,5 @@ public class DictService implements IDictService {
         patch.setRemark(StrUtil.blankToDefault(remark, null));
         patch.setUpdatedBy(currentUser.userId());
         repository.updateById(patch);
-        audit.setSummary("更新字典项");
     }
 }

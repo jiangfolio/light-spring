@@ -1,5 +1,8 @@
 package io.github.jiangbyte.light.system.trigger.http.role;
 
+import io.github.jiangbyte.light.types.auth.LoginTypes;
+import io.github.jiangbyte.light.infrastructure.security.audit.AuditLog;
+
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.types.perm.Perm;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/role/resource")
 @RequiredArgsConstructor
+@AuditLog(module = "角色")
 public class RoleResourceController implements IRoleResourceApi {
 
     private final IRoleResourceCase roleResourceCase;
@@ -27,7 +31,14 @@ public class RoleResourceController implements IRoleResourceApi {
      * 角色-绑定资源（需二次确认）。
      */
     @Override
-    @SaCheckPermission(value = Perm.SYSTEM_ROLE_BIND_RESOURCES, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_ROLE_BIND_RESOURCES, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "角色",
+            name = "bind",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "角色：bind",
+            failSummary = "角色：bind失败：#{#safeError}")
     @PostMapping("/bind")
     public ApiResponse<Void> bind(@RequestBody @Valid RoleBindResourcesParam req) {
         roleResourceCase.bind(req);
@@ -38,7 +49,14 @@ public class RoleResourceController implements IRoleResourceApi {
      * 角色-解绑资源。
      */
     @Override
-    @SaCheckPermission(value = Perm.SYSTEM_ROLE_UNBIND_RESOURCES, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_ROLE_UNBIND_RESOURCES, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "角色",
+            name = "unbind",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "角色：unbind",
+            failSummary = "角色：unbind失败：#{#safeError}")
     @PostMapping("/unbind")
     public ApiResponse<Void> unbind(@RequestBody @Valid RoleBindResourcesParam req) {
         roleResourceCase.unbind(req);

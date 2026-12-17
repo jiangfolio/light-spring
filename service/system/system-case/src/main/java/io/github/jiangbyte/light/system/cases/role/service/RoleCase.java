@@ -17,7 +17,6 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IRbacCachePor
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IReauthPort;
 import io.github.jiangbyte.light.types.exception.BizException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.types.response.IdsParam;
 
 import java.util.List;
@@ -55,7 +54,7 @@ public class RoleCase implements IRoleCase {
         domainService.assertDataScope(dataScope);
         assertCanGrantDataScope(dataScope);
         long operator = currentUser.userId();
-        // 2.1 指定部门须存在且不超操作者范围（对齐 gozero AssertGrantOrgsExist + AssertCanGrantScopeOrgs）
+        // 2.1 指定部门须存在且不超操作者范围
         assertGrantOrgs(operator, dataScope, req.getOrgIds());
         // 3. 落库角色
         RoleEntity role = new RoleEntity();
@@ -91,7 +90,7 @@ public class RoleCase implements IRoleCase {
         if (roles.size() != ids.size()) {
             throw BizException.badRequest("角色不存在");
         }
-        // 2.1 非超管不可删除保护角色（对齐 gozero AssertCanMutateRoles）
+        // 2.1 非超管不可删除保护角色
         domainService.assertCanMutateRoles(roles, protectSupport.operatorIsSuper(operatorId));
         // 3. 仍有用户绑定则拒绝
         if (repository.existsUserBinding(ids)) {
@@ -119,7 +118,10 @@ public class RoleCase implements IRoleCase {
                 repository.findOrgIdsByRoleIds(List.of(id)).getOrDefault(id, List.of());
         List<Long> resourceIds =
                 repository.findResourceIdsByRoleIds(List.of(id)).getOrDefault(id, List.of());
-        return toRoleResult(role, orgIds, resourceIds);
+        RoleResult item = BeanUtil.toBean(role, RoleResult.class);
+        item.setOrgIds(orgIds);
+        item.setResourceIds(resourceIds);
+        return item;
     }
 
     /**
@@ -134,13 +136,14 @@ public class RoleCase implements IRoleCase {
         List<Long> roleIds = result.getRecords().stream().map(RoleEntity::getId).toList();
         Map<Long, List<Long>> orgMap = repository.findOrgIdsByRoleIds(roleIds);
         Map<Long, List<Long>> resourceMap = repository.findResourceIdsByRoleIds(roleIds);
-        return PageRecords.map(
-                result,
-                role ->
-                        toRoleResult(
-                                role,
-                                orgMap.getOrDefault(role.getId(), List.of()),
-                                resourceMap.getOrDefault(role.getId(), List.of())));
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(role -> {
+                    RoleResult item = BeanUtil.toBean(role, RoleResult.class);
+                    item.setOrgIds(orgMap.getOrDefault(role.getId(), List.of()));
+                    item.setResourceIds(resourceMap.getOrDefault(role.getId(), List.of()));
+                    return item;
+                }).toList());
+        return target;
     }
 
     /**
@@ -155,7 +158,7 @@ public class RoleCase implements IRoleCase {
         if (current == null) {
             throw BizException.badRequest("角色不存在");
         }
-        // 1.1 非超管不可改保护角色、不可改保护角色编码（对齐 gozero AssertCanMutateRole）
+        // 1.1 非超管不可改保护角色、不可改保护角色编码
         long operatorId = currentUser.userId();
         boolean operatorIsSuper = protectSupport.operatorIsSuper(operatorId);
         domainService.assertCanMutateRole(current, operatorIsSuper, req.getCode());
@@ -184,7 +187,7 @@ public class RoleCase implements IRoleCase {
         if (scopeChanged || replaceOrgs || enabling) {
             dataScopeSupport.assertRoleHoldersInScope(operatorId, id);
         }
-        // 4.1 启用角色时须满足权限子集天花板（对齐 gozero re-enable AssertCanAssignRoles）
+        // 4.1 启用角色时须满足权限子集天花板
         if (enabling) {
             domainService.assertCanAssignProtectedRoles(List.of(current), operatorIsSuper);
             protectSupport.assertCanAssignRoles(
@@ -223,7 +226,7 @@ public class RoleCase implements IRoleCase {
         } else if (domainService.isCustomScope(finalScope) && req.getOrgIds() != null) {
             replaceOrgs(id, req.getOrgIds(), operatorId);
         }
-        // 角色范围/状态变更后失效持有人 RBAC 缓存（对齐 gozero InvalidateUsers）
+        // 角色范围/状态变更后失效持有人 RBAC 缓存
         rbacCache.invalidateUsersOfRole(id);
     }
 
@@ -247,16 +250,9 @@ public class RoleCase implements IRoleCase {
     }
 
     /**
-     * 数据范围天花板（对齐 gozero privceil.AssertCanGrantDataScope）：授予档位不得宽于操作者。 1本人 &lt; 2本部门 &lt; 3本部门及以下
+     * 数据范围天花板：授予档位不得宽于操作者。 1本人 &lt; 2本部门 &lt; 3本部门及以下
      * &lt; 4指定部门 &lt; 5全局。
      */
-    private RoleResult toRoleResult(RoleEntity role, List<Long> orgIds, List<Long> resourceIds) {
-        RoleResult item = BeanUtil.toBean(role, RoleResult.class);
-        item.setOrgIds(orgIds);
-        item.setResourceIds(resourceIds);
-        return item;
-    }
-
     private void assertCanGrantDataScope(int grant) {
         long operatorId = currentUser.userId();
         if (protectSupport.operatorIsSuper(operatorId)) {

@@ -16,7 +16,6 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserP
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IPasswordPort;
 import io.github.jiangbyte.light.types.exception.BizException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.types.response.IdsParam;
 
 import java.time.LocalDateTime;
@@ -65,7 +64,6 @@ public class BizUserCase implements IBizUserCase {
         user.setCreatedBy(operator);
         user.setUpdatedBy(operator);
         long id = repository.save(user);
-        audit.setSummary("创建门户用户「" + username + "」");
     }
 
     /**
@@ -89,7 +87,6 @@ public class BizUserCase implements IBizUserCase {
         // 2. 清密码历史后删用户
         repository.deletePasswordHistoryByUserIds(ids);
         repository.deleteByIds(ids);
-        audit.setSummary("删除门户用户 " + ids.size() + " 个");
     }
 
     /**
@@ -114,7 +111,9 @@ public class BizUserCase implements IBizUserCase {
         Integer status =
                 query.getStatus();
         Page<BizUserEntity> result = repository.page(page, query.getUsername(), status);
-        return PageRecords.map(result, user -> BeanUtil.toBean(user, BizUserResult.class));
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(user -> BeanUtil.toBean(user, BizUserResult.class)).toList());
+        return target;
     }
 
     /**
@@ -130,7 +129,6 @@ public class BizUserCase implements IBizUserCase {
         }
         // 2. 列级清锁
         repository.unlock(id, currentUser.userId());
-        audit.setSummary("解锁门户用户「" + StrUtil.blankToDefault(exist.getUsername(), "") + "」");
     }
 
     /**
@@ -163,6 +161,5 @@ public class BizUserCase implements IBizUserCase {
         if (newHash != null) {
             repository.updatePassword(id, newHash, operator);
         }
-        audit.setSummary("更新门户用户「" + StrUtil.blankToDefault(exist.getUsername(), "") + "」");
     }
 }

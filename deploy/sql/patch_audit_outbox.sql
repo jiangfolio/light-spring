@@ -1,4 +1,4 @@
--- 操作审计异步外箱（对齐 gozero common/audit outbox）：低风险普通写异步落库，安全相关审计仍同步。
+-- 操作审计异步外箱：低风险普通写异步落库，安全相关审计仍同步。
 CREATE TABLE IF NOT EXISTS sys_audit_outbox (
     id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
     user_id       BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '操作人ID',

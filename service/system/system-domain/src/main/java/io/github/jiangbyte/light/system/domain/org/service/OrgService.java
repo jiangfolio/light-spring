@@ -79,7 +79,7 @@ public class OrgService implements IOrgService {
         // 2. 校验父组织存在（0 为根）
         long parentIdValue = parentId == null ? 0L : parentId;
         assertParentExists(parentIdValue);
-        // 2.1 数据范围：父组织须可见；根组织仅全局可建（对齐 gozero AllowOrg）
+        // 2.1 数据范围：父组织须可见；根组织仅全局可建
         long operatorId = currentUser.userId();
         IDataScopePort.DataScopeResult scope = dataScopeSupport.resolve(operatorId);
         long selfOrgId = repository.findUserOrgId(operatorId);
@@ -98,7 +98,6 @@ public class OrgService implements IOrgService {
         org.setCreatedBy(operatorId);
         org.setUpdatedBy(operatorId);
         org.setId(repository.save(org));
-        audit.setSummary("创建组织「" + org.getName() + "」");
         return org;
     }
 
@@ -112,7 +111,7 @@ public class OrgService implements IOrgService {
         if (org == null) {
             throw BizException.of(404, "组织不存在");
         }
-        // 数据范围：目标组织须可见（对齐 gozero AllowOrg）
+        // 数据范围：目标组织须可见
         long operatorId = currentUser.userId();
         dataScopeSupport.assertAllowOrg(
                 dataScopeSupport.resolve(operatorId), repository.findUserOrgId(operatorId), idValue);
@@ -121,7 +120,7 @@ public class OrgService implements IOrgService {
 
     @Override
     public Page<OrgEntity> page(Page<?> page, String name, String code, Integer status) {
-        // 数据范围过滤：范围为空直接返回空页（对齐 gozero ForOrgPage）
+        // 数据范围过滤：范围为空直接返回空页
         long operatorId = currentUser.userId();
         Set<Long> visibleOrgIds =
                 visibleOrgIds(
@@ -141,7 +140,7 @@ public class OrgService implements IOrgService {
 
     @Override
     public List<OrgEntity> tree(String name, String code, Integer status) {
-        // 1. 数据范围过滤：范围为空直接返回空树（对齐 gozero ForOrgPage）
+        // 1. 数据范围过滤：范围为空直接返回空树
         long operatorId = currentUser.userId();
         Set<Long> visibleOrgIds =
                 visibleOrgIds(
@@ -201,7 +200,6 @@ public class OrgService implements IOrgService {
         patch.setStatus(status);
         patch.setUpdatedBy(operatorId);
         repository.updateById(patch);
-        audit.setSummary("更新组织「" + StrUtil.blankToDefault(name, exist.getName()) + "」");
     }
 
     @Override
@@ -217,7 +215,7 @@ public class OrgService implements IOrgService {
         if (orgs.size() != ids.size()) {
             throw BizException.of(404, "组织不存在");
         }
-        // 2.1 数据范围：目标组织须全部可见（对齐 gozero AllowOrg）
+        // 2.1 数据范围：目标组织须全部可见
         long operatorId = currentUser.userId();
         IDataScopePort.DataScopeResult scope = dataScopeSupport.resolve(operatorId);
         long selfOrgId = repository.findUserOrgId(operatorId);
@@ -228,7 +226,6 @@ public class OrgService implements IOrgService {
         assertDeletable(ids);
         // 4. 分批物理删除
         repository.deleteByIds(ids);
-        audit.setSummary("删除组织 " + ids.size() + " 个");
     }
 
     /**

@@ -1,5 +1,6 @@
 package io.github.jiangbyte.light.system.domain.notice.service;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.system.domain.notice.adapter.repository.INoticeRepository;
 import io.github.jiangbyte.light.system.domain.notice.model.entity.NoticeEntity;
@@ -7,7 +8,6 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.types.exception.BizException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -108,7 +108,6 @@ public class NoticeService implements INoticeService {
         notice.setCreatedBy(operator);
         notice.setUpdatedBy(operator);
         long id = repository.save(notice);
-        audit.setSummary("创建公告「" + titleValue + "」");
         return id;
     }
 
@@ -128,7 +127,6 @@ public class NoticeService implements INoticeService {
         }
         // 3. 分批删除
         repository.deleteByIds(ids);
-        audit.setSummary("删除公告");
     }
 
     @Override
@@ -236,7 +234,6 @@ public class NoticeService implements INoticeService {
         }
         String finalTitle =
                 titleValue != null ? titleValue : StrUtil.blankToDefault(exist.getTitle(), "");
-        audit.setSummary("更新公告「" + finalTitle + "」");
     }
 
     @Override
@@ -269,7 +266,9 @@ public class NoticeService implements INoticeService {
         Page<NoticeEntity> result =
                 repository.pagePublished(
                         page, sideValue, title, typeValue);
-        return PageRecords.map(result, NoticeService::hideOperators);
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(NoticeService::hideOperators).toList());
+        return target;
     }
 
     /**

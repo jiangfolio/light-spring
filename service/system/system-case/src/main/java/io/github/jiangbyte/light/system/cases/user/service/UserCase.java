@@ -10,7 +10,6 @@ import io.github.jiangbyte.light.system.api.user.param.UserUnlockParam;
 import io.github.jiangbyte.light.system.api.user.param.UserUpdateParam;
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.system.api.resource.result.ResourceNodeResult;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
@@ -88,7 +87,6 @@ public class UserCase implements IUserCase {
         user.setUpdatedBy(operator);
         long id = repository.save(user);
         domainService.checkAndRecordPasswordHistory(id, null, plain);
-        audit.setSummary("创建用户「" + username + "」");
     }
 
     /**
@@ -128,7 +126,6 @@ public class UserCase implements IUserCase {
             sessionRegistry.clearUser(ISessionRegistryPort.REALM_ADMIN, targetId);
             SaTokenKits.SYSTEM.logout(targetId);
         }
-        audit.setSummary("删除用户 " + ids.size() + " 个");
     }
 
     /**
@@ -181,11 +178,13 @@ public class UserCase implements IUserCase {
         List<UserEntity> records = result.getRecords();
         List<Long> userIds = records.stream().map(UserEntity::getId).toList();
         Map<Long, List<Long>> roleMap = roleIdsOfUsers(userIds);
-        return PageRecords.map(
-                result,
-                user ->
-                        toUserResult(
-                                user, roleMap.getOrDefault(user.getId(), List.of())));
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(user -> {
+                    UserResult item = BeanUtil.toBean(user, UserResult.class);
+                    item.setRoleIds(roleMap.getOrDefault(user.getId(), List.of()));
+                    return item;
+                }).toList());
+        return target;
     }
 
     /**
@@ -206,7 +205,6 @@ public class UserCase implements IUserCase {
         protectSupport.assertCanMutateUser(operator, id, false);
         // 3. 列级清锁（LambdaUpdateWrapper 可显式写 NULL）
         domainService.unlock(id, operator);
-        audit.setSummary("解锁用户「" + StrUtil.blankToDefault(exist.getUsername(), "") + "」");
     }
 
     /**
@@ -256,13 +254,6 @@ public class UserCase implements IUserCase {
         if (newStatus != null && newStatus == 0) {
             kickSessions(id);
         }
-        audit.setSummary("更新用户「" + StrUtil.blankToDefault(exist.getUsername(), "") + "」");
-    }
-
-    private UserResult toUserResult(UserEntity user, List<Long> roleIds) {
-        UserResult item = BeanUtil.toBean(user, UserResult.class);
-        item.setRoleIds(roleIds);
-        return item;
     }
 
     /**

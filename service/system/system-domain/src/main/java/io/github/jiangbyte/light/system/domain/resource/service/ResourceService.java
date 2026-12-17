@@ -49,7 +49,7 @@ public class ResourceService implements IResourceService {
             return;
         }
         String code = permCode.trim();
-        // 1. 三段式格式与 gozero / Perm 常量一致
+        // 1. 三段式格式与 本项目 / Perm 常量一致
         if (!Perm.valid(code)) {
             throw BizException.badRequest("权限码格式须为 module:resource:action");
         }
@@ -90,7 +90,7 @@ public class ResourceService implements IResourceService {
 
     @Override
     public long create(ResourceEntity resource) {
-        // 1. 校验类型；按钮必须带权限码（对齐 gozero resource_create 校验）
+        // 1. 校验类型；按钮必须带权限码
         String type = StrUtil.trim(resource.getType());
         assertType(type);
         assertButtonPermCode(type, resource.getPermCode());
@@ -99,7 +99,7 @@ public class ResourceService implements IResourceService {
         assertParentExists(parentId);
         // 3. 校验权限码格式与唯一（空码跳过，DB 允许多 NULL）
         assertPermCodeFree(resource.getPermCode(), null);
-        // 3.1 非超管只能写入自己已持有的权限码（对齐 gozero AssertCanSetPermCode）
+        // 3.1 非超管只能写入自己已持有的权限码
         long operator = currentUser.userId();
         protectSupport.assertCanSetPermCode(operator, resource.getPermCode());
         // 4. 归一化并落库
@@ -123,7 +123,7 @@ public class ResourceService implements IResourceService {
         if (resources.size() != ids.size()) {
             throw BizException.badRequest("资源不存在");
         }
-        // 1.1 非超管只能删改自己角色资源树内的资源（对齐 gozero AssertCanMutateResources）
+        // 1.1 非超管只能删改自己角色资源树内的资源
         protectSupport.assertCanMutateResources(currentUser.userId(), ids);
         // 2. 存在子节点则拒绝
         assertDeletable(ids);
@@ -183,7 +183,7 @@ public class ResourceService implements IResourceService {
         if (StrUtil.isNotBlank(patch.getPermCode())) {
             assertPermCodeFree(patch.getPermCode(), id);
         }
-        // 2.0 更新后若为按钮，必须有权限码（对齐 gozero resource_update）
+        // 2.0 更新后若为按钮，必须有权限码
         String finalType =
                 StrUtil.isNotBlank(patch.getType()) ? patch.getType().trim() : exist.getType();
         String finalPerm =
@@ -191,7 +191,7 @@ public class ResourceService implements IResourceService {
                         ? patch.getPermCode().trim()
                         : exist.getPermCode();
         assertButtonPermCode(finalType, finalPerm);
-        // 2.1 非超管只能删改自有资源、只能写入自己已持有的权限码（对齐 gozero）
+        // 2.1 非超管只能删改自有资源、只能写入自己已持有的权限码
         long operator = currentUser.userId();
         protectSupport.assertCanMutateResources(operator, List.of(id));
         protectSupport.assertCanSetPermCode(operator, patch.getPermCode());

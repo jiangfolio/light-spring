@@ -89,7 +89,7 @@ public class SessionRegistry {
     }
 
     /**
-     * 按句柄移除会话并维护在线计数 / 签发索引（对齐 gozero ZREM issued）。
+     * 按句柄移除会话并维护在线计数 / 签发索引。
      */
     public TokenEntry removeByHandle(String realm, String handle) {
         // 1. 无论 token 是否仍在，先从签发 ZSET 摘掉，避免索引无界膨胀
@@ -211,7 +211,7 @@ public class SessionRegistry {
     }
 
     /**
-     * 在线 token 总数：对在线用户逐一 SCARD 求和（对齐 gozero CountOnlineTokens，避免裸计数漂移）。
+     * 在线 token 总数：对在线用户逐一 SCARD 求和。
      */
     public long countOnline(String realm) {
         Set<String> userIds = redis.opsForZSet().reverseRange(onlineZSet(realm), 0, -1);
@@ -249,7 +249,7 @@ public class SessionRegistry {
     }
 
     /**
-     * 分页列出在线用户聚合（对齐 gozero PageOnlineUsers）：无关键字走 ZSET 分页，有关键字先全量过滤再切页。
+     * 分页列出在线用户聚合：无关键字走 ZSET 分页，有关键字先全量过滤再切页。
      */
     public OnlinePage pageOnlineUsers(String realm, long offset, long limit, String keyword) {
         long safeOffset = Math.max(offset, 0);

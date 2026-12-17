@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 public class ProfileService implements IProfileService {
 
     /**
-     * 昵称长度上限（码点，对齐 gozero 64 runes）
+     * 昵称长度上限
      */
     private static final int NICKNAME_MAX = 64;
 
@@ -54,7 +54,6 @@ public class ProfileService implements IProfileService {
         // 4. 主键条件更新昵称（写 updated_by，避免留旧操作人）
         repository.updateNickname(uid, nickname);
         // 5. 审计摘要
-        audit.setSummary("更新昵称");
     }
 
     @Override

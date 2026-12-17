@@ -1,5 +1,7 @@
 package io.github.jiangbyte.light.system.trigger.http.profile;
 
+import io.github.jiangbyte.light.infrastructure.security.audit.AuditLog;
+
 import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.system.api.profile.IProfileApi;
 import io.github.jiangbyte.light.system.api.profile.result.ProfileMeResult;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/profile")
 @RequiredArgsConstructor
+@AuditLog(module = "个人中心")
 public class ProfileController implements IProfileApi {
 
     private final IProfileCase profileCase;
@@ -28,6 +31,13 @@ public class ProfileController implements IProfileApi {
      * 个人中心-当前用户信息。
      */
     @Override
+    @AuditLog(
+            module = "个人中心",
+            name = "me",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "个人中心：me",
+            failSummary = "个人中心：me失败：#{#safeError}")
     @GetMapping("/me")
     public ApiResponse<ProfileMeResult> me() {
         return ApiResponse.ok(BeanUtil.toBean(profileCase.me(), ProfileMeResult.class));
@@ -37,6 +47,13 @@ public class ProfileController implements IProfileApi {
      * 个人中心-更新（昵称）。
      */
     @Override
+    @AuditLog(
+            module = "个人中心",
+            name = "修改",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "个人中心：修改",
+            failSummary = "个人中心：修改失败：#{#safeError}")
     @PostMapping("/update")
     public ApiResponse<Void> update(@RequestBody @Valid ProfileUpdateParam req) {
         profileCase.update(req.getNickname());

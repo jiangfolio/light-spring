@@ -5,6 +5,7 @@ import io.github.jiangbyte.light.system.api.resource.result.ResourceNodeResult;
 import io.github.jiangbyte.light.system.api.user.param.UserResourcesParam;
 import io.github.jiangbyte.light.system.api.user.result.UserResourcesResult;
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.lang.tree.TreeUtil;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.system.domain.user.adapter.repository.IUserRepository;
 import io.github.jiangbyte.light.system.domain.user.model.entity.ResourceEntity;
@@ -39,17 +40,17 @@ public class UserResourceCase implements IUserResourceCase {
      */
     @Override
     public UserResourcesResult resources(UserResourcesParam query) {
-        // 1. 确定目标用户；仅允许查询本人（对齐 gozero，防止越权读取他人资源树/权限）
+        // 1. 确定目标用户；仅允许查询本人
         long current = currentUser.userId();
         long userId = query.getUser_id() == null ? current : query.getUser_id();
         domainService.assertSelfOnlyResourceQuery(current, userId);
-        // 1.1 资源树缓存（按用户代际）：命中即返回（对齐 gozero GetCachedResources）
+        // 1.1 资源树缓存（按用户代际）：命中即返回
         long gen = rbacCache.generation(userId);
         UserResourcesResult cached = rbacCache.getResources(userId, gen, UserResourcesResult.class);
         if (cached != null) {
             return cached;
         }
-        // 2. 取用户「启用」角色（停用角色不参与资源/权限，对齐 gozero）
+        // 2. 取用户「启用」角色
         List<Long> rawRoleIds = repository.findRoleIdsByUserId(userId);
         List<Long> roleIds = repository.findEnabledRoleIds(rawRoleIds);
         // 3. 角色批量取资源 ID（去重）
@@ -68,28 +69,36 @@ public class UserResourceCase implements IUserResourceCase {
             resp.setPerms(new ArrayList<>());
             return cacheResult(userId, gen, resp);
         }
-        // 6. 补齐启用祖先，避免孤儿抬根破坏菜单树（对齐 gozero expandEnabledAncestors）
+        // 6. 补齐启用祖先，避免孤儿抬根破坏菜单树
         List<ResourceEntity> resources = repository.findEnabledResourcesWithAncestors(resourceIds);
         // 7. 按 sort/id 重排后组装树
-        Map<Long, List<ResourceEntity>> byParent =
-                resources.stream()
-                        .collect(
-                                Collectors.groupingBy(
-                                        ResourceEntity::getParentId,
-                                        LinkedHashMap::new,
-                                        Collectors.toList()));
         Set<Long> present =
                 resources.stream()
                         .map(ResourceEntity::getId)
                         .collect(Collectors.toCollection(LinkedHashSet::new));
-        List<ResourceNodeResult> roots = new ArrayList<>();
-        for (ResourceEntity row : resources) {
-            if (row.getParentId() == 0 || !present.contains(row.getParentId())) {
-                roots.add(toNode(row, byParent));
-            }
-        }
-        resp.setResources(roots);
-        // 8. 权限码 = 绑定资源中「按钮类型且启用」的 perm_code（对齐 gozero ListPerms）
+        List<ResourceNodeResult> nodes =
+                resources.stream()
+                        .map(
+                                row -> {
+                                    ResourceNodeResult node =
+                                            BeanUtil.toBean(row, ResourceNodeResult.class);
+                                    node.setPermCode(
+                                            StrUtil.blankToDefault(row.getPermCode(), ""));
+                                    if (row.getParentId() != 0
+                                            && !present.contains(row.getParentId())) {
+                                        node.setParentId(0L);
+                                    }
+                                    return node;
+                                })
+                        .toList();
+        resp.setResources(
+                TreeUtil.build(
+                        nodes,
+                        0L,
+                        ResourceNodeResult::getParentId,
+                        ResourceNodeResult::getId,
+                        ResourceNodeResult::setChildren));
+        // 8. 权限码 = 绑定资源中「按钮类型且启用」的 perm_code
         resp.setPerms(
                 bound.stream()
                         .filter(
@@ -105,7 +114,7 @@ public class UserResourceCase implements IUserResourceCase {
     }
 
     /**
-     * 代际未变时回填资源树缓存并返回（避免覆盖更新后的新代际，对齐 gozero CacheResourcesAt）。
+     * 代际未变时回填资源树缓存并返回。
      */
     private UserResourcesResult cacheResult(long userId, long gen, UserResourcesResult resp) {
         if (rbacCache.generation(userId) == gen) {
@@ -114,21 +123,4 @@ public class UserResourceCase implements IUserResourceCase {
         return resp;
     }
 
-    /**
-     * 资源节点递归组装（分组保留查询顺序）。
-     */
-    private ResourceNodeResult toNode(
-            ResourceEntity row, Map<Long, List<ResourceEntity>> byParent) {
-        // 1. 扁平字段交给 MapStruct
-        ResourceNodeResult node = BeanUtil.toBean(row, ResourceNodeResult.class);
-        node.setPermCode(cn.hutool.core.util.StrUtil.blankToDefault(row.getPermCode(), ""));
-        node.setChildren(new java.util.ArrayList<>());
-        // 2. 子节点递归挂载
-        List<ResourceNodeResult> children = new ArrayList<>();
-        for (ResourceEntity child : byParent.getOrDefault(row.getId(), List.of())) {
-            children.add(toNode(child, byParent));
-        }
-        node.setChildren(children);
-        return node;
-    }
 }

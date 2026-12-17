@@ -1,5 +1,8 @@
 package io.github.jiangbyte.light.portal.trigger.http.profile;
 
+import io.github.jiangbyte.light.types.auth.LoginTypes;
+import io.github.jiangbyte.light.infrastructure.security.audit.AuditLog;
+
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.types.response.ApiResponse;
@@ -22,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/profile/avatar")
 @RequiredArgsConstructor
+@AuditLog(module = "个人中心")
 public class ProfileAvatarController implements IProfileAvatarApi {
 
     private final IProfileAvatarCase profileAvatarCase;
@@ -31,6 +35,13 @@ public class ProfileAvatarController implements IProfileAvatarApi {
      */
     @Override
     @SaIgnore
+    @AuditLog(
+            module = "个人中心",
+            name = "get",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "个人中心：get",
+            failSummary = "个人中心：get失败：#{#safeError}")
     @GetMapping
     public ResponseEntity<Resource> get(@RequestParam(name = "id") String id) {
         return profileAvatarCase.get(id);
@@ -40,7 +51,14 @@ public class ProfileAvatarController implements IProfileAvatarApi {
      * POST /api/v1/profile/avatar/update：更新头像 object_key。
      */
     @Override
-    @SaCheckLogin(type = "portal")
+    @SaCheckLogin(type = LoginTypes.PORTAL)
+    @AuditLog(
+            module = "个人中心",
+            name = "修改",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "个人中心：修改",
+            failSummary = "个人中心：修改失败：#{#safeError}")
     @PostMapping("/update")
     public ApiResponse<Void> update(@RequestBody ProfileAvatarUpdateParam req) {
         profileAvatarCase.update(req);

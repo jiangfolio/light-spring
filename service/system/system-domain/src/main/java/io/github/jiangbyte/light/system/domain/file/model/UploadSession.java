@@ -39,7 +39,7 @@ public class UploadSession {
     private long createdAt;
 
     /**
-     * 过期时间（epoch 秒，对齐 gozero meta.ExpireAt；供磁盘 GC 判定）
+     * 过期时间
      */
     private long expireAt;
 

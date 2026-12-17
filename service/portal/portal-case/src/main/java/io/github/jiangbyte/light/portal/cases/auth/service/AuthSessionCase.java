@@ -87,7 +87,7 @@ public class AuthSessionCase implements IAuthSessionCase {
      */
     @Override
     public CaptchaResult captcha() {
-        // 1. 位数与 TTL 取配置（对齐 gozero captcha.length / captcha.ttl_seconds）
+        // 1. 位数与 TTL 取配置
         int length = Math.min(Math.max(appConfig.getInt("captcha.length", 4), 4), 8);
         long ttl = Math.min(Math.max(appConfig.getInt("captcha.ttl_seconds", 120), 30), 600);
         LineCaptcha captcha = CaptchaUtil.createLineCaptcha(120, 40, length, 20);
@@ -102,7 +102,7 @@ public class AuthSessionCase implements IAuthSessionCase {
         // 3. 组装响应（data URI 形态，前端可直接作为图片源）
         CaptchaResult resp = new CaptchaResult();
         resp.setCaptchaId(id);
-        // 裸 base64 返回（对齐 gozero；前端自行补 data: 前缀）
+        // 裸 base64 返回
         resp.setCaptchaImage(captcha.getImageBase64());
         return resp;
     }
@@ -161,7 +161,6 @@ public class AuthSessionCase implements IAuthSessionCase {
             // 8. 并发注册同名 / 同邮箱命中唯一键，收敛为业务错误
             throw BizException.badRequest("用户名或邮箱已被占用");
         }
-        auditPort.setSummary("用户注册");
         log.info("门户用户注册成功, userId={}, username={}", userId, username);
     }
 
@@ -261,7 +260,7 @@ public class AuthSessionCase implements IAuthSessionCase {
     }
 
     /**
-     * 通道校验：空值按 email，非 email 拒绝（对齐 gozero NormalizeChannel + 400）。
+     * 通道校验：空值按 email，非 email 拒绝。
      */
     private void requireEmailChannel(String channel) {
         String ch = channel == null ? "" : channel.trim().toLowerCase(java.util.Locale.ROOT);
@@ -294,7 +293,7 @@ public class AuthSessionCase implements IAuthSessionCase {
         long userId = currentUser.userId();
         AuthUserEntity user =
                 repository.findById(userId).orElseThrow(() -> BizException.of(404, "用户不存在"));
-        // 2. 校验密码（错误码对齐 gozero：错密码 400）
+        // 2. 校验密码
         String plain = passwordPort.decrypt(req.getPassword());
         if (!domainService.passwordMatches(user, plain)) {
             throw BizException.badRequest("密码不正确");
@@ -327,7 +326,7 @@ public class AuthSessionCase implements IAuthSessionCase {
     }
 
     /**
-     * 登录失败计数：单条原子 SQL 累加 fail_count，达阈同步写 locked_until（对齐 gozero IncrFailCount）。
+     * 登录失败计数：单条原子 SQL 累加 fail_count，达阈同步写 locked_until。
      */
     private void recordLoginFailure(AuthUserEntity user) {
         // 1. 计算锁定截止时间（仅当本次累加后达阈时由 SQL IF 写入）
@@ -337,7 +336,7 @@ public class AuthSessionCase implements IAuthSessionCase {
         int fail =
                 repository.incrementFailCountAndMaybeLock(
                         user.getId(), IAuthService.MAX_FAIL_ATTEMPTS, lockUntil);
-        // 3. 达到阈值即强退该账号全部会话（对齐 gozero DeleteAllByUser）
+        // 3. 达到阈值即强退该账号全部会话
         if (fail >= IAuthService.MAX_FAIL_ATTEMPTS) {
             try {
                 SaTokenKits.PORTAL.logout(user.getId());

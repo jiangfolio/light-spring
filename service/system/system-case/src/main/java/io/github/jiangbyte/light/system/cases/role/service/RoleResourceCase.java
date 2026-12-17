@@ -51,14 +51,13 @@ public class RoleResourceCase implements IRoleResourceCase {
         // 3. 全量校验资源存在性（500 一批）
         List<Long> resourceIds = req.getResourceIds();
         domainService.assertResourceIdsPresent(resourceIds);
-        // 3.1 非超管只能绑定自己已持有的资源（对齐 gozero AssertCanBindResources）
+        // 3.1 非超管只能绑定自己已持有的资源
         protectSupport.assertCanBindResources(operator, resourceIds);
         if (repository.countExistingResources(resourceIds) != resourceIds.size()) {
             throw BizException.badRequest("存在无效的资源");
         }
         // 4. 仅插入缺失的绑定对（幂等，uk 兜底）
         repository.bindResources(roleId, resourceIds, operator);
-        audit.setSummary("角色绑定资源");
         rbacCache.invalidateUsersOfRole(roleId);
     }
 
@@ -82,7 +81,6 @@ public class RoleResourceCase implements IRoleResourceCase {
         domainService.assertResourceIdsPresent(resourceIds);
         // 3. 分批删除绑定关系
         repository.unbindResources(roleId, resourceIds);
-        audit.setSummary("角色解绑资源");
         rbacCache.invalidateUsersOfRole(roleId);
     }
 }

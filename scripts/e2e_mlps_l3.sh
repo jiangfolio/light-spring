@@ -13,20 +13,7 @@ MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-infra123!}"
 
 redis_cli() { docker exec redis redis-cli -a "$REDIS_PASS" --no-auth-warning "$@"; }
 mysql_cli() { docker exec mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$@"; }
-enc() { (cd "/home/jiang/workspace/projects/mine/light/light-gozero" && go run ./scripts/pwdenc/main.go "$PRIV" "$1"); }
-code_of() { python3 -c "import sys,json; print(json.load(sys.stdin).get('code',-999))"; }
-json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d$1)"; }
-
-expect_code() {
-  local name="$1" want="$2" body="$3"
-  local got
-  got="$(printf '%s' "$body" | code_of)"
-  if [[ "$got" != "$want" ]]; then
-    echo "FAIL $name want=$want got=$got body=$body" >&2
-    exit 1
-  fi
-  echo "OK   $name ($got)"
-}
+enc() { printf '%s' "$1"; }
 assert_ok() { expect_code "$1" 200 "$2"; }
 
 login_sys() {

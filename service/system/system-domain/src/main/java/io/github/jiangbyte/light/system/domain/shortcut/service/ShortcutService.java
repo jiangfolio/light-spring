@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service;
 public class ShortcutService implements IShortcutService {
 
     /**
-     * 单用户快捷入口硬上限，list 与 create 共用（对齐 gozero MaxPerUser）。
+     * 单用户快捷入口硬上限，list 与 create 共用。
      */
     private static final int MAX_PER_USER = 8;
 
@@ -104,7 +104,7 @@ public class ShortcutService implements IShortcutService {
     }
 
     /**
-     * 拼接路由：绝对段直接用，相对段挂到父路径下（对齐 gozero joinRoutePath）。
+     * 拼接路由：绝对段直接用，相对段挂到父路径下。
      */
     private static String joinRoutePath(String parent, String segment) {
         String seg = StrUtil.trimToEmpty(segment);

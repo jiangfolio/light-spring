@@ -83,7 +83,7 @@ public class AuthService implements IAuthService {
     }
 
     /**
-     * 密码是否过期（expire_days=0 表示不过期；从未改密视为已过期，对齐 gozero）。
+     * 密码是否过期。
      */
     private boolean passwordExpired(AuthUserEntity user) {
         int expireDays = appConfig.getInt("auth.password_expire_days", 90);

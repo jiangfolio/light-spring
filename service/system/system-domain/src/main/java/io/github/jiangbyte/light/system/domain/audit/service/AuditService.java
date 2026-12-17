@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service;
 public class AuditService implements IAuditService {
 
     /**
-     * 长度前缀哈希版本（对齐 gozero audit.HashVersionLengthPrefixed）。
+     * 长度前缀哈希版本。
      */
     private static final int HASH_VERSION_V2 = 2;
 
@@ -61,7 +61,7 @@ public class AuditService implements IAuditService {
         if (begin == null || end == null) {
             throw BizException.badRequest("时间格式无效");
         }
-        // 2. 时间窗校验：to > from 且跨度不超过 31 天（对齐 gozero）
+        // 2. 时间窗校验：to > from 且跨度不超过 31 天
         if (!end.isAfter(begin)) {
             throw BizException.badRequest("created_to 须晚于 created_from");
         }

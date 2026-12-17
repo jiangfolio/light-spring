@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * 配置值校验与脱敏（对齐 gozero config_helpers / config_secret）。
+ * 配置值校验与脱敏。
  */
 @Component
 @RequiredArgsConstructor
@@ -24,7 +24,7 @@ public class ConfigValidator {
             Set.of("storage.s3.access_key", "storage.s3.secret_key");
 
     /**
-     * 变更存储安全相关键须二次确认（对齐 gozero NeedsStorageSecurityReauth）。
+     * 变更存储安全相关键须二次确认。
      */
     private static final Set<String> STORAGE_REAUTH_KEYS =
             Set.of("storage.access_mode", "storage.allowed_extensions", "storage.public_base_url");
@@ -32,7 +32,7 @@ public class ConfigValidator {
     private final AppConfigSupport appConfig;
 
     /**
-     * 本地调试：允许 http 的 public_base_url（对齐 gozero AllowInsecurePublicURL）。
+     * 本地调试：允许 http 的 public_base_url。
      */
     @org.springframework.beans.factory.annotation.Value(
             "${light.storage.allow-insecure-public-url:false}")
@@ -61,7 +61,7 @@ public class ConfigValidator {
     }
 
     /**
-     * 掩码保留末尾 keep 位（对齐 gozero convert.MaskTail）。
+     * 掩码保留末尾 keep 位。
      */
     public static String maskTail(String raw, int keep) {
         String v = StrUtil.blankToDefault(raw, "").trim();
@@ -78,7 +78,7 @@ public class ConfigValidator {
     }
 
     /**
-     * 按 value_type 校验单值（对齐 gozero ValidateConfigValue）。
+     * 按 value_type 校验单值。
      */
     public static void validateValue(String valueType, String value) {
         String type = StrUtil.blankToDefault(valueType, "");
@@ -106,7 +106,7 @@ public class ConfigValidator {
     }
 
     /**
-     * 按 key 校验整数边界（对齐 gozero ValidateConfigBounds）。
+     * 按 key 校验整数边界。
      */
     public static void validateBounds(String key, String valueType, String value) {
         if (!"int".equals(StrUtil.blankToDefault(valueType, ""))) {
@@ -150,7 +150,7 @@ public class ConfigValidator {
     }
 
     /**
-     * 校验枚举型 string 配置（对齐 gozero ValidateConfigEnums）。
+     * 校验枚举型 string 配置。
      */
     public static void validateEnums(String key, String value) {
         switch (StrUtil.blankToDefault(key, "")) {

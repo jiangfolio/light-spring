@@ -30,7 +30,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 /**
- * 用户头像：公开读流（不走 JSON 包络）与 object_key 更新（对齐 gozero）。
+ * 用户头像：公开读流（不走 JSON 包络）与 object_key 更新。
  */
 @Slf4j
 @Service
@@ -156,7 +156,6 @@ public class UserAvatarCase implements IUserAvatarCase {
             return;
         }
         repository.updateAvatar(uid, objectKey, uid);
-        audit.setSummary("更新头像");
         // 4. 尽力硬删旧头像对象与元数据（失败不影响主流程）
         if (StrUtil.isNotBlank(oldKey)) {
             cleanupOldAvatar(oldKey);

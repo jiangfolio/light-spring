@@ -21,7 +21,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * 存储进程级装配：对齐 gozero NewManager(appCfg, AllowInsecurePublicURL, …, PwdCipher.PrivateKey, "/api/v1")。
+ * 存储进程级装配：)。
  */
 @Data
 @Configuration
@@ -29,7 +29,7 @@ import org.springframework.context.annotation.Configuration;
 public class StorageConfig {
 
     /**
-     * 本地调试：允许 http 的 PublicBaseURL（对齐 gozero AllowInsecurePublicURL）
+     * 本地调试：允许 http 的 PublicBaseURL
      */
     private boolean allowInsecurePublicUrl = false;
 

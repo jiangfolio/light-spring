@@ -29,7 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 public class LocalObjectStorage {
 
     /**
-     * 未完成分片会话目录前缀（对齐 gozero uploadsDir）
+     * 未完成分片会话目录前缀
      */
     public static final String UPLOADS_DIR = ".uploads";
 
@@ -52,7 +52,7 @@ public class LocalObjectStorage {
     private final String signSecret;
 
     /**
-     * API 前缀，签名相对路径用（对齐 gozero Local.APIPrefix）
+     * API 前缀，签名相对路径用
      */
     private final String apiPrefix;
 
@@ -126,7 +126,7 @@ public class LocalObjectStorage {
     }
 
     /**
-     * 生成带签名的上传/下载相对 URL（对齐 gozero SignLocalURL：path?query，无绝对基址）。
+     * 生成带签名的上传/下载相对 URL。
      */
     public String signUrl(String method, String objectKey, long expiresAtEpochSec) {
         String sig = sign(method, objectKey, expiresAtEpochSec);
@@ -152,7 +152,7 @@ public class LocalObjectStorage {
     }
 
     /**
-     * 清理过期未完成分片目录（对齐 gozero localStore.GCExpired）。
+     * 清理过期未完成分片目录。
      *
      * <p>判定：session.json 的 expireAt；缺省则用 createdAt + uploadExpireSeconds；status=已完成跳过。
      *
@@ -211,7 +211,7 @@ public class LocalObjectStorage {
         } catch (IOException ex) {
             return false;
         }
-        // status=1（已完成）保留，与 gozero meta.Status != completed 一致
+        // status=1（已完成）保留，与 本项目 meta.Status != completed 一致
         long status = readJsonLong(json, STATUS_RE);
         if (status == STATUS_COMPLETED) {
             return false;

@@ -11,7 +11,6 @@ import io.github.jiangbyte.light.system.domain.audit.model.valobj.AuditResultNam
 import io.github.jiangbyte.light.system.domain.audit.service.IAuditService;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,7 +33,18 @@ public class AuditLoginCase implements IAuditLoginCase {
         Page<LoginLogEntity> result =
                 repository.pageLogin(
                         page, query.getUsername(), intFilter(query.getResult()));
-        return PageRecords.map(result, this::toItem);
+        Page<AuditLoginResult> target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(
+                result.getRecords().stream()
+                        .map(
+                                row -> {
+                                    AuditLoginResult item =
+                                            BeanUtil.toBean(row, AuditLoginResult.class);
+                                    item.setResultName(AuditResultNames.name(row.getResult()));
+                                    return item;
+                                })
+                        .toList());
+        return target;
     }
 
     @Override
@@ -42,7 +52,18 @@ public class AuditLoginCase implements IAuditLoginCase {
         Page<LoginLogEntity> result =
                 repository.pageLoginByUser(
                         page, currentUser.userId(), intFilter(query.getResult()));
-        return PageRecords.map(result, this::toItem);
+        Page<AuditLoginResult> target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(
+                result.getRecords().stream()
+                        .map(
+                                row -> {
+                                    AuditLoginResult item =
+                                            BeanUtil.toBean(row, AuditLoginResult.class);
+                                    item.setResultName(AuditResultNames.name(row.getResult()));
+                                    return item;
+                                })
+                        .toList());
+        return target;
     }
 
     @Override
@@ -61,9 +82,4 @@ public class AuditLoginCase implements IAuditLoginCase {
         return value == null ? null : String.valueOf(value);
     }
 
-    private AuditLoginResult toItem(LoginLogEntity row) {
-        AuditLoginResult item = BeanUtil.toBean(row, AuditLoginResult.class);
-        item.setResultName(AuditResultNames.name(row.getResult()));
-        return item;
-    }
 }

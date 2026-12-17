@@ -63,6 +63,5 @@ public class ProfileService implements IProfileService {
         }
         // 4. 列级更新昵称
         repository.updateNickname(uid, nickname, uid);
-        audit.setSummary("更新昵称");
     }
 }

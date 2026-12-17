@@ -1,5 +1,7 @@
 package io.github.jiangbyte.light.system.trigger.http.auth;
 
+import io.github.jiangbyte.light.infrastructure.security.audit.AuditLog;
+
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.api.auth.IAuthSessionApi;
 import io.github.jiangbyte.light.system.api.auth.result.CaptchaResult;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
+@AuditLog(module = "认证")
 public class AuthSessionController implements IAuthSessionApi {
 
     private final IAuthSessionCase authSessionCase;
@@ -31,6 +34,14 @@ public class AuthSessionController implements IAuthSessionApi {
      * 认证-获取图形验证码（公开）。
      */
     @Override
+    @AuditLog(
+            module = "认证",
+            name = "captcha",
+            query = true,
+            enabled = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "认证：captcha",
+            failSummary = "认证：captcha失败：#{#safeError}")
     @GetMapping("/captcha")
     public ApiResponse<CaptchaResult> captcha() {
         return ApiResponse.ok(authSessionCase.captcha());
@@ -40,6 +51,14 @@ public class AuthSessionController implements IAuthSessionApi {
      * 认证-登录（公开）。
      */
     @Override
+    @AuditLog(
+            module = "认证",
+            name = "登录",
+            query = false,
+            enabled = false,
+            category = AuditLog.Category.LOGIN,
+            summary = "认证：登录",
+            failSummary = "认证：登录失败：#{#safeError}")
     @PostMapping("/login")
     public ApiResponse<LoginResult> login(@RequestBody @Valid LoginParam req) {
         return ApiResponse.ok(authSessionCase.login(req));
@@ -49,6 +68,14 @@ public class AuthSessionController implements IAuthSessionApi {
      * 认证-登出。
      */
     @Override
+    @AuditLog(
+            module = "认证",
+            name = "退出",
+            query = false,
+            enabled = false,
+            category = AuditLog.Category.LOGOUT,
+            summary = "认证：退出",
+            failSummary = "认证：退出失败：#{#safeError}")
     @PostMapping("/logout")
     public ApiResponse<Void> logout() {
         authSessionCase.logout();
@@ -59,6 +86,13 @@ public class AuthSessionController implements IAuthSessionApi {
      * 认证-获取国密公钥（公开）。
      */
     @Override
+    @AuditLog(
+            module = "认证",
+            name = "publicKey",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "认证：publicKey",
+            failSummary = "认证：publicKey失败：#{#safeError}")
     @GetMapping("/public/key")
     public ApiResponse<PublicKeyResult> publicKey() {
         return ApiResponse.ok(authSessionCase.publicKey());
@@ -68,6 +102,13 @@ public class AuthSessionController implements IAuthSessionApi {
      * 认证-二次确认（密码）。
      */
     @Override
+    @AuditLog(
+            module = "认证",
+            name = "reauth",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "认证：reauth",
+            failSummary = "认证：reauth失败：#{#safeError}")
     @PostMapping("/reauth")
     public ApiResponse<ReauthResult> reauth(@RequestBody @Valid ReauthParam req) {
         return ApiResponse.ok(authSessionCase.reauth(req));

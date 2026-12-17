@@ -80,7 +80,6 @@ public class UserRoleCase implements IUserRoleCase {
             }
             repository.saveUserRole(userId, roleId, operator);
         }
-        audit.setSummary("用户绑定角色");
         rbacCache.invalidateAfterCommit(userId);
     }
 
@@ -109,11 +108,10 @@ public class UserRoleCase implements IUserRoleCase {
                 target.getOrgId() == null ? 0 : target.getOrgId());
         List<Long> roleIds = req.getRoleIds();
         domainService.assertRoleIdsNotEmpty(roleIds);
-        // 3. 保护账号不可被非超管解绑（对齐 gozero unbind：仅校验目标账号，不做分配天花板）
+        // 3. 保护账号不可被非超管解绑
         protectSupport.assertCanMutateUser(operator, userId, true);
         // 4. 分批删除绑定关系
         repository.deleteUserRoles(userId, roleIds);
-        audit.setSummary("用户解绑角色");
         rbacCache.invalidateAfterCommit(userId);
     }
 }

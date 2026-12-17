@@ -42,12 +42,12 @@ public class StorageSettings {
     String allowedExtensions;
 
     /**
-     * 进程注入：HMAC 签名密钥（对齐 gozero = PwdCipher.PrivateKey）
+     * 进程注入：HMAC 签名密钥
      */
     String signSecret;
 
     /**
-     * 进程注入：API 前缀，如 /api/v1（对齐 gozero Local.APIPrefix）
+     * 进程注入：API 前缀，如 /api/v1
      */
     String apiPrefix;
 
@@ -116,14 +116,14 @@ public class StorageSettings {
     }
 
     /**
-     * 公开读 URL；access_mode 非 public 时返回空串（与 gozero AssemblePublicURL 一致）。
+     * 公开读 URL；access_mode 非 public 时返回空串。
      */
     public String assemblePublicUrl(String objectKey) {
         if (!isPublicAccess() || StrUtil.isBlank(publicBaseUrl)) {
             return "";
         }
         String base = StrUtil.removeSuffix(publicBaseUrl, "/");
-        // S3 公开直链：base/{pathEscape(key)}（对齐 gozero BuildS3PublicURL）；local 走内部 public 端点
+        // S3 公开直链：base/{pathEscape(key)}；local 走内部 public 端点
         if (isS3()) {
             return base + "/" + pathEscapeKey(StrUtil.blankToDefault(objectKey, ""));
         }

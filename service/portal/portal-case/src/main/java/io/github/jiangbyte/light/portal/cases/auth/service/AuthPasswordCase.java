@@ -95,7 +95,6 @@ public class AuthPasswordCase implements IAuthPasswordCase {
         applyNewPassword(userId, user.getPasswordHash(), passwordPort.hash(newPlain));
         // 7. 改密后全端强退（前端引导重新登录）
         SaTokenKits.PORTAL.logout(userId);
-        auditPort.setSummary("修改密码");
         log.info("门户用户修改密码成功, userId={}", userId);
     }
 
@@ -167,7 +166,7 @@ public class AuthPasswordCase implements IAuthPasswordCase {
         if (token.equals(ptr)) {
             stringRedisTemplate.delete(FORGOT_BY_USER_KEY_PREFIX + userId);
         }
-        // 3. 用户必须仍存在且启用（对齐 gozero Status != 1）
+        // 3. 用户必须仍存在且启用
         AuthUserEntity user = repository.findById(userId).orElse(null);
         if (user == null || user.getStatus() == null || user.getStatus() != 1) {
             throw BizException.badRequest("重置链接无效或已过期");
@@ -179,7 +178,6 @@ public class AuthPasswordCase implements IAuthPasswordCase {
         // 5. 落库新密码并全端强退
         applyNewPassword(userId, user.getPasswordHash(), passwordPort.hash(newPlain));
         SaTokenKits.PORTAL.logout(userId);
-        auditPort.setSummary("重置密码");
         log.info("门户用户重置密码成功, userId={}", userId);
     }
 
@@ -193,7 +191,7 @@ public class AuthPasswordCase implements IAuthPasswordCase {
         if (!updated) {
             throw BizException.of(409, "密码已被并发修改，请重新操作");
         }
-        // 2. 记录被替换的「旧」密码哈希（对齐 gozero PasswordHash: oldHash），供后续复用校验
+        // 2. 记录被替换的「旧」密码哈希，供后续复用校验
         domainService.recordPasswordHistory(userId, oldHash);
     }
 }

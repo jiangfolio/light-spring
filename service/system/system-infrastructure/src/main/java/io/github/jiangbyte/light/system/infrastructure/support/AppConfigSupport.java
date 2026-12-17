@@ -70,7 +70,7 @@ public class AppConfigSupport {
     }
 
     /**
-     * 按键白名单批量取启用配置：走代际缓存（对齐 gozero ListByKeys），不直查 DB。
+     * 按键白名单批量取启用配置：走代际缓存，不直查 DB。
      */
     public Map<String, io.github.jiangbyte.light.infrastructure.cache.appcfg.AppConfigItem> listByKeys(
             Collection<String> keys) {

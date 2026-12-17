@@ -38,7 +38,7 @@ public interface IOrgApi {
     ApiResponse<Page<OrgResult>> page(OrgPageParam query, Page<OrgResult> page);
 
     /**
-     * 组织-树形列表（data.items，对齐 gozero OrgTreeResp）。
+     * 组织-树形列表。
      */
     ApiResponse<ItemsResult<OrgNodeResult>> tree(OrgTreeParam query);
 

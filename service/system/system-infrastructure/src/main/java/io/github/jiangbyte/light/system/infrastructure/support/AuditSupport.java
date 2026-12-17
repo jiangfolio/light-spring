@@ -27,7 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * 审计日志：登录/操作日志按 SM3 哈希链追加写入，并支持链完整性抽检。
  *
- * <p>新写入行使用长度前缀编码（对齐 gozero HashVersionLengthPrefixed=2），prevHash 作为最后一个字段、不含 createdAt； 校验按行内
+ * <p>新写入行使用长度前缀编码，prevHash 作为最后一个字段、不含 createdAt； 校验按行内
  * hash_version 版本门控，兼容旧「|」拼接行。
  */
 @Slf4j
@@ -36,18 +36,22 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class AuditSupport {
 
     /**
-     * 长度前缀哈希版本（对齐 gozero audit.HashVersionLengthPrefixed）。
+     * 长度前缀哈希版本。
      */
     private static final int HASH_VERSION_V2 = 2;
 
     private final SysLoginLogMapper loginLogMapper;
     private final SysOperLogMapper operLogMapper;
     private final PlatformTransactionManager transactionManager;
+    private final AppConfigSupport appConfig;
 
     /**
      * 追加一条登录审计（带哈希链）；失败仅记日志不阻断主流程。
      */
     public void writeLoginLog(long userId, String username, String result, String message) {
+        if (!appConfig.getBool("audit.login.enabled", true)) {
+            return;
+        }
         try {
             transaction()
                     .executeWithoutResult(

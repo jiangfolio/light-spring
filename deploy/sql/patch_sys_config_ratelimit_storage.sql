@@ -70,7 +70,7 @@ SELECT 'storage.s3.region', 'us-east-1', 'string', 'storage', 'S3 Region', 1, 0,
 WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'storage.s3.region');
 
 INSERT INTO sys_config (config_key, config_value, value_type, group_name, remark, status, created_by, updated_by)
-SELECT 'storage.s3.bucket', 'light-gozero', 'string', 'storage', 'S3 Bucket', 1, 0, 0
+SELECT 'storage.s3.bucket', 'light-spring', 'string', 'storage', 'S3 Bucket', 1, 0, 0
 WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'storage.s3.bucket');
 
 INSERT INTO sys_config (config_key, config_value, value_type, group_name, remark, status, created_by, updated_by)

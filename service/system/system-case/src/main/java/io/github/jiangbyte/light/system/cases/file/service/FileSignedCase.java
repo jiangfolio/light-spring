@@ -32,7 +32,7 @@ public class FileSignedCase implements IFileSignedCase {
         if (storageManager.isS3()) {
             throw BizException.forbidden("当前存储不支持签名直通端点");
         }
-        // 1. 缺签直接 403（对齐 gozero；勿因 Spring 必填参数变成 400）
+        // 1. 缺签直接 403
         requireSignature(expires, method, sig);
         // 2. method 必须与实际请求动词一致，防止 PUT 签名被挪用为 GET 读取
         requireMethod(method, "PUT");

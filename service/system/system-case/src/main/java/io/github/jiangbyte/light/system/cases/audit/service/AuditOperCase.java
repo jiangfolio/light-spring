@@ -11,7 +11,6 @@ import io.github.jiangbyte.light.system.domain.audit.model.valobj.AuditResultNam
 import io.github.jiangbyte.light.system.domain.audit.service.IAuditService;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -37,7 +36,18 @@ public class AuditOperCase implements IAuditOperCase {
                         query.getUsername(),
                         query.getModule(),
                         intFilter(query.getResult()));
-        return PageRecords.map(result, this::toItem);
+        Page<AuditOperResult> target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(
+                result.getRecords().stream()
+                        .map(
+                                row -> {
+                                    AuditOperResult item =
+                                            BeanUtil.toBean(row, AuditOperResult.class);
+                                    item.setResultName(AuditResultNames.name(row.getResult()));
+                                    return item;
+                                })
+                        .toList());
+        return target;
     }
 
     @Override
@@ -48,7 +58,18 @@ public class AuditOperCase implements IAuditOperCase {
                         currentUser.userId(),
                         query.getModule(),
                         intFilter(query.getResult()));
-        return PageRecords.map(result, this::toItem);
+        Page<AuditOperResult> target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(
+                result.getRecords().stream()
+                        .map(
+                                row -> {
+                                    AuditOperResult item =
+                                            BeanUtil.toBean(row, AuditOperResult.class);
+                                    item.setResultName(AuditResultNames.name(row.getResult()));
+                                    return item;
+                                })
+                        .toList());
+        return target;
     }
 
     @Override
@@ -68,9 +89,4 @@ public class AuditOperCase implements IAuditOperCase {
         return value == null ? null : String.valueOf(value);
     }
 
-    private AuditOperResult toItem(OperLogEntity row) {
-        AuditOperResult item = BeanUtil.toBean(row, AuditOperResult.class);
-        item.setResultName(AuditResultNames.name(row.getResult()));
-        return item;
-    }
 }

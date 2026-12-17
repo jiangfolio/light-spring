@@ -4,7 +4,7 @@ import java.security.SecureRandom;
 import java.util.Locale;
 
 /**
- * OTP 纯工具（对齐 gozero common/otp 的 NormalizeEmail/ValidEmail/NormalizeChannel/randomDigits）。
+ * OTP 纯工具。
  */
 public final class OtpUtil {
 
@@ -40,7 +40,7 @@ public final class OtpUtil {
     }
 
     /**
-     * 简易邮箱格式校验（对齐 gozero ValidEmail）。
+     * 简易邮箱格式校验。
      */
     public static boolean validEmail(String email) {
         String e = normalizeEmail(email);

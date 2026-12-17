@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 
 /**
- * 统一 JSON 响应包络：{code, message, data}；data 恒常驻，无业务载荷时为 null（对齐 gozero Body）。
+ * 统一 JSON 响应包络：{code, message, data}；data 恒常驻，无业务载荷时为 null。
  */
 @Data
 public class ApiResponse<T> {

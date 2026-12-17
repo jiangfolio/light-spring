@@ -22,7 +22,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 用户 RBAC 权限 / 资源缓存（对齐 gozero rbac.Guard）。
+ * 用户 RBAC 权限 / 资源缓存。
  *
  * <p>以「用户代际」为版本：角色/资源/授权变更时 INCR 该用户代际，旧代际键自然不可读、按 TTL 过期；读侧命中即返回，未命中回源 DB 并仅在代际未变时回填，避免覆盖更新后的新代际。
  */

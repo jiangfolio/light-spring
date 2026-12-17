@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
 public class UserService implements IUserService {
 
     /**
-     * 用户名规则：3~32 位字母数字下划线（对齐 gozero ValidateUsername）。
+     * 用户名规则：3~32 位字母数字下划线。
      */
     private static final Pattern USERNAME_RE = Pattern.compile("^[a-zA-Z0-9_]{3,32}$");
 

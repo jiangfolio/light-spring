@@ -1,5 +1,7 @@
 package io.github.jiangbyte.light.system.trigger.http.user;
 
+import io.github.jiangbyte.light.infrastructure.security.audit.AuditLog;
+
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.api.user.IUserAvatarApi;
 import io.github.jiangbyte.light.system.api.user.param.UserAvatarUpdateParam;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/user/avatar")
 @RequiredArgsConstructor
+@AuditLog(module = "用户")
 public class UserAvatarController implements IUserAvatarApi {
 
     private final IUserAvatarCase userAvatarCase;
@@ -29,6 +32,13 @@ public class UserAvatarController implements IUserAvatarApi {
      * 获取用户头像（公开，直接回流式文件；异常时走 JSON 包络）。
      */
     @Override
+    @AuditLog(
+            module = "用户",
+            name = "avatar",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "用户：avatar",
+            failSummary = "用户：avatar失败：#{#safeError}")
     @GetMapping
     public ResponseEntity<Resource> avatar(@RequestParam("id") String id) {
         return userAvatarCase.avatar(id);
@@ -38,6 +48,13 @@ public class UserAvatarController implements IUserAvatarApi {
      * 更新用户头像（当前登录人）。
      */
     @Override
+    @AuditLog(
+            module = "用户",
+            name = "修改",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "用户：修改",
+            failSummary = "用户：修改失败：#{#safeError}")
     @PostMapping("/update")
     public ApiResponse<Void> update(@RequestBody @Valid UserAvatarUpdateParam req) {
         userAvatarCase.update(req);

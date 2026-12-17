@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class CaptchaSupport {
     /**
-     * 管理端验证码键前缀（对齐 gozero admin:captcha:）。
+     * 管理端验证码键前缀。
      */
     private static final String KEY_PREFIX = "admin:captcha:";
 
@@ -45,7 +45,7 @@ public class CaptchaSupport {
         redis
                 .opsForValue()
                 .set(KEY_PREFIX + captchaId, captcha.getCode().toLowerCase(), Duration.ofSeconds(ttl));
-        // 3. 编码为裸 base64 返回（对齐 gozero stripDataURI；前端自行补 data: 前缀）
+        // 3. 编码为裸 base64 返回
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         captcha.write(out);
         String image = Base64.encode(out.toByteArray());

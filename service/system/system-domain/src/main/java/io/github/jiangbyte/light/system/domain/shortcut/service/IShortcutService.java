@@ -24,6 +24,6 @@ public interface IShortcutService {
     /** 更换资源前置：未重复收藏。 */
     void requireNotDuplicate(long userId, long resourceId);
 
-    /** 自叶到根拼接完整路由（对齐 gozero resolveFullPath）。 */
+    /** 自叶到根拼接完整路由。 */
     String resolveFullPath(Map<Long, ResourceNodeResult> resources, long resourceId);
 }

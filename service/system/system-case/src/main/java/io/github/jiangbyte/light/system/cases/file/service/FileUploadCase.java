@@ -92,7 +92,7 @@ public class FileUploadCase implements IFileUploadCase {
     private static final long PART_URL_TTL_SECONDS = 900;
 
     /**
-     * 分片经由 part_url 签名上传（与 gozero 对齐）
+     * 分片经由 part_url 签名上传
      */
     private static final String UPLOAD_VIA_PART_URL = "part_url";
 
@@ -121,7 +121,7 @@ public class FileUploadCase implements IFileUploadCase {
         // 1. 原始文件名必填（清洗长度），Content-Type 缺省回退
         String originalName = StrUtil.trimToEmpty(req == null ? null : req.getOriginalName());
         domainService.validateOriginalName(originalName);
-        // 2. Content-Type 必填后再做扩展名 / MIME 白名单（对齐 gozero，空 CT 直接拒绝）
+        // 2. Content-Type 必填后再做扩展名 / MIME 白名单
         String contentType = StrUtil.trimToEmpty(req.getContentType());
         domainService.validateContentType(contentType);
         domainService.validateAllowedType(
@@ -177,7 +177,6 @@ public class FileUploadCase implements IFileUploadCase {
         row.setCreatedAt(now);
         row.setUpdatedAt(now);
         repository.saveUpload(row);
-        audit.setSummary("初始化文件上传 " + originalName);
         log.info("初始化分片上传, uploadId={}, objectKey={}, userId={}", uploadId, objectKey, userId);
         // 7. 组装初始化响应：provider/access_mode/chunk/max_parts 来自 sys_config
         FileUploadInitResult resp = new FileUploadInitResult();
@@ -193,7 +192,7 @@ public class FileUploadCase implements IFileUploadCase {
     }
 
     /**
-     * 取消分片上传：先 CAS 抢状态再清理（本地目录 / S3 multipart，对齐 gozero abort）。
+     * 取消分片上传：先 CAS 抢状态再清理。
      */
     @Override
     public void abort(FileUploadAbortParam req) {
@@ -382,8 +381,8 @@ public class FileUploadCase implements IFileUploadCase {
             shaList.add(digest.sha256());
             totalSize += digest.size();
         }
-        // 3. 计算 Merkle 根（canonical，对齐 gozero）；客户端传了 merkle_sha256 时必须一致
-        String merkle = Integrity.merkleSha256(session.getChunkSize(), shaList);
+        // 3. 计算 Merkle 根；客户端传了 merkle_sha256 时必须一致
+        String merkle = Integrity.resolveMerkle(session.getChunkSize(), shaList, req.getMerkleSha256());
         domainService.assertMerkleMatches(req.getMerkleSha256(), merkle);
         // 4. 存储合并放在事务外，避免长 IO 占用 DB 连接
         concatParts(objectKey, plan.partFiles());
@@ -407,7 +406,6 @@ public class FileUploadCase implements IFileUploadCase {
         resp.setMerkleSha256(merkle);
         resp.setChunkCount(chunkCount);
         resp.setUrl(storageManager.settings().assemblePublicUrl(objectKey));
-        audit.setSummary("完成文件上传 " + session.getOriginalName());
         return resp;
     }
 
@@ -455,7 +453,6 @@ public class FileUploadCase implements IFileUploadCase {
         resp.setMerkleSha256(info.merkleSha256());
         resp.setChunkCount(info.chunkCount());
         resp.setUrl(storageManager.settings().assemblePublicUrl(objectKey));
-        audit.setSummary("完成文件上传 " + row.getOriginalName());
         return resp;
     }
 
@@ -514,7 +511,7 @@ public class FileUploadCase implements IFileUploadCase {
     }
 
     /**
-     * 过期上传会话 GC（对齐 gozero StartExpiredGC）：DB 先 CAS→ABORTED，再清磁盘；最后扫孤儿目录。
+     * 过期上传会话 GC：DB 先 CAS→ABORTED，再清磁盘；最后扫孤儿目录。
      *
      * @return 本轮清理的会话数（DB CAS 成功 + 磁盘孤儿）
      */
@@ -555,7 +552,7 @@ public class FileUploadCase implements IFileUploadCase {
                 break;
             }
         }
-        // 3. 磁盘孤儿扫尾（对齐 gozero store.GCExpired；已 CAS 删除的不会再命中）
+        // 3. 磁盘孤儿扫尾
         int disk = 0;
         try {
             disk = storageManager.gcExpired();

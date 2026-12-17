@@ -1,5 +1,8 @@
 package io.github.jiangbyte.light.system.trigger.http.session;
 
+import io.github.jiangbyte.light.types.auth.LoginTypes;
+import io.github.jiangbyte.light.infrastructure.security.audit.AuditLog;
+
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
@@ -26,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/session")
 @RequiredArgsConstructor
+@AuditLog(module = "会话")
 public class SessionManageController implements ISessionManageApi {
 
     private final ISessionManageCase sessionManageCase;
@@ -34,7 +38,14 @@ public class SessionManageController implements ISessionManageApi {
      * 会话-踢出会话（需二次确认）。
      */
     @Override
-    @SaCheckPermission(value = Perm.SYSTEM_SESSION_KICK, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_SESSION_KICK, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "会话",
+            name = "kick",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "会话：kick",
+            failSummary = "会话：kick失败：#{#safeError}")
     @PostMapping("/kick")
     public ApiResponse<Void> kick(@RequestBody @Valid SessionKickParam req) {
         sessionManageCase.kick(req);
@@ -45,7 +56,14 @@ public class SessionManageController implements ISessionManageApi {
      * 会话-分页列表（realm 缺省报业务错误）。
      */
     @Override
-    @SaCheckPermission(value = Perm.SYSTEM_SESSION_PAGE, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_SESSION_PAGE, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "会话",
+            name = "分页查询",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "会话：分页查询，本页 #{#result?.data?.records?.size() ?: 0} 条，合计 #{#result?.data?.total ?: 0} 条",
+            failSummary = "会话：分页查询失败：#{#safeError}")
     @GetMapping("/page")
     public ApiResponse<Page<SessionResult>> page(
             SessionPageParam query, Page<SessionResult> page) {
@@ -56,7 +74,14 @@ public class SessionManageController implements ISessionManageApi {
      * 会话-会话统计。
      */
     @Override
-    @SaCheckPermission(value = Perm.SYSTEM_SESSION_STATS, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_SESSION_STATS, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "会话",
+            name = "stats",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "会话：stats",
+            failSummary = "会话：stats失败：#{#safeError}")
     @GetMapping("/stats")
     public ApiResponse<SessionStatsResult> stats() {
         return ApiResponse.ok(sessionManageCase.stats());
@@ -66,7 +91,14 @@ public class SessionManageController implements ISessionManageApi {
      * 会话-会话 Token 列表。
      */
     @Override
-    @SaCheckPermission(value = Perm.SYSTEM_SESSION_TOKENS, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_SESSION_TOKENS, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "会话",
+            name = "tokens",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "会话：tokens",
+            failSummary = "会话：tokens失败：#{#safeError}")
     @GetMapping("/tokens")
     public ApiResponse<SessionTokensResult> tokens(SessionTokensParam query) {
         return ApiResponse.ok(sessionManageCase.tokens(query));

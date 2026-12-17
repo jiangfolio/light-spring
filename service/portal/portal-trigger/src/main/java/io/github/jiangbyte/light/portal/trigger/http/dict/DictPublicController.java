@@ -1,5 +1,7 @@
 package io.github.jiangbyte.light.portal.trigger.http.dict;
 
+import io.github.jiangbyte.light.infrastructure.security.audit.AuditLog;
+
 import cn.dev33.satoken.annotation.SaIgnore;
 import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.portal.api.dict.IDictPublicApi;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/dict")
 @RequiredArgsConstructor
+@AuditLog(module = "字典")
 public class DictPublicController implements IDictPublicApi {
 
     private final IDictPublicCase dictPublicCase;
@@ -31,6 +34,13 @@ public class DictPublicController implements IDictPublicApi {
      */
     @Override
     @SaIgnore
+    @AuditLog(
+            module = "字典",
+            name = "byCode",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "字典：byCode",
+            failSummary = "字典：byCode失败：#{#safeError}")
     @GetMapping("/by/code")
     public ApiResponse<DictByCodeResult> byCode(@RequestParam(name = "dict_code") String dictCode) {
         List<DictByCodeItemResult> items =

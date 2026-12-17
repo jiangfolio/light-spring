@@ -84,7 +84,7 @@ public class SysOperLog {
     private String rowHash;
 
     /**
-     * 哈希算法版本：0/1=旧「|」拼接，2=长度前缀（对齐 gozero HashVersionLengthPrefixed）。
+     * 哈希算法版本：0/1=旧「|」拼接，2=长度前缀。
      */
     private Integer hashVersion;
 

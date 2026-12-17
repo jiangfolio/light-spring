@@ -19,7 +19,7 @@ public class StorageManager {
     private final String apiPrefix;
 
     /**
-     * 本地调试：允许 http 的 PublicBaseURL（对齐 gozero）
+     * 本地调试：允许 http 的 PublicBaseURL
      */
     private final boolean allowInsecurePublicUrl;
 
@@ -89,7 +89,7 @@ public class StorageManager {
      * 从配置源组装 Settings（每次 Get 都会读配置，缓存命中由 AppConfig 代际层负责）。
      */
     public StorageSettings resolveSettings() {
-        // 1. 读 storage.* 键（缺省与 gozero / SQL seed 一致）
+        // 1. 读 storage.* 键
         String provider = configSource.getString(StorageKeys.PROVIDER, StorageKeys.DEFAULT_PROVIDER);
         String accessMode =
                 configSource.getString(StorageKeys.ACCESS_MODE, StorageKeys.DEFAULT_ACCESS_MODE);
@@ -111,7 +111,7 @@ public class StorageManager {
         String allowed =
                 configSource.getString(
                         StorageKeys.ALLOWED_EXTENSIONS, StorageKeys.DEFAULT_ALLOWED_EXTENSIONS);
-        // 2. 公开读校验（对齐 gozero Validate）
+        // 2. 公开读校验
         String mode = StrUtil.blankToDefault(accessMode, StorageKeys.DEFAULT_ACCESS_MODE);
         String pub = StrUtil.blankToDefault(publicBaseUrl, "");
         if ("public".equalsIgnoreCase(mode)) {

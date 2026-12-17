@@ -1,5 +1,7 @@
 package io.github.jiangbyte.light.system.trigger.http.file;
 
+import io.github.jiangbyte.light.infrastructure.security.audit.AuditLog;
+
 import io.github.jiangbyte.light.system.api.file.IFileSignedApi;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.cases.file.service.IFileSignedCase;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/file/signed")
 @RequiredArgsConstructor
+@AuditLog(module = "文件")
 public class FileSignedController implements IFileSignedApi {
 
     private final IFileSignedCase fileSignedCase;
@@ -27,6 +30,13 @@ public class FileSignedController implements IFileSignedApi {
      * PUT /api/v1/file/signed：签名上传（分片或通用对象）。
      */
     @Override
+    @AuditLog(
+            module = "文件",
+            name = "put",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "文件：put",
+            failSummary = "文件：put失败：#{#safeError}")
     @PutMapping
     public ApiResponse<Void> put(
             @RequestParam(name = "key") String key,
@@ -41,6 +51,13 @@ public class FileSignedController implements IFileSignedApi {
      * GET /api/v1/file/signed：签名下载。
      */
     @Override
+    @AuditLog(
+            module = "文件",
+            name = "get",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "文件：get",
+            failSummary = "文件：get失败：#{#safeError}")
     @GetMapping
     public ResponseEntity<Resource> get(
             @RequestParam(name = "key") String key,

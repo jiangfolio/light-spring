@@ -192,7 +192,7 @@ public class FileService implements IFileService {
         if (!session.getKey().equals(objectKey)) {
             throw BizException.badRequest("object_key 与上传会话不一致");
         }
-        // 过期会话拒绝继续分片/合并（对齐 gozero ExpireAt 校验）
+        // 过期会话拒绝继续分片/合并
         if (session.getExpireAt() > 0 && Instant.now().getEpochSecond() > session.getExpireAt()) {
             throw BizException.badRequest("上传会话已过期");
         }

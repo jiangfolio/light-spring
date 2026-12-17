@@ -31,7 +31,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 /**
- * 门户头像：公开读图与 object_key 更新（对齐 gozero：归属 + biz_type=avatar + biz/ 前缀）。
+ * 门户头像：公开读图与 object_key 更新。
  */
 @Slf4j
 @Service
@@ -137,7 +137,6 @@ public class ProfileAvatarCase implements IProfileAvatarCase {
         }
         // 4. 主键条件更新头像列（写 updated_by）
         repository.updateAvatar(userId, avatarKey);
-        auditPort.setSummary("更新头像");
         log.info("头像已更新, userId={}", userId);
         // 5. 尽力清理旧对象
         if (StrUtil.isNotBlank(oldKey)) {

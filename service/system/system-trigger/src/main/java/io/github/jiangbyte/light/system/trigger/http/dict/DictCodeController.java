@@ -1,5 +1,7 @@
 package io.github.jiangbyte.light.system.trigger.http.dict;
 
+import io.github.jiangbyte.light.infrastructure.security.audit.AuditLog;
+
 import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.system.api.dict.result.DictByCodeItemResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/dict")
 @RequiredArgsConstructor
+@AuditLog(module = "字典")
 public class DictCodeController implements IDictCodeApi {
 
     private final IDictCodeCase dictCodeCase;
@@ -26,6 +29,13 @@ public class DictCodeController implements IDictCodeApi {
      * 字典-按编码查询。
      */
     @Override
+    @AuditLog(
+            module = "字典",
+            name = "byCode",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "字典：byCode",
+            failSummary = "字典：byCode失败：#{#safeError}")
     @GetMapping("/by/code")
     public ApiResponse<DictByCodeResult> byCode(DictByCodeParam query) {
         DictByCodeResult resp = new DictByCodeResult();

@@ -34,7 +34,7 @@ public interface IResourceApi {
     ApiResponse<ResourceResult> detail(ResourceDetailParam query);
 
     /**
-     * 资源-列表（data.items，对齐 gozero）。
+     * 资源-列表。
      */
     ApiResponse<ItemsResult<ResourceResult>> list(ResourceListParam query);
 
@@ -44,7 +44,7 @@ public interface IResourceApi {
     ApiResponse<Page<ResourceResult>> page(ResourcePageParam query, Page<ResourceResult> page);
 
     /**
-     * 资源-树形列表（data.items，对齐 gozero ResourceTreeResp）。
+     * 资源-树形列表。
      */
     ApiResponse<ItemsResult<ResourceNodeResult>> tree(ResourceTreeParam query);
 

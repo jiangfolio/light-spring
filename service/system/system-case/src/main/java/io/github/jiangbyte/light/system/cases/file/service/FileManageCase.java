@@ -14,7 +14,6 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserP
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IDataScopePort;
 import io.github.jiangbyte.light.types.exception.BizException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,7 +56,9 @@ public class FileManageCase implements IFileManageCase {
         if (SOURCE_BIZ.equals(src)) {
             Page<BizFileEntity> result =
                     repository.pageBiz(page, originalName, objectKey, bizType);
-            return PageRecords.map(result, this::toBizInfo);
+            Page target = BeanUtil.toBean(result, Page.class);
+            target.setRecords(result.getRecords().stream().map(this::toBizInfo).toList());
+            return target;
         }
         // 非全局数据范围：仅本人上传
         Long createdBy = null;
@@ -67,7 +68,9 @@ public class FileManageCase implements IFileManageCase {
         }
         Page<SysFileEntity> result =
                 repository.pageSys(page, originalName, objectKey, bizType, createdBy);
-        return PageRecords.map(result, this::toSysInfo);
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(this::toSysInfo).toList());
+        return target;
     }
 
     /**
@@ -107,7 +110,7 @@ public class FileManageCase implements IFileManageCase {
         if (ids.size() > 1000) {
             throw BizException.badRequest("单次删除不能超过 1000 条");
         }
-        // 2. 按来源删对象与行；sys 须属主或全局（对齐 gozero AssertCanAccessSysFile）
+        // 2. 按来源删对象与行；sys 须属主或全局
         if (SOURCE_BIZ.equals(src)) {
             List<BizFileEntity> rows = repository.findBizByIds(ids);
             for (BizFileEntity row : rows) {
@@ -128,7 +131,6 @@ public class FileManageCase implements IFileManageCase {
                 repository.deleteSysByIds(rows.stream().map(SysFileEntity::getId).toList());
             }
         }
-        audit.setSummary("删除文件 " + ids.size() + " 个");
         log.info("文件已删除, source={}, count={}", src, ids.size());
     }
 

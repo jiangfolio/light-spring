@@ -49,7 +49,7 @@ public class SessionManageCase implements ISessionManageCase {
      */
     @Override
     public Page<SessionResult> page(Page<?> page, SessionPageParam query) {
-        // 1. realm 校验：缺省或非法直接业务错误；biz 端额外要求门户用户分页权限（对齐 gozero）
+        // 1. realm 校验：缺省或非法直接业务错误；biz 端额外要求门户用户分页权限
         String realm = sessionService.requireRealm(query.getRealm());
         if (sessionService.requiresPortalPermission(realm)
                 && !SaTokenKits.SYSTEM.hasPermission(Perm.BIZ_USER_PAGE)) {
@@ -210,7 +210,7 @@ public class SessionManageCase implements ISessionManageCase {
     }
 
     /**
-     * 会话目标访问校验：biz 须门户用户分页权限；admin 目标用户须在操作者数据范围内（对齐 gozero assertSessionTargetAccess）。
+     * 会话目标访问校验：biz 须门户用户分页权限；admin 目标用户须在操作者数据范围内。
      */
     private void assertSessionTargetAccess(String realm, long targetUserId) {
         if (sessionService.requiresPortalPermission(realm)) {

@@ -46,7 +46,7 @@ public interface IFileUploadCase {
     FileUploadCompleteResult complete(FileUploadCompleteParam req);
 
     /**
-     * 过期上传会话 GC（对齐 gozero StartExpiredGC）。
+     * 过期上传会话 GC。
      */
     int gcExpired();
 

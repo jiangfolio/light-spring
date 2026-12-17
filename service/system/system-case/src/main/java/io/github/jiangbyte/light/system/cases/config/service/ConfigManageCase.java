@@ -19,7 +19,6 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IConfigValida
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IReauthPort;
 import io.github.jiangbyte.light.types.exception.BizException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -103,7 +102,9 @@ public class ConfigManageCase implements IConfigManageCase {
                             query.getConfig_key(),
                             status);
         }
-        return PageRecords.map(result, this::toConfigItem);
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(this::toConfigItem).toList());
+        return target;
     }
 
     /**
@@ -199,7 +200,6 @@ public class ConfigManageCase implements IConfigManageCase {
             repository.updateValue(patch.getId(), patch.getConfigValue(), operator);
         }
         appConfig.invalidate();
-        audit.setSummary("批量更新配置 " + toSave.size() + " 项");
     }
 
     private ConfigResult toConfigItem(ConfigEntity row) {

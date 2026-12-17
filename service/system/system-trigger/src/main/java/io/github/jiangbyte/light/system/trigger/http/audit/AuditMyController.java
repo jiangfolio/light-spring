@@ -1,5 +1,7 @@
 package io.github.jiangbyte.light.system.trigger.http.audit;
 
+import io.github.jiangbyte.light.infrastructure.security.audit.AuditLog;
+
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.api.audit.IAuditMyApi;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/audit/my")
 @RequiredArgsConstructor
+@AuditLog(module = "审计")
 public class AuditMyController implements IAuditMyApi {
 
     private final IAuditMyCase auditMyCase;
@@ -27,6 +30,14 @@ public class AuditMyController implements IAuditMyApi {
      * 审计-我的登录日志。
      */
     @Override
+    @AuditLog(
+            module = "审计",
+            name = "分页查询",
+            query = true,
+            enabled = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "审计：分页查询，本页 #{#result?.data?.records?.size() ?: 0} 条，合计 #{#result?.data?.total ?: 0} 条",
+            failSummary = "审计：分页查询失败：#{#safeError}")
     @GetMapping("/login/page")
     public ApiResponse<Page<AuditLoginResult>> loginPage(
             AuditLoginMyPageParam query, Page<AuditLoginResult> page) {
@@ -37,6 +48,14 @@ public class AuditMyController implements IAuditMyApi {
      * 审计-我的操作日志。
      */
     @Override
+    @AuditLog(
+            module = "审计",
+            name = "分页查询",
+            query = true,
+            enabled = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "审计：分页查询，本页 #{#result?.data?.records?.size() ?: 0} 条，合计 #{#result?.data?.total ?: 0} 条",
+            failSummary = "审计：分页查询失败：#{#safeError}")
     @GetMapping("/oper/page")
     public ApiResponse<Page<AuditOperResult>> operPage(
             AuditOperMyPageParam query, Page<AuditOperResult> page) {

@@ -1,7 +1,11 @@
 package io.github.jiangbyte.light.system.trigger.http.resource;
 
+import io.github.jiangbyte.light.types.auth.LoginTypes;
+import io.github.jiangbyte.light.infrastructure.security.audit.AuditLog;
+
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.lang.tree.TreeUtil;
 import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.system.api.resource.IResourceApi;
 import io.github.jiangbyte.light.system.api.resource.param.ResourceCreateParam;
@@ -16,15 +20,11 @@ import io.github.jiangbyte.light.system.cases.resource.service.IResourceCase;
 import io.github.jiangbyte.light.system.domain.resource.model.entity.ResourceEntity;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.infrastructure.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.types.response.IdsParam;
 import io.github.jiangbyte.light.types.response.ItemsResult;
 import jakarta.validation.Valid;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/resource")
 @RequiredArgsConstructor
+@AuditLog(module = "资源")
 public class ResourceController implements IResourceApi {
 
     private final IResourceCase resourceCase;
@@ -48,10 +49,30 @@ public class ResourceController implements IResourceApi {
      * 资源-创建。
      */
     @Override
-    @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_CREATE, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_CREATE, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "资源",
+            name = "创建",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "资源：创建",
+            failSummary = "资源：创建失败：#{#safeError}")
     @PostMapping("/create")
     public ApiResponse<Void> create(@RequestBody @Valid ResourceCreateParam req) {
-        resourceCase.create(fromCreate(req));
+        ResourceEntity resource = BeanUtil.toBean(req, ResourceEntity.class);
+        resource.setParentId(req.getParentId() == null ? 0L : req.getParentId());
+        resource.setPermCode(StrUtil.blankToDefault(req.getPermCode(), null));
+        resource.setPath(StrUtil.blankToDefault(req.getPath(), ""));
+        resource.setComponentPath(StrUtil.blankToDefault(req.getComponentPath(), ""));
+        resource.setRedirect(StrUtil.blankToDefault(req.getRedirect(), ""));
+        resource.setRouteName(StrUtil.blankToDefault(req.getRouteName(), ""));
+        resource.setIcon(StrUtil.blankToDefault(req.getIcon(), ""));
+        resource.setHidden(req.getHidden() == null ? 0 : req.getHidden());
+        resource.setKeepAlive(req.getKeepAlive() == null ? 0 : req.getKeepAlive());
+        resource.setAffix(req.getAffix() == null ? 0 : req.getAffix());
+        resource.setSort(req.getSort() == null ? 0 : req.getSort());
+        resource.setStatus(req.getStatus() == null ? 1 : req.getStatus());
+        resourceCase.create(resource);
         return ApiResponse.ok();
     }
 
@@ -59,7 +80,14 @@ public class ResourceController implements IResourceApi {
      * 资源-删除。
      */
     @Override
-    @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_DELETE, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_DELETE, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "资源",
+            name = "删除",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "资源：删除，请求 #{#p0?.ids?.size() ?: 0} 个",
+            failSummary = "资源：删除失败：#{#safeError}")
     @PostMapping("/delete")
     public ApiResponse<Void> delete(@RequestBody @Valid IdsParam req) {
         resourceCase.delete(req.getIds());
@@ -70,168 +98,159 @@ public class ResourceController implements IResourceApi {
      * 资源-详情。
      */
     @Override
-    @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_DETAIL, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_DETAIL, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "资源",
+            name = "查询详情",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "资源：查询详情",
+            failSummary = "资源：查询详情失败：#{#safeError}")
     @GetMapping("/detail")
     public ApiResponse<ResourceResult> detail(ResourceDetailParam query) {
-        return ApiResponse.ok(toItem(resourceCase.detail(query.getId())));
+        ResourceEntity resource = resourceCase.detail(query.getId());
+        ResourceResult item = BeanUtil.toBean(resource, ResourceResult.class);
+        item.setPermCode(StrUtil.blankToDefault(resource.getPermCode(), ""));
+        return ApiResponse.ok(item);
     }
 
     /**
-     * 资源-列表（data.items，对齐 gozero）。
+     * 资源-列表。
      */
     @Override
-    @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_LIST, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_LIST, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "资源",
+            name = "查询列表",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "资源：查询列表",
+            failSummary = "资源：查询列表失败：#{#safeError}")
     @GetMapping("/list")
     public ApiResponse<ItemsResult<ResourceResult>> list(ResourceListParam query) {
-        return ApiResponse.ok(
-                ItemsResult.of(
-                        toItems(
-                                resourceCase.list(
-                                        query.getParent_id(),
-                                        query.getType(),
-                                        query.getName(),
-                                        query.getStatus()))));
+        List<ResourceEntity> resources =
+                resourceCase.list(
+                        query.getParent_id(),
+                        query.getType(),
+                        query.getName(),
+                        query.getStatus());
+        List<ResourceResult> items =
+                resources.stream()
+                        .map(
+                                resource -> {
+                                    ResourceResult item =
+                                            BeanUtil.toBean(resource, ResourceResult.class);
+                                    item.setPermCode(
+                                            StrUtil.blankToDefault(resource.getPermCode(), ""));
+                                    return item;
+                                })
+                        .toList();
+        return ApiResponse.ok(ItemsResult.of(items));
     }
 
     /**
      * 资源-分页列表。
      */
     @Override
-    @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_PAGE, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_PAGE, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "资源",
+            name = "分页查询",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "资源：分页查询，本页 #{#result?.data?.records?.size() ?: 0} 条，合计 #{#result?.data?.total ?: 0} 条",
+            failSummary = "资源：分页查询失败：#{#safeError}")
     @GetMapping("/page")
     public ApiResponse<Page<ResourceResult>> page(
             ResourcePageParam query, Page<ResourceResult> page) {
-        return ApiResponse.ok(
-                toPage(
-                        resourceCase.page(
-                                page,
-                                query.getName(),
-                                query.getType(),
-                                query.getParent_id(),
-                                query.getStatus())));
+        Page<ResourceEntity> source =
+                resourceCase.page(
+                        page,
+                        query.getName(),
+                        query.getType(),
+                        query.getParent_id(),
+                        query.getStatus());
+        Page<ResourceResult> result = BeanUtil.toBean(source, Page.class);
+        result.setRecords(
+                source.getRecords().stream()
+                        .map(
+                                resource -> {
+                                    ResourceResult item =
+                                            BeanUtil.toBean(resource, ResourceResult.class);
+                                    item.setPermCode(
+                                            StrUtil.blankToDefault(resource.getPermCode(), ""));
+                                    return item;
+                                })
+                        .toList());
+        return ApiResponse.ok(result);
     }
 
     /**
-     * 资源-树形列表（data.items，对齐 gozero ResourceTreeResp）。
+     * 资源-树形列表。
      */
     @Override
-    @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_TREE, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_TREE, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "资源",
+            name = "查询树",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "资源：查询树",
+            failSummary = "资源：查询树失败：#{#safeError}")
     @GetMapping("/tree")
     public ApiResponse<ItemsResult<ResourceNodeResult>> tree(ResourceTreeParam query) {
-        return ApiResponse.ok(
-                ItemsResult.of(
-                        toTree(
-                                resourceCase.tree(
-                                        query.getName(), query.getType(), query.getStatus()))));
+        List<ResourceEntity> resources =
+                resourceCase.tree(query.getName(), query.getType(), query.getStatus());
+        Set<Long> present = resources.stream().map(ResourceEntity::getId).collect(Collectors.toSet());
+        List<ResourceNodeResult> nodes =
+                resources.stream()
+                        .map(
+                                resource -> {
+                                    ResourceNodeResult node =
+                                            BeanUtil.toBean(resource, ResourceNodeResult.class);
+                                    node.setPermCode(
+                                            StrUtil.blankToDefault(resource.getPermCode(), ""));
+                                    if (resource.getParentId() != 0
+                                            && !present.contains(resource.getParentId())) {
+                                        node.setParentId(0L);
+                                    }
+                                    return node;
+                                })
+                        .toList();
+        List<ResourceNodeResult> tree =
+                TreeUtil.build(
+                        nodes,
+                        0L,
+                        ResourceNodeResult::getParentId,
+                        ResourceNodeResult::getId,
+                        ResourceNodeResult::setChildren);
+        return ApiResponse.ok(ItemsResult.of(tree));
     }
 
     /**
      * 资源-更新。
      */
     @Override
-    @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_UPDATE, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_UPDATE, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "资源",
+            name = "修改",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "资源：修改",
+            failSummary = "资源：修改失败：#{#safeError}")
     @PostMapping("/update")
     public ApiResponse<Void> update(@RequestBody @Valid ResourceUpdateParam req) {
-        resourceCase.update(fromUpdate(req));
-        return ApiResponse.ok();
-    }
-
-    /**
-     * 创建入参 → 领域实体。
-     */
-    private ResourceEntity fromCreate(ResourceCreateParam req) {
-        ResourceEntity res = new ResourceEntity();
-        res.setParentId(req.getParentId() == null ? 0L : req.getParentId());
-        res.setName(req.getName());
-        res.setType(req.getType());
-        res.setPermCode(StrUtil.blankToDefault(req.getPermCode(), null));
-        res.setPath(StrUtil.blankToDefault(req.getPath(), ""));
-        res.setComponentPath(StrUtil.blankToDefault(req.getComponentPath(), ""));
-        res.setRedirect(StrUtil.blankToDefault(req.getRedirect(), ""));
-        res.setRouteName(StrUtil.blankToDefault(req.getRouteName(), ""));
-        res.setIcon(StrUtil.blankToDefault(req.getIcon(), ""));
-        res.setHidden(req.getHidden() == null ? 0 : req.getHidden());
-        res.setKeepAlive(req.getKeepAlive() == null ? 0 : req.getKeepAlive());
-        res.setAffix(req.getAffix() == null ? 0 : req.getAffix());
-        res.setSort(req.getSort() == null ? 0 : req.getSort());
-        res.setStatus(req.getStatus() == null ? 1 : req.getStatus());
-        return res;
-    }
-
-    /**
-     * 更新入参 → 领域实体（空白字段不更新）。
-     */
-    private ResourceEntity fromUpdate(ResourceUpdateParam req) {
-        ResourceEntity patch = new ResourceEntity();
-        patch.setId(req.getId());
-        patch.setParentId(req.getParentId());
+        ResourceEntity patch = BeanUtil.toBean(req, ResourceEntity.class);
         patch.setName(StrUtil.blankToDefault(req.getName(), null));
         patch.setType(StrUtil.blankToDefault(req.getType(), null));
-        patch.setPermCode(req.getPermCode());
         patch.setPath(StrUtil.blankToDefault(req.getPath(), null));
         patch.setComponentPath(StrUtil.blankToDefault(req.getComponentPath(), null));
         patch.setRedirect(StrUtil.blankToDefault(req.getRedirect(), null));
         patch.setRouteName(StrUtil.blankToDefault(req.getRouteName(), null));
         patch.setIcon(StrUtil.blankToDefault(req.getIcon(), null));
-        patch.setHidden(req.getHidden());
-        patch.setKeepAlive(req.getKeepAlive());
-        patch.setAffix(req.getAffix());
-        patch.setSort(req.getSort());
-        patch.setStatus(req.getStatus());
-        return patch;
+        resourceCase.update(patch);
+        return ApiResponse.ok();
     }
 
-    private ResourceResult toItem(ResourceEntity res) {
-        ResourceResult item = BeanUtil.toBean(res, ResourceResult.class);
-        item.setPermCode(StrUtil.blankToDefault(res.getPermCode(), ""));
-        return item;
-    }
-
-    private List<ResourceResult> toItems(List<ResourceEntity> resources) {
-        return resources.stream().map(this::toItem).toList();
-    }
-
-    private Page<ResourceResult> toPage(Page<ResourceEntity> result) {
-        return PageRecords.map(result, this::toItem);
-    }
-
-    private ResourceNodeResult toNode(ResourceEntity res) {
-        ResourceNodeResult node = BeanUtil.toBean(res, ResourceNodeResult.class);
-        node.setPermCode(StrUtil.blankToDefault(res.getPermCode(), ""));
-        node.setChildren(new ArrayList<>());
-        return node;
-    }
-
-    /**
-     * 实体扁平列表 → 树：按父分组，父缺失的节点保留为根。
-     */
-    private List<ResourceNodeResult> toTree(List<ResourceEntity> resources) {
-        Map<Long, List<ResourceEntity>> byParent =
-                resources.stream()
-                        .collect(
-                                Collectors.groupingBy(
-                                        ResourceEntity::getParentId,
-                                        LinkedHashMap::new,
-                                        Collectors.toList()));
-        Set<Long> present =
-                resources.stream().map(ResourceEntity::getId).collect(Collectors.toSet());
-        List<ResourceNodeResult> roots = new ArrayList<>();
-        for (ResourceEntity res : resources) {
-            if (res.getParentId() == 0 || !present.contains(res.getParentId())) {
-                roots.add(toNode(res, byParent));
-            }
-        }
-        return roots;
-    }
-
-    private ResourceNodeResult toNode(
-            ResourceEntity res, Map<Long, List<ResourceEntity>> byParent) {
-        ResourceNodeResult node = toNode(res);
-        List<ResourceNodeResult> children = new ArrayList<>();
-        for (ResourceEntity child : byParent.getOrDefault(res.getId(), List.of())) {
-            children.add(toNode(child, byParent));
-        }
-        node.setChildren(children);
-        return node;
-    }
 }

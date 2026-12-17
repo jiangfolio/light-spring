@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ShortcutCase implements IShortcutCase {
 
     /**
-     * 单次删除上限（对齐 gozero shortcutDeleteBatchMax）。
+     * 单次删除上限。
      */
     private static final int DELETE_BATCH_MAX = 30;
 
@@ -66,7 +66,6 @@ public class ShortcutCase implements IShortcutCase {
         shortcut.setCreatedBy(operator);
         shortcut.setUpdatedBy(operator);
         long id = repository.save(shortcut);
-        audit.setSummary("添加快捷入口「" + StrUtil.blankToDefault(res.getName(), "") + "」");
     }
 
     /**
@@ -74,7 +73,7 @@ public class ShortcutCase implements IShortcutCase {
      */
     @Override
     public void delete(IdsParam req) {
-        // 1. 去重 + 上限校验（对齐 gozero：超过 30 直接拒绝，不静默截断）
+        // 1. 去重 + 上限校验
         List<Long> ids = req.getIds();
         List<Long> distinct = new ArrayList<>(new LinkedHashSet<>(ids));
         if (distinct.isEmpty()) {
@@ -85,7 +84,6 @@ public class ShortcutCase implements IShortcutCase {
         }
         // 2. 仅删本人数据
         repository.deleteByIdsAndUser(distinct, currentUser.userId());
-        audit.setSummary("删除快捷入口");
     }
 
     /**
@@ -168,6 +166,5 @@ public class ShortcutCase implements IShortcutCase {
                                     : patch.getResourceId());
             title = current == null ? "" : StrUtil.blankToDefault(current.getName(), "");
         }
-        audit.setSummary("更新快捷入口「" + title + "」");
     }
 }

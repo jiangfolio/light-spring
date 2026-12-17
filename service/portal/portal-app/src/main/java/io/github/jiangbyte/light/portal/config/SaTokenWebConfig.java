@@ -1,5 +1,6 @@
 package io.github.jiangbyte.light.portal.config;
 
+import io.github.jiangbyte.light.types.auth.LoginTypes;
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import cn.dev33.satoken.session.SaSession;
 import cn.hutool.core.util.StrUtil;
@@ -22,7 +23,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * Sa-Token 门面配置： 1. 将默认登录类型切换为 portal（LoginTypes.PORTAL），会话键与 system 端天然隔离； 2. 注册 SaInterceptor
- * 激活 @SaCheckLogin(type = "portal") / @SaIgnore 注解鉴权，并对已登录请求逐请求复检状态/锁定/强制改密/IP-UA 绑定； 3. 注册公开接口 IP
+ * 激活 @SaCheckLogin(type = LoginTypes.PORTAL) / @SaIgnore 注解鉴权，并对已登录请求逐请求复检状态/锁定/强制改密/IP-UA 绑定； 3. 注册公开接口 IP
  * 周期限流。
  */
 @Slf4j
@@ -50,7 +51,7 @@ public class SaTokenWebConfig implements WebMvcConfigurer {
     }
 
     /**
-     * 限流优先于鉴权；已登录请求逐请求复检（对齐 gozero 鉴权中间件）。
+     * 限流优先于鉴权；已登录请求逐请求复检。
      */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {

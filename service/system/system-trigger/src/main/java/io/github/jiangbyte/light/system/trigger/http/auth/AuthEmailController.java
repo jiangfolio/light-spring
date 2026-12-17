@@ -1,5 +1,7 @@
 package io.github.jiangbyte.light.system.trigger.http.auth;
 
+import io.github.jiangbyte.light.infrastructure.security.audit.AuditLog;
+
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.api.auth.IAuthEmailApi;
 import io.github.jiangbyte.light.system.api.auth.param.BindEmailConfirmParam;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/auth/email")
 @RequiredArgsConstructor
+@AuditLog(module = "认证")
 public class AuthEmailController implements IAuthEmailApi {
 
     private final IAuthEmailCase authEmailCase;
@@ -27,6 +30,13 @@ public class AuthEmailController implements IAuthEmailApi {
      * 绑定邮箱-确认。
      */
     @Override
+    @AuditLog(
+            module = "认证",
+            name = "bindConfirm",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "认证：bindConfirm",
+            failSummary = "认证：bindConfirm失败：#{#safeError}")
     @PostMapping("/bind/confirm")
     public ApiResponse<Void> bindConfirm(@RequestBody @Valid BindEmailConfirmParam req) {
         authEmailCase.bindConfirm(req);
@@ -37,6 +47,13 @@ public class AuthEmailController implements IAuthEmailApi {
      * 绑定邮箱-发送验证码。
      */
     @Override
+    @AuditLog(
+            module = "认证",
+            name = "bindSendCode",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "认证：bindSendCode",
+            failSummary = "认证：bindSendCode失败：#{#safeError}")
     @PostMapping("/bind/send/code")
     public ApiResponse<Void> bindSendCode(@RequestBody @Valid BindEmailSendParam req) {
         authEmailCase.sendBindCode(req);
@@ -47,6 +64,13 @@ public class AuthEmailController implements IAuthEmailApi {
      * 发送邮箱登录验证码（公开）。
      */
     @Override
+    @AuditLog(
+            module = "认证",
+            name = "sendCode",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "认证：sendCode",
+            failSummary = "认证：sendCode失败：#{#safeError}")
     @PostMapping("/send/code")
     public ApiResponse<Void> sendCode(@RequestBody @Valid SendEmailCodeParam req) {
         authEmailCase.sendLoginCode(req);

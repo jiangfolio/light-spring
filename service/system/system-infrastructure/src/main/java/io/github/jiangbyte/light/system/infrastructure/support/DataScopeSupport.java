@@ -24,7 +24,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * 数据范围解析与校验（对齐 gozero RbacGuard.ResolveDataScope / datascope）。 1本人 / 2本部门 / 3本部门及以下 / 4指定部门 /
+ * 数据范围解析与校验。 1本人 / 2本部门 / 3本部门及以下 / 4指定部门 /
  * 5全局；多角色取并集，任一全局则全局。
  */
 @Component
@@ -119,7 +119,7 @@ public class DataScopeSupport {
                 userOrgId = user.getOrgId();
             }
         }
-        // 对齐 gozero：本部门/及以下 无条件纳入用户组织（无组织时以 0 参与，取根组织后代）
+        //）
         if (needDept) {
             orgIds.add(userOrgId);
         }

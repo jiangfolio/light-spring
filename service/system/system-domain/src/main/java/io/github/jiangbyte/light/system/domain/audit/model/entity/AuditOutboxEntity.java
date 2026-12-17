@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import lombok.Data;
 
 /**
- * 操作审计异步外箱领域实体（无持久化注解，对齐 gozero sys_audit_outbox）。
+ * 操作审计异步外箱领域实体。
  */
 @Data
 public class AuditOutboxEntity {

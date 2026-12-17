@@ -20,7 +20,7 @@ public interface IAuditLoginCase {
     Page<AuditLoginResult> page(Page<?> page, AuditLoginPageParam query);
 
     /**
-     * 我的登录日志分页（按 user_id 过滤：用户名可改、ID 不可变，对齐 gozero）。
+     * 我的登录日志分页。
      */
     Page<AuditLoginResult> myPage(Page<?> page, AuditLoginMyPageParam query);
 
