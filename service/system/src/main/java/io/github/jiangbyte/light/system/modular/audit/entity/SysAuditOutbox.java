@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import lombok.Data;
 
 /**
- * 操作审计异步外箱事件（对齐 gozero sys_audit_outbox）。
+ * 操作审计异步外箱事件。
  */
 @Data
 @TableName("sys_audit_outbox")

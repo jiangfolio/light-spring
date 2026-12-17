@@ -8,7 +8,7 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 /**
  * Redis 原子脚本工具：比较并删除（仅匹配才删）。
  *
- * <p>对齐 gozero otp.luaCompareDel / captcha：校验一次性验证码时先比对、仅匹配才删除， 避免「先删后比」被错误猜测烧掉有效码。
+ * <p>。
  */
 public final class RedisScripts {
 

@@ -59,14 +59,14 @@ public class PasswordSupport {
         for (String hash : candidates) {
             if (matches(hash, newPlain)) throw BizException.badRequest("不能复用近期使用过的密码");
         }
-        // 记录被替换的「旧」密码哈希（对齐 gozero AddPasswordHistory{PasswordHash: oldHash}）；
+        // 记录被替换的「旧」密码哈希；
         // 新建用户无旧密码时（oldHash 为空）不写历史。
         if (historyCount > 0 && StrUtil.isNotBlank(oldHash)) {
             SysPasswordHistory history = new SysPasswordHistory();
             history.setUserId(userId);
             history.setPasswordHash(oldHash);
             sysHistoryMapper.insert(history);
-            // 只保留最近 historyCount 条（对齐 gozero TrimPasswordHistory）
+            // 只保留最近 historyCount 条
             trimHistory(userId, historyCount);
         }
     }

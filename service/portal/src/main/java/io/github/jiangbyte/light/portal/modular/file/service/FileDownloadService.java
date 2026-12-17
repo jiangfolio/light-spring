@@ -51,7 +51,7 @@ public class FileDownloadService {
      */
     public ResponseEntity<Resource> streamWithSignature(
             String key, String expires, String method, String sig, boolean attachment) {
-        // 1. 无签名参数直接拒绝（对齐 gozero 裸 download）
+        // 1. 无签名参数直接拒绝
         if (StrUtil.isBlank(expires) || StrUtil.isBlank(method) || StrUtil.isBlank(sig)) {
             throw BizException.forbidden("缺少签名参数");
         }

@@ -3,7 +3,7 @@ package io.github.jiangbyte.light.common.audit;
 import cn.hutool.core.util.StrUtil;
 
 /**
- * 操作审计摘要槽（对齐 gozero audit.SetSummary / GetSummary）。
+ * 操作审计摘要槽。
  *
  * <p>业务逻辑在请求线程内写入人类可读摘要，操作审计切面在请求结束后读取作为 oper_log.message；无摘要时回落到包络 message。 以 ThreadLocal
  * 承载，切面在每次请求开始时清空，避免线程复用串味。

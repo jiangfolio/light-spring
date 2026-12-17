@@ -25,7 +25,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 /**
  * Sa-Token 登录校验：/api/v1/** 默认要求登录，公开端点走白名单； /api/v1/file/download 与 /api/v1/file/signed 支持签名
  * URL，放行后在服务内裁决。 注解鉴权（@SaCheckPermission 等）由 SaInterceptor 默认开启；登录后校验空闲超时、 账号状态/锁定、会话 IP/UA
- * 绑定与强制改密放行白名单（对齐 gozero auth_middleware）。
+ * 绑定与强制改密放行白名单。
  */
 @Slf4j
 @Configuration
@@ -33,7 +33,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class SaTokenWebConfig implements WebMvcConfigurer {
 
     /**
-     * 强制改密状态下仍放行的路径后缀（改密与登出，对齐 gozero AllowWhenMustChange）。
+     * 强制改密状态下仍放行的路径后缀。
      */
     private static final String[] MUST_CHANGE_ALLOWED_SUFFIXES = {
             "/auth/password/change", "/auth/logout"
@@ -70,7 +70,7 @@ public class SaTokenWebConfig implements WebMvcConfigurer {
                                         revoke(token);
                                         throw BizException.unauthorized("登录已过期，请重新登录");
                                     }
-                                    // 1.2 账号状态 / 锁定 / 强制改密逐请求复检（对齐 gozero UserAccess）
+                                    // 1.2 账号状态 / 锁定 / 强制改密逐请求复检
                                     long userId = SaTokenKits.SYSTEM.getLoginIdAsLong();
                                     SysUser user = userMapper.selectById(userId);
                                     if (user == null

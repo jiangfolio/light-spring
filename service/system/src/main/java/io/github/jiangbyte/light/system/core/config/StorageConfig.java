@@ -21,7 +21,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * 存储进程级装配：对齐 gozero NewManager(appCfg, AllowInsecurePublicURL, …, PwdCipher.PrivateKey, "/api/v1")。
+ * 存储进程级装配：)。
  */
 @Data
 @Configuration
@@ -29,7 +29,7 @@ import org.springframework.context.annotation.Configuration;
 public class StorageConfig {
 
     /**
-     * 本地调试：允许 http 的 PublicBaseURL（对齐 gozero AllowInsecurePublicURL）
+     * 本地调试：允许 http 的 PublicBaseURL
      */
     private boolean allowInsecurePublicUrl = false;
 
@@ -61,7 +61,7 @@ public class StorageConfig {
     @Bean
     public StorageManager storageManager(
             AppConfigService appConfigService, @Value("${light.pwd.private-key}") String pwdPrivateKey) {
-        // 1. 签名密钥 = SM2 私钥（对齐 gozero：SignSecret 复用 PwdCipher.PrivateKey）
+        // 1. 签名密钥 = SM2 私钥
         String secret = StrUtil.blankToDefault(pwdPrivateKey, "");
         if (StrUtil.isBlank(secret)) {
             throw new IllegalStateException("light.pwd.private-key 不能为空（同时作为本地存储签名密钥）");

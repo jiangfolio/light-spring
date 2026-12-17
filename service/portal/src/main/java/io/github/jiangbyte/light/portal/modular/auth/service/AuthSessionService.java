@@ -107,7 +107,7 @@ public class AuthSessionService {
      * 生成图形验证码。
      */
     public CaptchaResult captcha() {
-        // 1. 位数与 TTL 取配置（对齐 gozero captcha.length / captcha.ttl_seconds）
+        // 1. 位数与 TTL 取配置
         int length = Math.min(Math.max(sysConfigReader.intValue("captcha.length", 4), 4), 8);
         long ttl = Math.min(Math.max(sysConfigReader.intValue("captcha.ttl_seconds", 120), 30), 600);
         LineCaptcha captcha = CaptchaUtil.createLineCaptcha(120, 40, length, 20);
@@ -122,7 +122,7 @@ public class AuthSessionService {
         // 3. 组装响应（data URI 形态，前端可直接作为图片源）
         CaptchaResult resp = new CaptchaResult();
         resp.setCaptchaId(id);
-        // 裸 base64 返回（对齐 gozero；前端自行补 data: 前缀）
+        // 裸 base64 返回
         resp.setCaptchaImage(captcha.getImageBase64());
         return resp;
     }
@@ -294,7 +294,7 @@ public class AuthSessionService {
     }
 
     /**
-     * 通道校验：空值按 email，非 email 拒绝（对齐 gozero NormalizeChannel + 400）。
+     * 通道校验：空值按 email，非 email 拒绝。
      */
     private void requireEmailChannel(String channel) {
         String ch = channel == null ? "" : channel.trim().toLowerCase(java.util.Locale.ROOT);
@@ -327,7 +327,7 @@ public class AuthSessionService {
         if (user == null) {
             throw BizException.of(404, "用户不存在");
         }
-        // 2. 校验密码（错误码对齐 gozero：错密码 400）
+        // 2. 校验密码
         String plain = sm2PasswordCipher.decryptPassword(req.getPassword());
         if (!BCrypt.checkpw(plain, user.getPasswordHash())) {
             throw BizException.badRequest("密码不正确");
@@ -346,7 +346,7 @@ public class AuthSessionService {
      * 校验账号可用：状态非 1 或锁定期内直接拒绝（对外统一文案，防枚举）。
      */
     private void requireUsable(BizUser user, String rejectMessage) {
-        // 1. 仅 status==1 视为启用，其余（停用/其它异常值/null）一律拒绝（对齐 gozero Status != 1）
+        // 1. 仅 status==1 视为启用，其余（停用/其它异常值/null）一律拒绝
         if (user.getStatus() == null || user.getStatus() != 1) {
             writeLoginLog(user.getId(), user.getUsername(), "fail", "账号已停用");
             throw BizException.unauthorized(rejectMessage);
@@ -396,7 +396,7 @@ public class AuthSessionService {
             BizUser latest = bizUserMapper.selectById(user.getId());
             fail = latest == null || latest.getFailCount() == null ? 0 : latest.getFailCount();
         }
-        // 3. 达到阈值即强退该账号全部会话（对齐 gozero DeleteAllByUser）
+        // 3. 达到阈值即强退该账号全部会话
         if (fail >= MAX_FAIL_ATTEMPTS) {
             try {
                 SaTokenKits.PORTAL.logout(user.getId());

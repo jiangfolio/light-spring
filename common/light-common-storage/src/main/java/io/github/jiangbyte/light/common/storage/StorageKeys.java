@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.common.storage;
 
 /**
- * 存储相关 sys_config 键名（与 gozero / 初始化 SQL 对齐）。
+ * 存储相关 sys_config 键名。
  */
 public final class StorageKeys {
 
@@ -16,7 +16,7 @@ public final class StorageKeys {
     public static final String ALLOWED_EXTENSIONS = "storage.allowed_extensions";
 
     /**
-     * S3 兼容后端配置键（与 gozero appcfg.KeyStorageS3* 对齐）。
+     * S3 兼容后端配置键。
      */
     public static final String S3_ENDPOINT = "storage.s3.endpoint";
 

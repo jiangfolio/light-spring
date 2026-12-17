@@ -24,14 +24,7 @@ mysql_cli() {
   fi
 }
 
-enc() {
-  local gz="${GOZERO_ROOT:-/home/jiang/workspace/projects/mine/light/light-gozero}"
-  if [[ -f "$gz/scripts/pwdenc/main.go" ]] && command -v go >/dev/null 2>&1; then
-    (cd "$gz" && go run ./scripts/pwdenc/main.go "$PRIV" "$1")
-  else
-    printf '%s' "$1"
-  fi
-}
+enc() { printf '%s' "$1"; }
 
 json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d$1)"; }
 

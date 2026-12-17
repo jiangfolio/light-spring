@@ -1,5 +1,8 @@
 package io.github.jiangbyte.light.system.modular.config.controller;
 
+import io.github.jiangbyte.light.common.auth.LoginTypes;
+import io.github.jiangbyte.light.common.audit.AuditLog;
+
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.ApiResponse;
@@ -24,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/config")
 @RequiredArgsConstructor
+@AuditLog(module = "配置")
 public class ConfigManageController {
 
     private final ConfigManageService configManageService;
@@ -31,7 +35,14 @@ public class ConfigManageController {
     /**
      * 配置-详情。
      */
-    @SaCheckPermission(value = Perm.SYSTEM_CONFIG_DETAIL, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_CONFIG_DETAIL, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "配置",
+            name = "查询详情",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "配置：查询详情",
+            failSummary = "配置：查询详情失败：#{#safeError}")
     @GetMapping("/detail")
     public ApiResponse<ConfigResult> detail(ConfigDetailParam query) {
         return ApiResponse.ok(configManageService.detail(query));
@@ -40,7 +51,14 @@ public class ConfigManageController {
     /**
      * 配置-分页列表。
      */
-    @SaCheckPermission(value = Perm.SYSTEM_CONFIG_PAGE, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_CONFIG_PAGE, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "配置",
+            name = "分页查询",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "配置：分页查询，本页 #{#result?.data?.records?.size() ?: 0} 条，合计 #{#result?.data?.total ?: 0} 条",
+            failSummary = "配置：分页查询失败：#{#safeError}")
     @GetMapping("/page")
     public ApiResponse<Page<ConfigResult>> page(ConfigPageParam query, Page<ConfigResult> page) {
         return ApiResponse.ok(configManageService.page(page, query));
@@ -49,6 +67,13 @@ public class ConfigManageController {
     /**
      * 配置-公开访问（公开端点，硬编码白名单）。
      */
+    @AuditLog(
+            module = "配置",
+            name = "publicConfigs",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "配置：publicConfigs",
+            failSummary = "配置：publicConfigs失败：#{#safeError}")
     @GetMapping("/public")
     public ApiResponse<ConfigPublicResult> publicConfigs() {
         return ApiResponse.ok(configManageService.publicConfigs());
@@ -57,7 +82,14 @@ public class ConfigManageController {
     /**
      * 配置-更新（敏感键需二次确认）。
      */
-    @SaCheckPermission(value = Perm.SYSTEM_CONFIG_UPDATE, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_CONFIG_UPDATE, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "配置",
+            name = "修改",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "配置：修改",
+            failSummary = "配置：修改失败：#{#safeError}")
     @PostMapping("/update")
     public ApiResponse<Void> update(@RequestBody @Valid ConfigUpdateParam req) {
         configManageService.update(req);

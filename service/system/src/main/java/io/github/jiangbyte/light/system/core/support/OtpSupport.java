@@ -19,14 +19,14 @@ import org.springframework.stereotype.Component;
 public class OtpSupport {
 
     /**
-     * OTP 使用场景（对齐 gozero otp.Scene*）。
+     * OTP 使用场景。
      */
     public static final String SCENE_LOGIN = "login";
 
     public static final String SCENE_BIND = "bind_email";
 
     /**
-     * 绑定邮箱 OTP 单目标最大尝试次数（防暴力猜码，对齐 gozero MaxBindVerifyAttempts）。
+     * 绑定邮箱 OTP 单目标最大尝试次数。
      */
     public static final int MAX_BIND_VERIFY_ATTEMPTS = 5;
 
@@ -45,7 +45,7 @@ public class OtpSupport {
     }
 
     /**
-     * 校验邮箱格式（委托 common OtpUtil，对齐 gozero ValidEmail）。
+     * 校验邮箱格式。
      */
     public static boolean validEmail(String email) {
         return OtpUtil.validEmail(email);
@@ -85,7 +85,7 @@ public class OtpSupport {
     }
 
     /**
-     * 带尝试次数上限的校验（对齐 gozero VerifyCapped）：成功清零，失败累计，达上限后拒绝。
+     * 带尝试次数上限的校验：成功清零，失败累计，达上限后拒绝。
      *
      * <p>用于绑定邮箱等可被委托目标的验证码校验，防暴力猜码。
      */

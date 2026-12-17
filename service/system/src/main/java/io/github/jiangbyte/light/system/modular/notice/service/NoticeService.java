@@ -6,7 +6,6 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
@@ -49,7 +48,7 @@ public class NoticeService {
     private static final int STATUS_PUBLISHED = 1;
 
     /**
-     * 文本上限（字符/码点，对齐 gozero：标题 200、正文 20000、备注 255）。
+     * 文本上限。
      */
     private static final int MAX_TITLE = 200;
 
@@ -93,7 +92,7 @@ public class NoticeService {
      * 删除公告（去重、上限 100）。
      */
     public void delete(IdsParam req) {
-        // 1. 去重 + 上限校验（对齐 gozero，超过直接拒绝）
+        // 1. 去重 + 上限校验
         List<Long> ids =
                 new ArrayList<>(new LinkedHashSet<>(req.getIds()));
         if (ids.isEmpty()) {
@@ -159,7 +158,9 @@ public class NoticeService {
                         .orderByDesc(SysNotice::getCreatedAt);
         Page<SysNotice> result =
                 noticeMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
-        return PageRecords.map(result, row -> BeanUtil.toBean(row, NoticeResult.class));
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(row -> BeanUtil.toBean(row, NoticeResult.class)).toList());
+        return target;
     }
 
     /**
@@ -206,7 +207,7 @@ public class NoticeService {
         patch.setRemark(remark);
         patch.setUpdatedBy(CurrentUser.userId());
         noticeMapper.updateById(patch);
-        // 4. 状态流转：草稿→已发布补发布时间；回到草稿清空发布时间（对齐 gozero）
+        // 4. 状态流转：草稿→已发布补发布时间；回到草稿清空发布时间
         if (status != null) {
             LambdaUpdateWrapper<SysNotice> statusUpdate =
                     new LambdaUpdateWrapper<SysNotice>()
@@ -232,7 +233,7 @@ public class NoticeService {
     }
 
     /**
-     * 已发布视图转换：屏蔽操作人 ID（对齐 gozero ToPublishedNoticeInfo，防止公开视图泄露管理员）。
+     * 已发布视图转换：屏蔽操作人 ID。
      */
     public NoticeResult toPublishedInfo(SysNotice notice) {
         NoticeResult info = BeanUtil.toBean(notice, NoticeResult.class);

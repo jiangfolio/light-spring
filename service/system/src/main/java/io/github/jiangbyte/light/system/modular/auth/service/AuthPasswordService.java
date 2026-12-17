@@ -38,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthPasswordService {
 
     /**
-     * 找回密码重置令牌：对齐 gozero admin:otp:reset_password:email:token:。
+     * 找回密码重置令牌：。
      */
     private static final String RESET_KEY_PREFIX = "admin:otp:reset_password:email:token:";
 
@@ -100,7 +100,7 @@ public class AuthPasswordService {
         if (rows == 0) {
             throw BizException.of(409, "密码已被并发修改，请重新登录后再试");
         }
-        // 4. 改密后踢掉该账号全部会话（对齐 gozero，旧 token 立即失效）
+        // 4. 改密后踢掉该账号全部会话
         SaTokenKits.SYSTEM.logout(userId);
     }
 
@@ -124,7 +124,7 @@ public class AuthPasswordService {
             log.info("忘记密码申请：邮箱未注册/停用 email={}", email);
             return;
         }
-        // 3. 同一邮箱最小签发间隔（防刷，对齐 gozero IssueToken 间隔）
+        // 3. 同一邮箱最小签发间隔
         long interval = Math.min(Math.max(appConfig.getInt("otp.send_interval_seconds", 60), 5), 3600);
         Boolean first =
                 redis
@@ -133,7 +133,7 @@ public class AuthPasswordService {
         if (first == null || !first) {
             throw BizException.of(429, "发送过于频繁，请稍后再试");
         }
-        // 4. 签发一次性重置令牌，并作废该邮箱旧令牌（对齐 gozero IssueToken）
+        // 4. 签发一次性重置令牌，并作废该邮箱旧令牌
         long ttl = Math.min(Math.max(appConfig.getInt("otp.email_ttl_seconds", 300), 60), 1800);
         String token = IdUtil.fastSimpleUUID();
         String old = redis.opsForValue().get(RESET_BY_EMAIL_PREFIX + email);
@@ -198,7 +198,7 @@ public class AuthPasswordService {
         }
         // 5. 重置后吊销该用户全部会话
         SaTokenKits.SYSTEM.logout(userId);
-        // 6. 写登录/操作审计（对齐 gozero forgot_reset）
+        // 6. 写登录/操作审计
         auditSupport.writeLoginLog(userId, user.getUsername(), "success", "找回密码重置成功");
         auditSupport.writeOperLog(
                 userId,
@@ -214,7 +214,7 @@ public class AuthPasswordService {
     }
 
     /**
-     * 通道校验：空值按 email，非 email 拒绝（对齐 gozero NormalizeChannel + 400）。
+     * 通道校验：空值按 email，非 email 拒绝。
      */
     private void requireEmailChannel(String channel) {
         String ch = channel == null ? "" : channel.trim().toLowerCase(java.util.Locale.ROOT);

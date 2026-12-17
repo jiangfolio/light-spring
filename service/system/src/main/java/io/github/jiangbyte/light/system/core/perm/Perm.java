@@ -3,7 +3,7 @@ package io.github.jiangbyte.light.system.core.perm;
 import java.util.regex.Pattern;
 
 /**
- * 权限码常量（对齐 light-gozero {@code common/perm}）。 三段式：{模块}:{资源}:{动作}，段内多单词用 _；须与 sys_resource.perm_code
+ * 权限码常量（对齐 本项目 {@code common/perm}）。 三段式：{模块}:{资源}:{动作}，段内多单词用 _；须与 sys_resource.perm_code
  * 一致。
  */
 public final class Perm {

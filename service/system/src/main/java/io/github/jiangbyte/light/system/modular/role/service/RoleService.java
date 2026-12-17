@@ -5,7 +5,6 @@ import java.util.Objects;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -68,7 +67,7 @@ public class RoleService {
         int dataScope = req.getDataScope() == null ? 5 : req.getDataScope();
         assertDataScope(dataScope);
         assertCanGrantDataScope(dataScope);
-        // 2.1 指定部门须存在且不超操作者范围（对齐 gozero AssertGrantOrgsExist + AssertCanGrantScopeOrgs）
+        // 2.1 指定部门须存在且不超操作者范围
         assertGrantOrgs(CurrentUser.userId(), dataScope, req.getOrgIds());
         // 3. 落库角色
         long operator = CurrentUser.userId();
@@ -104,7 +103,7 @@ public class RoleService {
         if (roles.size() != ids.size()) {
             throw BizException.badRequest("角色不存在");
         }
-        // 2.1 非超管不可删除保护角色（对齐 gozero AssertCanMutateRoles）
+        // 2.1 非超管不可删除保护角色
         protectSupport.assertCanMutateRoles(CurrentUser.userId(), roles);
         // 3. 仍有用户绑定则拒绝
         Long bound =
@@ -137,7 +136,10 @@ public class RoleService {
         // 2. 取指定部门与资源绑定
         List<Long> orgIds = orgIdsOfRoles(List.of(id)).getOrDefault(id, List.of());
         List<Long> resourceIds = resourceIdsOfRoles(List.of(id)).getOrDefault(id, List.of());
-        return toRoleItem(role, orgIds, resourceIds);
+        RoleResult item = BeanUtil.toBean(role, RoleResult.class);
+        item.setOrgIds(orgIds);
+        item.setResourceIds(resourceIds);
+        return item;
     }
 
     /**
@@ -161,13 +163,14 @@ public class RoleService {
         List<Long> roleIds = records.stream().map(SysRole::getId).toList();
         Map<Long, List<Long>> orgMap = orgIdsOfRoles(roleIds);
         Map<Long, List<Long>> resourceMap = resourceIdsOfRoles(roleIds);
-        return PageRecords.map(
-                result,
-                role ->
-                        toRoleItem(
-                                role,
-                                orgMap.getOrDefault(role.getId(), List.of()),
-                                resourceMap.getOrDefault(role.getId(), List.of())));
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(role -> {
+                    RoleResult item = BeanUtil.toBean(role, RoleResult.class);
+                    item.setOrgIds(orgMap.getOrDefault(role.getId(), List.of()));
+                    item.setResourceIds(resourceMap.getOrDefault(role.getId(), List.of()));
+                    return item;
+                }).toList());
+        return target;
     }
 
     /**
@@ -181,7 +184,7 @@ public class RoleService {
         if (current == null) {
             throw BizException.badRequest("角色不存在");
         }
-        // 1.1 非超管不可改保护角色、不可改保护角色编码（对齐 gozero AssertCanMutateRole）
+        // 1.1 非超管不可改保护角色、不可改保护角色编码
         long operatorId = CurrentUser.userId();
         protectSupport.assertCanMutateRole(operatorId, current, req.getCode());
         // 2. 编码唯一性校验
@@ -210,7 +213,7 @@ public class RoleService {
         if (scopeChanged || replaceOrgs || enabling) {
             dataScopeSupport.assertRoleHoldersInScope(CurrentUser.userId(), id);
         }
-        // 4.1 启用角色时须满足权限子集天花板（对齐 gozero re-enable AssertCanAssignRoles）
+        // 4.1 启用角色时须满足权限子集天花板
         if (enabling) {
             protectSupport.assertCanAssignRoles(operatorId, List.of(current));
         }
@@ -242,7 +245,7 @@ public class RoleService {
             roleOrgsMapper.delete(new LambdaQueryWrapper<RelRoleOrgs>().eq(RelRoleOrgs::getRoleId, id));
             saveOrgs(id, finalScope, req.getOrgIds());
         }
-        // 角色范围/状态变更后失效持有人 RBAC 缓存（对齐 gozero InvalidateUsers）
+        // 角色范围/状态变更后失效持有人 RBAC 缓存
         rbacCache.invalidateUsersOfRole(id);
     }
 
@@ -284,7 +287,7 @@ public class RoleService {
     }
 
     /**
-     * 数据范围天花板（对齐 gozero privceil.AssertCanGrantDataScope）：授予档位不得宽于操作者。 1本人 &lt; 2本部门 &lt; 3本部门及以下
+     * 数据范围天花板：授予档位不得宽于操作者。 1本人 &lt; 2本部门 &lt; 3本部门及以下
      * &lt; 4指定部门 &lt; 5全局。
      */
     private void assertCanGrantDataScope(int grant) {
@@ -366,10 +369,4 @@ public class RoleService {
         return result;
     }
 
-    private RoleResult toRoleItem(SysRole role, List<Long> orgIds, List<Long> resourceIds) {
-        RoleResult item = BeanUtil.toBean(role, RoleResult.class);
-        item.setOrgIds(orgIds);
-        item.setResourceIds(resourceIds);
-        return item;
-    }
 }

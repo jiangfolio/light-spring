@@ -1,14 +1,18 @@
 package io.github.jiangbyte.light.system.core.support;
 
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
+import io.github.jiangbyte.light.common.audit.AuditLog;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.auth.SaTokenKits;
 import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,7 +23,19 @@ import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.aspectj.lang.reflect.MethodSignature;
+import org.springframework.aop.support.AopUtils;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import org.springframework.core.DefaultParameterNameDiscoverer;
+import org.springframework.core.ParameterNameDiscoverer;
+import org.springframework.expression.Expression;
+import org.springframework.expression.ExpressionParser;
+import org.springframework.expression.common.TemplateParserContext;
+import org.springframework.expression.spel.standard.SpelExpressionParser;
+import org.springframework.expression.spel.support.StandardEvaluationContext;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import tools.jackson.databind.JsonNode;
@@ -30,16 +46,17 @@ import tools.jackson.databind.node.ObjectNode;
  * 操作审计切面：拦截 system Controller，统一写 sys_oper_log。
  *
  * <p>非只读操作全部审计；只读仅记录敏感读白名单（audit.read_enabled 开启时）。低风险普通写（notice/file/shortcut）走异步外箱， 其余同步落库（对齐
- * gozero operlog_middleware）。
+ * 本项目 operlog_middleware）。
  */
 @Slf4j
 @Aspect
 @Component
 @RequiredArgsConstructor
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class OperLogAspect {
 
     /**
-     * 敏感参数键：序列化摘要时掩码（对齐 gozero preview 敏感键集合）。
+     * 敏感参数键：序列化摘要时掩码。
      */
     private static final Pattern SENSITIVE_KEY =
             Pattern.compile(
@@ -61,11 +78,26 @@ public class OperLogAspect {
     private final AppConfigSupport appConfig;
     private final ObjectMapper objectMapper;
 
-    @Around("execution(public * io.github.jiangbyte.light.system..*Controller.*(..))")
+    @Around("@annotation(io.github.jiangbyte.light.common.audit.AuditLog)")
     public Object around(ProceedingJoinPoint joinPoint) throws Throwable {
-        // 0. 清空上一次摘要，避免线程池复用串味
-        AuditSummary.clear();
         HttpServletRequest request = currentRequest();
+        MethodSignature signature = (MethodSignature) joinPoint.getSignature();
+        Method method =
+                AopUtils.getMostSpecificMethod(
+                        signature.getMethod(), joinPoint.getTarget().getClass());
+        AuditLog classAudit =
+                AnnotatedElementUtils.findMergedAnnotation(
+                        joinPoint.getTarget().getClass(), AuditLog.class);
+        AuditLog methodAudit = AnnotatedElementUtils.findMergedAnnotation(method, AuditLog.class);
+        AuditLog resolved = methodAudit != null ? methodAudit : classAudit;
+        if (resolved == null
+                || !resolved.enabled()
+                || resolved.manual()
+                || resolved.category() != AuditLog.Category.OPERATION
+                || !appConfig.getBool("audit.enabled", true)
+                || (resolved.query() && !appConfig.getBool("audit.read_enabled", true))) {
+            return joinPoint.proceed();
+        }
         long start = System.currentTimeMillis();
         long userId = 0;
         String username = "";
@@ -73,78 +105,69 @@ public class OperLogAspect {
             userId = SaTokenKits.SYSTEM.getLoginIdAsLong();
             username = safeUsername();
         }
-        // 1. 判定是否审计并预先组装（入外箱要在业务执行前）
-        boolean audit = shouldAudit(request, userId);
-        String module = "";
-        String action = "";
+        // 1. 显式声明决定模块、操作和参数是否记录。
+        String module =
+                StrUtil.blankToDefault(
+                        resolved.module(),
+                        classAudit == null ? "" : StrUtil.blankToDefault(classAudit.module(), ""));
+        String action =
+                StrUtil.blankToDefault(
+                        resolved.name(), actionName(method.getName()));
         String reqBody = "";
-        long asyncId = 0;
-        if (audit) {
-            String[] moduleAction = splitModuleAction(request.getRequestURI());
-            module = moduleAction[0];
-            action = moduleAction[1];
+        if (request != null && appConfig.getBool("audit.params.enabled", true)) {
             reqBody = summarizeArgs(joinPoint.getArgs());
-            if (AuditOutbox.shouldAsync(request.getRequestURI())) {
-                asyncId =
-                        auditOutbox.begin(
-                                userId,
-                                username,
-                                module,
-                                action,
-                                request.getMethod(),
-                                request.getRequestURI(),
-                                reqBody,
-                                CurrentUser.clientIp());
-            }
+            reqBody =
+                    StrUtil.maxLength(
+                            reqBody, Math.max(0, appConfig.getInt("audit.param.max_length", 2000)));
         }
+        long asyncId =
+                auditOutbox.begin(
+                        userId,
+                        username,
+                        module,
+                        action,
+                        request == null ? "" : request.getMethod(),
+                        request == null ? "" : request.getRequestURI(),
+                        reqBody,
+                        CurrentUser.clientIp());
         // 2. 执行并落审计
         try {
             Object result = joinPoint.proceed();
-            if (audit) {
-                String resultFlag = "success";
-                // 摘要优先，未写入时回落包络 message（对齐 gozero GetSummary → respResult.Message）
-                String message = AuditSummary.get();
-                if (result instanceof ApiResponse<?> resp) {
-                    if (resp.getCode() != 200) {
-                        resultFlag = "fail";
-                    }
-                    if (StrUtil.isBlank(message)) {
-                        message = resp.getMessage() == null ? "" : resp.getMessage();
-                    }
-                }
-                emit(
-                        asyncId,
-                        userId,
-                        username,
-                        module,
-                        action,
-                        request,
-                        reqBody,
-                        System.currentTimeMillis() - start,
-                        resultFlag,
-                        message);
-                AuditSummary.clear();
+            String resultFlag = "success";
+            if (result instanceof ApiResponse<?> response && response.getCode() != 200) {
+                resultFlag = "fail";
             }
+            String message =
+                    "success".equals(resultFlag)
+                            ? successSummary(
+                                    resolved, method, joinPoint.getArgs(), result, module, action)
+                            : failureSummary(
+                                    resolved, method, joinPoint.getArgs(), null, module, action);
+            emit(
+                    asyncId,
+                    userId,
+                    username,
+                    module,
+                    action,
+                    request,
+                    reqBody,
+                    System.currentTimeMillis() - start,
+                    resultFlag,
+                    message);
             return result;
         } catch (Throwable ex) {
-            if (audit) {
-                String message = AuditSummary.get();
-                if (StrUtil.isBlank(message)) {
-                    message = ex instanceof BizException biz ? biz.getMessage() : "系统内部错误";
-                }
-                emit(
-                        asyncId,
-                        userId,
-                        username,
-                        module,
-                        action,
-                        request,
-                        reqBody,
-                        System.currentTimeMillis() - start,
-                        "fail",
-                        message);
-                AuditSummary.clear();
-            }
+            emit(
+                    asyncId,
+                    userId,
+                    username,
+                    module,
+                    action,
+                    request,
+                    reqBody,
+                    System.currentTimeMillis() - start,
+                    "fail",
+                    failureSummary(
+                            resolved, method, joinPoint.getArgs(), ex, module, action));
             throw ex;
         }
     }
@@ -184,6 +207,69 @@ public class OperLogAspect {
         }
     }
 
+    private String actionName(String method) {
+        return switch (method) {
+            case "page", "loginPage", "operPage" -> "分页查询";
+            case "detail" -> "查询详情";
+            case "list" -> "查询列表";
+            case "tree" -> "查询树";
+            case "create", "add" -> "创建";
+            case "update", "edit" -> "修改";
+            case "delete" -> "删除";
+            case "export" -> "导出";
+            case "login" -> "登录";
+            case "logout" -> "退出";
+            case "register" -> "注册";
+            default -> method;
+        };
+    }
+
+    private String successSummary(
+            AuditLog audit,
+            Method method,
+            Object[] args,
+            Object result,
+            String module,
+            String action) {
+        if (StrUtil.isNotBlank(audit.summary())) {
+            return evaluate(
+                    audit.summary(), method, args, result, null, module + "：" + action);
+        }
+        if (result instanceof ApiResponse<?> response && response.getData() != null) {
+            Object data = response.getData();
+            if (data instanceof Page<?> page) {
+                return action
+                        + "，本页 "
+                        + page.getRecords().size()
+                        + " 条，合计 "
+                        + page.getTotal()
+                        + " 条";
+            }
+            if (data instanceof Collection<?> values) {
+                return action + "，共 " + values.size() + " 条";
+            }
+        }
+        return module + "：" + action;
+    }
+
+    private String failureSummary(
+            AuditLog audit,
+            Method method,
+            Object[] args,
+            Throwable error,
+            String module,
+            String action) {
+        if (StrUtil.isNotBlank(audit.failSummary())) {
+            return evaluate(
+                    audit.failSummary(), method, args, null, error, module + "：" + action + "失败");
+        }
+        String reason =
+                error instanceof BizException
+                        ? StrUtil.blankToDefault(error.getMessage(), "操作失败")
+                        : error == null ? "操作失败" : "系统内部异常";
+        return module + "：" + action + "失败：" + reason;
+    }
+
     /**
      * 是否审计：跳过公开/二进制端点；只读仅敏感读白名单（read_enabled 时）。
      */
@@ -205,7 +291,7 @@ public class OperLogAspect {
     }
 
     /**
-     * 从 URL 路径拆 module/action：剥掉 api 与 vN 版本段，首段为 module，其余以 / 拼接（对齐 gozero SplitModuleAction）。
+     * 从 URL 路径拆 module/action：剥掉 api 与 vN 版本段，首段为 module，其余以 / 拼接。
      */
     private String[] splitModuleAction(String path) {
         String trimmed = path == null ? "" : path.trim();
@@ -307,6 +393,55 @@ public class OperLogAspect {
             return CurrentUser.username();
         } catch (Exception ex) {
             return "";
+        }
+    }
+
+    private static String evaluate(
+            String expression,
+            Method method,
+            Object[] args,
+            Object result,
+            Throwable error,
+            String fallback) {
+        if (StrUtil.isBlank(expression)) {
+            return StrUtil.blankToDefault(fallback, "业务操作");
+        }
+        try {
+            StandardEvaluationContext context = new StandardEvaluationContext();
+            String[] names = new DefaultParameterNameDiscoverer().getParameterNames(method);
+            if (names != null) {
+                for (int i = 0; i < names.length && i < args.length; i++) {
+                    context.setVariable(names[i], args[i]);
+                }
+            }
+            for (int i = 0; i < args.length; i++) {
+                context.setVariable("p" + i, args[i]);
+            }
+            if (result != null) {
+                context.setVariable("result", result);
+                if (result instanceof ApiResponse<?> response && response.getData() != null) {
+                    context.setVariable("data", response.getData());
+                }
+            }
+            if (error != null) {
+                context.setVariable("error", error);
+                context.setVariable(
+                        "safeError",
+                        error instanceof BizException
+                                ? StrUtil.blankToDefault(error.getMessage(), "操作失败")
+                                : "系统内部异常");
+            } else {
+                context.setVariable("safeError", "操作失败");
+            }
+            Expression parsed =
+                    new SpelExpressionParser()
+                            .parseExpression(expression, new TemplateParserContext());
+            Object value = parsed.getValue(context);
+            return value == null
+                    ? StrUtil.blankToDefault(fallback, "业务操作")
+                    : String.valueOf(value);
+        } catch (Exception exception) {
+            return StrUtil.blankToDefault(fallback, "业务操作") + "（摘要求值失败）";
         }
     }
 }

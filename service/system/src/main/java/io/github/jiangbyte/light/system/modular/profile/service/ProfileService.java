@@ -27,7 +27,7 @@ public class ProfileService {
      * 当前用户信息（含组织名）。
      */
     public ProfileMeResult me() {
-        // 1. 取当前用户（缺失 404，对齐 gozero）
+        // 1. 取当前用户
         SysUser user = userMapper.selectById(CurrentUser.userId());
         if (user == null) {
             throw BizException.of(404, "用户不存在");

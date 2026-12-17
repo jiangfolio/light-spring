@@ -32,7 +32,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 /**
- * 用户头像：公开读流（不走 JSON 包络）与 object_key 更新（对齐 gozero）。
+ * 用户头像：公开读流（不走 JSON 包络）与 object_key 更新。
  */
 @Slf4j
 @Service

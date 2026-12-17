@@ -28,7 +28,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * 保护账号 / 保护角色 / 权限天花板校验（对齐 gozero privceil）。
+ * 保护账号 / 保护角色 / 权限天花板校验。
  *
  * <p>非超管操作者：分配角色的权限码必须 ⊆ 自身、数据范围不得宽于自身、自定义组织须全部落在自身范围内；
  * 资源/权限码只能操作自己已持有的；保护角色（super_admin）仅超管可删改/分配。
@@ -57,7 +57,7 @@ public class ProtectSupport {
     }
 
     /**
-     * 目标用户是否持有保护角色（纯角色判定，对齐 gozero AssertCanMutateUsers）。
+     * 目标用户是否持有保护角色。
      */
     public boolean targetIsProtected(long targetUserId) {
         return userHasRoleCode(targetUserId, CODE_SUPER_ADMIN);
@@ -79,7 +79,7 @@ public class ProtectSupport {
     }
 
     /**
-     * 校验可分配角色（对齐 gozero AssertCanAssignRoles）：保护角色仅超管可赋；非超管还需满足 数据范围天花板、自定义组织子集、权限码子集三项。
+     * 校验可分配角色：保护角色仅超管可赋；非超管还需满足 数据范围天花板、自定义组织子集、权限码子集三项。
      */
     public void assertCanAssignRoles(long operatorUserId, List<SysRole> roles) {
         if (roles == null || roles.isEmpty()) {
@@ -132,7 +132,7 @@ public class ProtectSupport {
     }
 
     /**
-     * 非超管只能写入自己已持有的权限码（对齐 gozero AssertCanSetPermCode）。
+     * 非超管只能写入自己已持有的权限码。
      */
     public void assertCanSetPermCode(long operatorUserId, String permCode) {
         if (StrUtil.isBlank(permCode)) {
@@ -147,7 +147,7 @@ public class ProtectSupport {
     }
 
     /**
-     * 校验可绑定资源 ⊆ 操作者资源（超管豁免，对齐 gozero AssertCanBindResources）。
+     * 校验可绑定资源 ⊆ 操作者资源。
      */
     public void assertCanBindResources(long operatorUserId, List<Long> resourceIds) {
         if (resourceIds == null || resourceIds.isEmpty()) {
@@ -165,7 +165,7 @@ public class ProtectSupport {
     }
 
     /**
-     * 非超管只能删改自己角色资源树内的资源（对齐 gozero AssertCanMutateResources）。
+     * 非超管只能删改自己角色资源树内的资源。
      */
     public void assertCanMutateResources(long operatorUserId, List<Long> resourceIds) {
         if (operatorIsSuper(operatorUserId)) {
@@ -175,7 +175,7 @@ public class ProtectSupport {
     }
 
     /**
-     * 非超管不可删改保护角色、不可修改保护角色编码（对齐 gozero AssertCanMutateRole）。
+     * 非超管不可删改保护角色、不可修改保护角色编码。
      */
     public void assertCanMutateRole(long operatorUserId, SysRole role, String newCode) {
         if (role == null) {
@@ -195,7 +195,7 @@ public class ProtectSupport {
     }
 
     /**
-     * 批量删改角色前校验（对齐 gozero AssertCanMutateRoles）。
+     * 批量删改角色前校验。
      */
     public void assertCanMutateRoles(long operatorUserId, List<SysRole> roles) {
         if (roles == null || roles.isEmpty()) {
@@ -207,7 +207,7 @@ public class ProtectSupport {
     }
 
     /**
-     * 授予的数据范围不得宽于操作者（对齐 gozero AssertCanGrantDataScope）。 Custom 的具体组织另走 {@link
+     * 授予的数据范围不得宽于操作者。 Custom 的具体组织另走 {@link
      * #assertCanGrantScopeOrgs}。
      */
     public void assertCanGrantDataScope(
@@ -256,7 +256,7 @@ public class ProtectSupport {
     }
 
     /**
-     * 指定部门必须全部落在操作者数据范围内（对齐 gozero AssertCanGrantScopeOrgs）。
+     * 指定部门必须全部落在操作者数据范围内。
      */
     public void assertCanGrantScopeOrgs(
             DataScopeSupport.DataScopeResult opScope, long operatorOrgId, List<Long> orgIds) {

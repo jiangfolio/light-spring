@@ -97,6 +97,7 @@
 git clone git@github.com:jiangfolio/light-spring.git
 cd light-spring
 git submodule update --init --recursive
+make hooks              # 启用分支切换后的空目录清理
 
 export JAVA_HOME=/path/to/jdk-25
 export PATH="$JAVA_HOME/bin:$PATH"

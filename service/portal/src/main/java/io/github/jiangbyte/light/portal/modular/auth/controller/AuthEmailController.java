@@ -1,5 +1,8 @@
 package io.github.jiangbyte.light.portal.modular.auth.controller;
 
+import io.github.jiangbyte.light.common.auth.LoginTypes;
+import io.github.jiangbyte.light.common.audit.AuditLog;
+
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.common.response.ApiResponse;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/auth/email")
 @RequiredArgsConstructor
+@AuditLog(module = "认证")
 public class AuthEmailController {
 
     private final AuthEmailService authEmailService;
@@ -27,6 +31,13 @@ public class AuthEmailController {
      * POST /api/v1/auth/email/send/code：发送邮箱登录验证码（无需登录）。
      */
     @SaIgnore
+    @AuditLog(
+            module = "认证",
+            name = "sendCode",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "认证：sendCode",
+            failSummary = "认证：sendCode失败：#{#safeError}")
     @PostMapping("/send/code")
     public ApiResponse<Void> sendCode(@RequestBody SendEmailCodeParam req) {
         authEmailService.sendLoginCode(req);
@@ -36,7 +47,14 @@ public class AuthEmailController {
     /**
      * POST /api/v1/auth/email/bind/send/code：绑定邮箱-发送验证码。
      */
-    @SaCheckLogin(type = "portal")
+    @SaCheckLogin(type = LoginTypes.PORTAL)
+    @AuditLog(
+            module = "认证",
+            name = "bindSendCode",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "认证：bindSendCode",
+            failSummary = "认证：bindSendCode失败：#{#safeError}")
     @PostMapping("/bind/send/code")
     public ApiResponse<Void> bindSendCode(@RequestBody BindEmailSendParam req) {
         authEmailService.sendBindCode(req);
@@ -46,7 +64,14 @@ public class AuthEmailController {
     /**
      * POST /api/v1/auth/email/bind/confirm：绑定邮箱-确认。
      */
-    @SaCheckLogin(type = "portal")
+    @SaCheckLogin(type = LoginTypes.PORTAL)
+    @AuditLog(
+            module = "认证",
+            name = "bindConfirm",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "认证：bindConfirm",
+            failSummary = "认证：bindConfirm失败：#{#safeError}")
     @PostMapping("/bind/confirm")
     public ApiResponse<Void> bindConfirm(@RequestBody BindEmailConfirmParam req) {
         authEmailService.confirmBind(req);

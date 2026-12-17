@@ -129,7 +129,7 @@ public class UserRoleService {
         for (int i = 0; i < roleIds.size(); i += 500) {
             roles.addAll(roleMapper.selectByIds(roleIds.subList(i, Math.min(i + 500, roleIds.size()))));
         }
-        // 3. 保护账号不可被非超管解绑（对齐 gozero unbind：仅校验目标账号，不做分配天花板）
+        // 3. 保护账号不可被非超管解绑
         protectSupport.assertCanMutateUser(operator, userId, true);
         // 4. 分批删除绑定关系
         for (int i = 0; i < roleIds.size(); i += 500) {

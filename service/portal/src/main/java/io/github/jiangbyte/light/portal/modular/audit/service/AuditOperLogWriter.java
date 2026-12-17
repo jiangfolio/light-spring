@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 操作审计写入器：独立短事务 + SM3 链式哈希（prev_hash → row_hash），链尖用 FOR UPDATE 锁防并发断链；与 gozero 端同表同链法。
+ * 操作审计写入器：独立短事务 + SM3 链式哈希（prev_hash → row_hash），链尖用 FOR UPDATE 锁防并发断链；与 本项目 端同表同链法。
  *
  * <p>哈希算法统一由 {@link AuditHash} 提供（V2 长度前缀），避免各端重复实现。
  */

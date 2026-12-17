@@ -1,5 +1,8 @@
 package io.github.jiangbyte.light.system.modular.audit.controller;
 
+import io.github.jiangbyte.light.common.auth.LoginTypes;
+import io.github.jiangbyte.light.common.audit.AuditLog;
+
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -7,12 +10,12 @@ import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.common.util.TimeUtil;
 import io.github.jiangbyte.light.common.web.CsvExporter;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.core.support.AuditSupport;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
 import io.github.jiangbyte.light.system.modular.audit.param.AuditOperExportParam;
 import io.github.jiangbyte.light.system.modular.audit.result.AuditOperResult;
 import io.github.jiangbyte.light.system.modular.audit.param.AuditOperPageParam;
 import io.github.jiangbyte.light.system.modular.audit.entity.SysOperLog;
+import io.github.jiangbyte.light.system.modular.audit.service.AuditExportHandler;
 import io.github.jiangbyte.light.system.modular.audit.service.AuditOperService;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -31,17 +34,26 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/audit/oper")
 @RequiredArgsConstructor
+@AuditLog(module = "审计")
 public class AuditOperController {
 
     private final AuditOperService auditOperService;
     private final CsvExporter csvExporter;
     private final ReauthSupport reauthSupport;
-    private final AuditSupport auditSupport;
+    private final AuditExportHandler auditExportHandler;
 
     /**
      * 审计-操作日志分页。
      */
-    @SaCheckPermission(value = Perm.SYSTEM_AUDIT_OPER_PAGE, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_AUDIT_OPER_PAGE, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "审计",
+            name = "分页查询",
+            query = true,
+            enabled = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "审计：分页查询，本页 #{#result?.data?.records?.size() ?: 0} 条，合计 #{#result?.data?.total ?: 0} 条",
+            failSummary = "审计：分页查询失败：#{#safeError}")
     @GetMapping("/page")
     public ApiResponse<Page<AuditOperResult>> page(AuditOperPageParam query, Page<AuditOperResult> page) {
         return ApiResponse.ok(auditOperService.page(page, query));
@@ -50,62 +62,17 @@ public class AuditOperController {
     /**
      * 审计-操作日志导出（CSV 流，需二次确认票据）。
      */
-    @SaCheckPermission(value = Perm.SYSTEM_AUDIT_OPER_EXPORT, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_AUDIT_OPER_EXPORT, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "审计",
+            name = "导出",
+            query = true,
+            manual = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "审计：导出",
+            failSummary = "审计：导出失败：#{#safeError}")
     @GetMapping("/export")
     public void export(AuditOperExportParam query, HttpServletResponse response) throws IOException {
-        // 1. 二次确认票据（一次性）
-        reauthSupport.require(CurrentUser.userId());
-        // 2. 拉取有界导出行
-        List<SysOperLog> rows = auditOperService.exportRows(query);
-        // 3. 组装 CSV（含结果名映射）
-        List<List<String>> lines = new ArrayList<>(rows.size());
-        for (SysOperLog row : rows) {
-            AuditOperResult item = auditOperService.toOperAuditItem(row);
-            lines.add(
-                    List.of(
-                            String.valueOf(item.getId()),
-                            String.valueOf(item.getUserId()),
-                            item.getUsername(),
-                            item.getModule(),
-                            item.getAction(),
-                            item.getMethod(),
-                            item.getPath(),
-                            item.getReqBody(),
-                            item.getIp(),
-                            String.valueOf(item.getLatencyMs()),
-                            String.valueOf(item.getResult()),
-                            item.getMessage(),
-                            TimeUtil.format(item.getCreatedAt())));
-        }
-        csvExporter.write(
-                response,
-                "oper_audit.csv",
-                List.of(
-                        "id",
-                        "user_id",
-                        "username",
-                        "module",
-                        "action",
-                        "method",
-                        "path",
-                        "req_body",
-                        "ip",
-                        "latency_ms",
-                        "result",
-                        "message",
-                        "created_at"),
-                lines);
-        // 导出自审计（对齐 gozero 显式写一条 oper-log）
-        auditSupport.writeOperLog(
-                CurrentUser.userId(),
-                CurrentUser.username(),
-                "audit",
-                "oper_export",
-                "GET",
-                "/api/v1/audit/oper/export",
-                "",
-                0,
-                "success",
-                "导出操作审计 " + rows.size() + " 条");
+        auditExportHandler.oper(query, response);
     }
 }

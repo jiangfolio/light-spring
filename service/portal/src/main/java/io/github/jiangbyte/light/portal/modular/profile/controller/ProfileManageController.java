@@ -1,5 +1,8 @@
 package io.github.jiangbyte.light.portal.modular.profile.controller;
 
+import io.github.jiangbyte.light.common.auth.LoginTypes;
+import io.github.jiangbyte.light.common.audit.AuditLog;
+
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.portal.modular.profile.result.MeResult;
@@ -18,7 +21,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/profile")
 @RequiredArgsConstructor
-@SaCheckLogin(type = "portal")
+@SaCheckLogin(type = LoginTypes.PORTAL)
+@AuditLog(module = "个人中心")
 public class ProfileManageController {
 
     private final ProfileManageService profileManageService;
@@ -26,6 +30,13 @@ public class ProfileManageController {
     /**
      * GET /api/v1/profile/me：当前用户信息。
      */
+    @AuditLog(
+            module = "个人中心",
+            name = "me",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "个人中心：me",
+            failSummary = "个人中心：me失败：#{#safeError}")
     @GetMapping("/me")
     public ApiResponse<MeResult> me() {
         return ApiResponse.ok(profileManageService.me());
@@ -34,6 +45,13 @@ public class ProfileManageController {
     /**
      * POST /api/v1/profile/update：更新昵称。
      */
+    @AuditLog(
+            module = "个人中心",
+            name = "修改",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "个人中心：修改",
+            failSummary = "个人中心：修改失败：#{#safeError}")
     @PostMapping("/update")
     public ApiResponse<Void> update(@RequestBody ProfileUpdateParam req) {
         profileManageService.update(req);

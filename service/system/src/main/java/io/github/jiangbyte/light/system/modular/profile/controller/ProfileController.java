@@ -1,5 +1,7 @@
 package io.github.jiangbyte.light.system.modular.profile.controller;
 
+import io.github.jiangbyte.light.common.audit.AuditLog;
+
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.system.modular.profile.result.ProfileMeResult;
 import io.github.jiangbyte.light.system.modular.profile.param.ProfileUpdateParam;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/profile")
 @RequiredArgsConstructor
+@AuditLog(module = "个人中心")
 public class ProfileController {
 
     private final ProfileService profileService;
@@ -25,6 +28,13 @@ public class ProfileController {
     /**
      * 个人中心-当前用户信息。
      */
+    @AuditLog(
+            module = "个人中心",
+            name = "me",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "个人中心：me",
+            failSummary = "个人中心：me失败：#{#safeError}")
     @GetMapping("/me")
     public ApiResponse<ProfileMeResult> me() {
         return ApiResponse.ok(profileService.me());
@@ -33,6 +43,13 @@ public class ProfileController {
     /**
      * 个人中心-更新（昵称）。
      */
+    @AuditLog(
+            module = "个人中心",
+            name = "修改",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "个人中心：修改",
+            failSummary = "个人中心：修改失败：#{#safeError}")
     @PostMapping("/update")
     public ApiResponse<Void> update(@RequestBody @Valid ProfileUpdateParam req) {
         profileService.update(req);

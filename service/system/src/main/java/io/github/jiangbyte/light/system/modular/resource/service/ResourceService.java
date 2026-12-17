@@ -3,9 +3,9 @@ package io.github.jiangbyte.light.system.modular.resource.service;
 import java.util.Objects;
 
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.lang.tree.TreeUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -57,7 +57,7 @@ public class ResourceService {
      * 创建资源：类型枚举、父级与权限码唯一性校验。
      */
     public void create(ResourceCreateParam req) {
-        // 1. 校验类型；按钮必须带权限码（对齐 gozero resource_create 校验）
+        // 1. 校验类型；按钮必须带权限码
         String type = req.getType().trim();
         assertType(type);
         if ("button".equals(type) && StrUtil.isBlank(req.getPermCode())) {
@@ -70,7 +70,7 @@ public class ResourceService {
         }
         // 3. 校验权限码唯一（空码不校验，DB 允许多 NULL）
         assertPermCodeFree(req.getPermCode(), null);
-        // 3.1 非超管只能写入自己已持有的权限码（对齐 gozero AssertCanSetPermCode）
+        // 3.1 非超管只能写入自己已持有的权限码
         long operator = CurrentUser.userId();
         protectSupport.assertCanSetPermCode(operator, req.getPermCode());
         // 4. 落库
@@ -111,7 +111,7 @@ public class ResourceService {
         if (resources.size() != ids.size()) {
             throw BizException.badRequest("资源不存在");
         }
-        // 1.1 非超管只能删改自己角色资源树内的资源（对齐 gozero AssertCanMutateResources）
+        // 1.1 非超管只能删改自己角色资源树内的资源
         protectSupport.assertCanMutateResources(CurrentUser.userId(), ids);
         // 2. 存在子节点则拒绝
         Long children =
@@ -142,7 +142,9 @@ public class ResourceService {
         if (res == null) {
             throw BizException.badRequest("资源不存在");
         }
-        return toItem(res);
+        ResourceResult item = BeanUtil.toBean(res, ResourceResult.class);
+        item.setPermCode(StrUtil.blankToDefault(res.getPermCode(), ""));
+        return item;
     }
 
     /**
@@ -164,7 +166,16 @@ public class ResourceService {
                                 (query.getStatus() == null ? 1 : query.getStatus()))
                         .orderByAsc(SysResource::getSort)
                         .orderByAsc(SysResource::getId);
-        return resourceMapper.selectList(wrapper).stream().map(this::toItem).toList();
+        return resourceMapper.selectList(wrapper).stream()
+                .map(
+                        resource -> {
+                            ResourceResult item =
+                                    BeanUtil.toBean(resource, ResourceResult.class);
+                            item.setPermCode(
+                                    StrUtil.blankToDefault(resource.getPermCode(), ""));
+                            return item;
+                        })
+                .toList();
     }
 
     /**
@@ -189,7 +200,19 @@ public class ResourceService {
                         .orderByAsc(SysResource::getId);
         Page<SysResource> result =
                 resourceMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
-        return PageRecords.map(result, this::toItem);
+        Page<ResourceResult> target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(
+                result.getRecords().stream()
+                        .map(
+                                resource -> {
+                                    ResourceResult item =
+                                            BeanUtil.toBean(resource, ResourceResult.class);
+                                    item.setPermCode(
+                                            StrUtil.blankToDefault(resource.getPermCode(), ""));
+                                    return item;
+                                })
+                        .toList());
+        return target;
     }
 
     /**
@@ -214,21 +237,29 @@ public class ResourceService {
                         .orderByAsc(SysResource::getSort)
                         .orderByAsc(SysResource::getId);
         List<SysResource> resources = resourceMapper.selectList(wrapper);
-        // 3. 按父分组；组内顺序沿用查询排序
-        Map<Long, List<SysResource>> byParent =
-                resources.stream()
-                        .collect(
-                                Collectors.groupingBy(
-                                        SysResource::getParentId, LinkedHashMap::new, Collectors.toList()));
-        // 4. 父缺失的节点保留为根，不静默丢资源
+        // 3. 父缺失的节点保留为根，不静默丢资源
         Set<Long> present = resources.stream().map(SysResource::getId).collect(Collectors.toSet());
-        List<ResourceNodeResult> roots = new ArrayList<>();
-        for (SysResource res : resources) {
-            if (res.getParentId() == 0 || !present.contains(res.getParentId())) {
-                roots.add(toNode(res, byParent));
-            }
-        }
-        return roots;
+        List<ResourceNodeResult> nodes =
+                resources.stream()
+                        .map(
+                                resource -> {
+                                    ResourceNodeResult node =
+                                            BeanUtil.toBean(resource, ResourceNodeResult.class);
+                                    node.setPermCode(
+                                            StrUtil.blankToDefault(resource.getPermCode(), ""));
+                                    if (resource.getParentId() != 0
+                                            && !present.contains(resource.getParentId())) {
+                                        node.setParentId(0L);
+                                    }
+                                    return node;
+                                })
+                        .toList();
+        return TreeUtil.build(
+                nodes,
+                0L,
+                ResourceNodeResult::getParentId,
+                ResourceNodeResult::getId,
+                ResourceNodeResult::setChildren);
     }
 
     /**
@@ -248,14 +279,14 @@ public class ResourceService {
         if (StrUtil.isNotBlank(req.getPermCode())) {
             assertPermCodeFree(req.getPermCode(), id);
         }
-        // 2.0 更新后若为按钮，必须有权限码（对齐 gozero resource_update）
+        // 2.0 更新后若为按钮，必须有权限码
         String finalType = req.getType() != null ? req.getType().trim() : exist.getType();
         String finalPerm =
                 StrUtil.isNotBlank(req.getPermCode()) ? req.getPermCode().trim() : exist.getPermCode();
         if ("button".equals(finalType) && StrUtil.isBlank(finalPerm)) {
             throw BizException.badRequest("按钮资源必须指定权限码");
         }
-        // 2.1 非超管只能删改自有资源、只能写入自己已持有的权限码（对齐 gozero）
+        // 2.1 非超管只能删改自有资源、只能写入自己已持有的权限码
         long operator = CurrentUser.userId();
         protectSupport.assertCanMutateResources(operator, List.of(id));
         protectSupport.assertCanSetPermCode(operator, req.getPermCode());
@@ -316,7 +347,7 @@ public class ResourceService {
             return;
         }
         String code = permCode.trim();
-        // 1. 三段式格式与 gozero / Perm 常量一致
+        // 1. 三段式格式与 本项目 / Perm 常量一致
         if (!Perm.valid(code)) {
             throw BizException.badRequest("权限码格式须为 module:resource:action");
         }
@@ -346,33 +377,4 @@ public class ResourceService {
         return result;
     }
 
-    /**
-     * 资源实体 → 列表/详情 DTO（权限码空串占位）。
-     */
-    private ResourceResult toItem(SysResource res) {
-        ResourceResult item = BeanUtil.toBean(res, ResourceResult.class);
-        item.setPermCode(StrUtil.blankToDefault(res.getPermCode(), ""));
-        return item;
-    }
-
-    /**
-     * 资源实体 → 树节点扁平 DTO（children 由递归挂载）。
-     */
-    private ResourceNodeResult toResourceNode(SysResource res) {
-        ResourceNodeResult node = BeanUtil.toBean(res, ResourceNodeResult.class);
-        node.setPermCode(StrUtil.blankToDefault(res.getPermCode(), ""));
-        return node;
-    }
-
-    private ResourceNodeResult toNode(SysResource res, Map<Long, List<SysResource>> byParent) {
-        // 1. 拷贝扁平字段，权限码空串占位
-        ResourceNodeResult node = toResourceNode(res);
-        // 2. 子节点递归挂载
-        List<ResourceNodeResult> children = new ArrayList<>();
-        for (SysResource child : byParent.getOrDefault(res.getId(), List.of())) {
-            children.add(toNode(child, byParent));
-        }
-        node.setChildren(children);
-        return node;
-    }
 }

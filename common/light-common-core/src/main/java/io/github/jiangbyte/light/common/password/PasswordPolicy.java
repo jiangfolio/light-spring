@@ -7,7 +7,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * 密码复杂度策略（纯算法，供 system/portal 共用；对齐 gozero common/password.ValidateComplexity）。
+ * 密码复杂度策略。
  *
  * <p>规则：禁中文、禁高频弱口令、最小长度（配置 &lt;=0 回退 8）、可选复杂度（大小写+数字+特殊字符）。
  */

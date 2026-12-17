@@ -6,7 +6,6 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.storage.StorageManager;
 import io.github.jiangbyte.light.system.core.support.DataScopeSupport;
 import cn.hutool.core.bean.BeanUtil;
@@ -58,7 +57,9 @@ public class FileManageService {
             Page<BizFile> result =
                     bizFileMapper.selectPage(
                             new Page<>(page.getCurrent(), page.getSize()), q);
-            return PageRecords.map(result, this::toBizFileResult);
+            Page target = BeanUtil.toBean(result, Page.class);
+            target.setRecords(result.getRecords().stream().map(this::toBizFileResult).toList());
+            return target;
         } else {
             LambdaQueryWrapper<SysFile> q = new LambdaQueryWrapper<>();
             applySysFilters(q, originalName, objectKey, bizType);
@@ -71,7 +72,9 @@ public class FileManageService {
             Page<SysFile> result =
                     sysFileMapper.selectPage(
                             new Page<>(page.getCurrent(), page.getSize()), q);
-            return PageRecords.map(result, this::toSysFileResult);
+            Page target = BeanUtil.toBean(result, Page.class);
+            target.setRecords(result.getRecords().stream().map(this::toSysFileResult).toList());
+            return target;
         }
     }
 
@@ -106,7 +109,7 @@ public class FileManageService {
         if (ids.size() > 1000) {
             throw BizException.badRequest("单次删除不能超过 1000 条");
         }
-        // 2. 按来源删对象与行；sys 须属主或全局（对齐 gozero AssertCanAccessSysFile）
+        // 2. 按来源删对象与行；sys 须属主或全局
         if (SOURCE_BIZ.equals(src)) {
             List<BizFile> rows = bizFileMapper.selectByIds(ids);
             for (BizFile row : rows) {

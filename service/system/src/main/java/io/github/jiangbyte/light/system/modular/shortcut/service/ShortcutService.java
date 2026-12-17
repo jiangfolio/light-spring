@@ -47,12 +47,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class ShortcutService {
 
     /**
-     * 单用户快捷入口硬上限，list 与 create 共用（对齐 gozero MaxPerUser）。
+     * 单用户快捷入口硬上限，list 与 create 共用。
      */
     private static final int MAX_PER_USER = 8;
 
     /**
-     * 单次删除上限（对齐 gozero shortcutDeleteBatchMax）。
+     * 单次删除上限。
      */
     private static final int DELETE_BATCH_MAX = 30;
 
@@ -111,7 +111,7 @@ public class ShortcutService {
      * 删除快捷入口（仅本人记录；去重、上限 30）。
      */
     public void delete(IdsParam req) {
-        // 1. 去重 + 上限校验（对齐 gozero：超过 30 直接拒绝，不静默截断）
+        // 1. 去重 + 上限校验
         List<Long> ids = req.getIds();
         List<Long> distinct = new ArrayList<>(new LinkedHashSet<>(ids));
         if (distinct.isEmpty()) {
@@ -229,7 +229,7 @@ public class ShortcutService {
     }
 
     /**
-     * 资源须为启用中的菜单（对齐 gozero：type=menu 且 status=1）。
+     * 资源须为启用中的菜单。
      */
     private void requireSelectableMenu(SysResource res) {
         if (!"menu".equals(res.getType())) {
@@ -241,7 +241,7 @@ public class ShortcutService {
     }
 
     /**
-     * 当前用户资源树 ID 集合（用户 → 启用角色 → 资源），对齐 gozero Resource.ListByUser。
+     * 当前用户资源树 ID 集合（用户 → 启用角色 → 资源）。
      */
     private Set<Long> ownedResourceIds(long userId) {
         List<Long> roleIds =
@@ -309,7 +309,7 @@ public class ShortcutService {
     }
 
     /**
-     * 自叶到根收集 path 段后反转拼出完整路由（对齐 gozero resolveFullPath）。
+     * 自叶到根收集 path 段后反转拼出完整路由。
      */
     private String resolveFullPath(Map<Long, SysResource> resMap, long id) {
         SysResource cur = resMap.get(id);
@@ -342,7 +342,7 @@ public class ShortcutService {
     }
 
     /**
-     * 拼接路由：绝对段直接用，相对段挂到父路径下（对齐 gozero joinRoutePath）。
+     * 拼接路由：绝对段直接用，相对段挂到父路径下。
      */
     private static String joinRoutePath(String parent, String segment) {
         String seg = StrUtil.trimToEmpty(segment);

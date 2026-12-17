@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
- * C 端公开接口按 IP 周期限流（对齐 gozero portal:rl: / PeriodLimit）。 覆盖登录/注册/发码/找回、验证码、公钥。
+ * C 端公开接口按 IP 周期限流。 覆盖登录/注册/发码/找回、验证码、公钥。
  */
 @Component
 @RequiredArgsConstructor
@@ -24,7 +24,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     private static final String KEY_PREFIX = "portal:rl:";
 
     /**
-     * 对齐 gozero PeriodLimit：原子 INCR；首击设 EXPIRE；若键已存在但无 TTL（TTL 小于 0）则补设，防止永不失效。
+     *；首击设 EXPIRE；若键已存在但无 TTL（TTL 小于 0）则补设，防止永不失效。
      */
     private static final DefaultRedisScript<Long> PERIOD_INCR_SCRIPT = new DefaultRedisScript<>();
 

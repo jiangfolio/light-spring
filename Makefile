@@ -4,10 +4,10 @@ export PATH := $(JAVA_HOME)/bin:$(PATH)
 MVN ?= mvn
 MYSQL_CONTAINER ?= mysql
 
-.PHONY: help build run-system run-portal run-demo init-sql web-install web-dev portal-web-dev
+.PHONY: help build run-system run-portal run-demo init-sql web-install web-dev portal-web-dev hooks
 
 help:
-	@echo "build | run-system | run-portal | run-demo | init-sql | web-install | web-dev | portal-web-dev"
+	@echo "build | run-system | run-portal | run-demo | init-sql | web-install | web-dev | portal-web-dev | hooks"
 
 build:
 	$(MVN) -DskipTests package
@@ -32,3 +32,6 @@ web-dev:
 
 portal-web-dev:
 	cd web && pnpm --filter portal dev
+
+hooks:
+	./scripts/install-git-hooks.sh

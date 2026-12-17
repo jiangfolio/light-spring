@@ -9,7 +9,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.regex.Pattern;
 
 /**
- * object_key 生成与原始文件名清洗（对齐 gozero storage/object_key.go）。
+ * object_key 生成与原始文件名清洗。
  */
 public final class ObjectKeys {
 
@@ -31,7 +31,7 @@ public final class ObjectKeys {
     }
 
     /**
-     * 清洗原始文件名，仅保留 key 白名单字符并保留扩展名（对齐 gozero SanitizeOriginalName）。
+     * 清洗原始文件名，仅保留 key 白名单字符并保留扩展名。
      */
     public static String sanitizeOriginalName(String name) {
         String base = name == null ? "" : name.trim();
@@ -62,7 +62,7 @@ public final class ObjectKeys {
     }
 
     /**
-     * 生成服务端 object_key：{prefix}/{userId}/{yyyy}/{randHex}_{safeName}（对齐 gozero BuildObjectKey）。
+     * 生成服务端 object_key：{prefix}/{userId}/{yyyy}/{randHex}_{safeName}。
      */
     public static String buildObjectKey(String prefix, long userId, String originalName) {
         String safe = sanitizeOriginalName(originalName);
@@ -74,7 +74,7 @@ public final class ObjectKeys {
     }
 
     /**
-     * 规范化 object_key（对齐 gozero storage.NormalizeKey）：trim、长度≤512、字符集 [A-Za-z0-9._/-]，禁止绝对路径/反斜杠/控制字符，
+     * 规范化 object_key：trim、长度≤512、字符集 [A-Za-z0-9._/-]，禁止绝对路径/反斜杠/控制字符，
      * 禁止空段与 . / .. 段。
      */
     public static String normalizeObjectKey(String raw) {

@@ -39,13 +39,13 @@ public class ReauthSupport {
     }
 
     /**
-     * 强制校验票据：缺失、失效、非本人均拒绝；通过即原子作废（对齐 gozero reauth 原子消费）。
+     * 强制校验票据：缺失、失效、非本人均拒绝；通过即原子作废。
      */
     public void require(long currentUserId) {
         // 1. 从请求头取票据
         String ticket = readTicket();
         if (StrUtil.isBlank(ticket)) {
-            // 对齐 gozero：缺二次确认按 403（非 401 未登录）
+            //）
             throw BizException.forbidden("敏感操作需二次确认");
         }
         // 2. 原子比较并删除（键含属主，仅本人可命中；成功即一次性作废）

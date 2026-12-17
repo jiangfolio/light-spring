@@ -99,7 +99,7 @@ public class AuthEmailService {
     }
 
     /**
-     * 通道校验：空值按 email，非 email 拒绝（对齐 gozero NormalizeChannel + 400）。
+     * 通道校验：空值按 email，非 email 拒绝。
      */
     private void requireEmailChannel(String channel) {
         String ch = channel == null ? "" : channel.trim().toLowerCase(java.util.Locale.ROOT);

@@ -15,7 +15,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * 管理端会话元数据（对齐 gozero admin:auth:token:{token}），供空闲超时与 e2e 探测。 Sa-Token 仍负责鉴权；本存储只维护 last_active_at
+ * 管理端会话元数据，供空闲超时与 e2e 探测。 Sa-Token 仍负责鉴权；本存储只维护 last_active_at
  * 等旁路字段。
  */
 @Slf4j

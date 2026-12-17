@@ -5,7 +5,6 @@ import java.util.Objects;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
@@ -13,6 +12,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.support.DataScopeSupport;
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.lang.tree.TreeUtil;
 import io.github.jiangbyte.light.system.modular.org.param.OrgCreateParam;
 import io.github.jiangbyte.light.system.modular.org.param.OrgDetailParam;
 import io.github.jiangbyte.light.system.modular.org.result.OrgResult;
@@ -58,7 +58,7 @@ public class OrgService {
         if (parentId > 0 && orgMapper.selectById(parentId) == null) {
             throw BizException.badRequest("上级组织不存在");
         }
-        // 2.1 数据范围：父组织须可见；根组织仅全局可建（对齐 gozero AllowOrg）
+        // 2.1 数据范围：父组织须可见；根组织仅全局可建
         long operatorId = CurrentUser.userId();
         DataScopeSupport.DataScopeResult scope = dataScopeSupport.resolve(operatorId);
         long selfOrgId = operatorOrgId(operatorId);
@@ -96,7 +96,7 @@ public class OrgService {
         if (orgs.size() != ids.size()) {
             throw BizException.of(404, "组织不存在");
         }
-        // 2.1 数据范围：目标组织须全部可见（对齐 gozero AllowOrg）
+        // 2.1 数据范围：目标组织须全部可见
         long operatorId = CurrentUser.userId();
         DataScopeSupport.DataScopeResult scope = dataScopeSupport.resolve(operatorId);
         long selfOrgId = operatorOrgId(operatorId);
@@ -131,11 +131,11 @@ public class OrgService {
         if (org == null) {
             throw BizException.of(404, "组织不存在");
         }
-        // 数据范围：目标组织须可见（对齐 gozero AllowOrg）
+        // 数据范围：目标组织须可见
         long operatorId = CurrentUser.userId();
         dataScopeSupport.assertAllowOrg(
                 dataScopeSupport.resolve(operatorId), operatorOrgId(operatorId), id);
-        return toOrgItem(org);
+        return BeanUtil.toBean(org, OrgResult.class);
     }
 
     /**
@@ -143,7 +143,7 @@ public class OrgService {
      */
     public Page<OrgResult> page(Page<?> page, OrgPageParam query) {
         // 1. 解析分页参数
-        // 2. 数据范围过滤：范围为空直接返回空页（对齐 gozero ForOrgPage）
+        // 2. 数据范围过滤：范围为空直接返回空页
         long operatorId = CurrentUser.userId();
         LambdaQueryWrapper<SysOrg> wrapper = new LambdaQueryWrapper<>();
         if (!applyOrgScope(wrapper, dataScopeSupport.resolve(operatorId), operatorOrgId(operatorId))) {
@@ -160,14 +160,19 @@ public class OrgService {
                 .orderByAsc(SysOrg::getSort)
                 .orderByDesc(SysOrg::getCreatedAt);
         Page<SysOrg> result = orgMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
-        return PageRecords.map(result, this::toOrgItem);
+        Page<OrgResult> target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(
+                result.getRecords().stream()
+                        .map(item -> BeanUtil.toBean(item, OrgResult.class))
+                        .toList());
+        return target;
     }
 
     /**
      * 组织树形列表。
      */
     public List<OrgNodeResult> tree(OrgTreeParam query) {
-        // 1. 数据范围过滤：范围为空直接返回空树（对齐 gozero ForOrgPage）
+        // 1. 数据范围过滤：范围为空直接返回空树
         long operatorId = CurrentUser.userId();
         LambdaQueryWrapper<SysOrg> wrapper = new LambdaQueryWrapper<>();
         if (!applyOrgScope(wrapper, dataScopeSupport.resolve(operatorId), operatorOrgId(operatorId))) {
@@ -184,21 +189,27 @@ public class OrgService {
                 .orderByAsc(SysOrg::getSort)
                 .orderByDesc(SysOrg::getCreatedAt);
         List<SysOrg> orgs = orgMapper.selectList(wrapper);
-        // 2. 按父 ID 分组；流已按 sort 排序，组内顺序天然有序
-        Map<Long, List<SysOrg>> byParent =
-                orgs.stream()
-                        .collect(
-                                Collectors.groupingBy(
-                                        SysOrg::getParentId, LinkedHashMap::new, Collectors.toList()));
-        // 3. 从根（0 或父不在结果集内）递归组装，顺序沿用查询排序
+        // 2. 从根（0 或父不在结果集内）组装，顺序沿用查询排序
         Set<Long> present = orgs.stream().map(SysOrg::getId).collect(Collectors.toSet());
-        List<OrgNodeResult> roots = new ArrayList<>();
-        for (SysOrg org : orgs) {
-            if (org.getParentId() == 0 || !present.contains(org.getParentId())) {
-                roots.add(toNode(org, byParent));
-            }
-        }
-        return roots;
+        List<OrgNodeResult> nodes =
+                orgs.stream()
+                        .map(
+                                org -> {
+                                    OrgNodeResult node =
+                                            BeanUtil.toBean(org, OrgNodeResult.class);
+                                    if (org.getParentId() != 0
+                                            && !present.contains(org.getParentId())) {
+                                        node.setParentId(0L);
+                                    }
+                                    return node;
+                                })
+                        .toList();
+        return TreeUtil.build(
+                nodes,
+                0L,
+                OrgNodeResult::getParentId,
+                OrgNodeResult::getId,
+                OrgNodeResult::setChildren);
     }
 
     /**
@@ -332,26 +343,5 @@ public class OrgService {
         }
         return result;
     }
-
-    private OrgResult toOrgItem(SysOrg org) {
-        return BeanUtil.toBean(org, OrgResult.class);
-    }
-
-    private OrgNodeResult toOrgNode(SysOrg org) {
-        return BeanUtil.toBean(org, OrgNodeResult.class);
-    }
-
-    private OrgNodeResult toNode(SysOrg org, Map<Long, List<SysOrg>> byParent) {
-        // 1. 拷贝扁平字段（children 由递归挂载）
-        OrgNodeResult node = toOrgNode(org);
-        // 2. 子节点递归组装（父缺失的保留在根，不静默丢弃）；分组保留查询顺序
-        List<OrgNodeResult> children = new ArrayList<>();
-        for (SysOrg child : byParent.getOrDefault(org.getId(), List.of())) {
-            children.add(toNode(child, byParent));
-        }
-        node.setChildren(children);
-        return node;
-    }
-
 
 }

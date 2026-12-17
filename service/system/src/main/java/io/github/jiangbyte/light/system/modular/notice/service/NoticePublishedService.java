@@ -1,9 +1,9 @@
 package io.github.jiangbyte.light.system.modular.notice.service;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.exception.BizException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.system.modular.notice.param.NoticeDetailParam;
@@ -42,7 +42,7 @@ public class NoticePublishedService {
      */
     public Page<NoticeResult> page(Page<?> page, NoticePublishedPageParam query) {
         // 1. 解析分页参数
-        // 2. side 缺省 admin（对齐 gozero），type 枚举校验
+        // 2. side 缺省 admin，type 枚举校验
         String side = StrUtil.blankToDefault(StrUtil.trimToEmpty(query.getSide()), "admin");
         Integer type = null;
         if (query.getType() != null) {
@@ -64,7 +64,9 @@ public class NoticePublishedService {
                         .orderByDesc(SysNotice::getCreatedAt);
         Page<SysNotice> result =
                 noticeMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
-        return PageRecords.map(result, noticeService::toPublishedInfo);
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(noticeService::toPublishedInfo).toList());
+        return target;
     }
 
 }

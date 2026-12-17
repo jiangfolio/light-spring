@@ -61,7 +61,7 @@ public class RoleResourceService {
         if (resourceIds.isEmpty()) {
             throw BizException.badRequest("resource_ids 不能为空");
         }
-        // 3.1 非超管只能绑定自己已持有的资源（对齐 gozero AssertCanBindResources）
+        // 3.1 非超管只能绑定自己已持有的资源
         protectSupport.assertCanBindResources(operator, resourceIds);
         Map<Long, SysResource> resources = new LinkedHashMap<>();
         for (int i = 0; i < resourceIds.size(); i += 500) {

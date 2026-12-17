@@ -182,7 +182,7 @@ public class AuthPasswordService {
         if (token.equals(ptr)) {
             stringRedisTemplate.delete(FORGOT_BY_USER_KEY_PREFIX + userId);
         }
-        // 3. 用户必须仍存在且启用（对齐 gozero Status != 1）
+        // 3. 用户必须仍存在且启用
         BizUser user = bizUserMapper.selectById(userId);
         if (user == null || user.getStatus() == null || user.getStatus() != 1) {
             throw BizException.badRequest("重置链接无效或已过期");
@@ -261,7 +261,7 @@ public class AuthPasswordService {
         if (rows == 0) {
             throw BizException.of(409, "密码已被并发修改，请重新操作");
         }
-        // 2. 记录被替换的「旧」密码哈希（对齐 gozero PasswordHash: oldHash），供后续复用校验
+        // 2. 记录被替换的「旧」密码哈希，供后续复用校验
         if (StrUtil.isNotBlank(oldHash)) {
             BizPasswordHistory history = new BizPasswordHistory();
             history.setUserId(userId);

@@ -6,7 +6,6 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.crypto.Sm2PasswordCipher;
@@ -44,7 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class BizUserService {
 
     /**
-     * 用户名规则：3~32 位字母数字下划线（对齐 gozero ValidateUsername）。
+     * 用户名规则：3~32 位字母数字下划线。
      */
     private static final Pattern USERNAME_RE = Pattern.compile("^[a-zA-Z0-9_]{3,32}$");
 
@@ -143,7 +142,9 @@ public class BizUserService {
                         .orderByDesc(BizUser::getCreatedAt);
         Page<BizUser> result =
                 bizUserMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
-        return PageRecords.map(result, row -> BeanUtil.toBean(row, BizUserResult.class));
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(row -> BeanUtil.toBean(row, BizUserResult.class)).toList());
+        return target;
     }
 
     /**
@@ -260,7 +261,7 @@ public class BizUserService {
                 throw BizException.badRequest("不能复用近期使用过的密码");
             }
         }
-        // 3. 落一条历史：记录被替换的「旧」哈希（对齐 gozero），无旧密码时不写
+        // 3. 落一条历史：记录被替换的「旧」哈希，无旧密码时不写
         if (historyCount > 0 && StrUtil.isNotBlank(oldHash)) {
             BizPasswordHistory history = new BizPasswordHistory();
             history.setUserId(userId);
@@ -271,7 +272,7 @@ public class BizUserService {
     }
 
     /**
-     * 裁剪门户历史到最近 keep 条（对齐 gozero TrimPasswordHistory）。
+     * 裁剪门户历史到最近 keep 条。
      */
     private void trimHistory(long userId, int keep) {
         List<BizPasswordHistory> newest =

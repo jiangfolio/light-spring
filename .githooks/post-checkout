@@ -1,0 +1,29 @@
+#!/bin/sh
+
+old_head=$1
+new_head=$2
+checkout_type=$3
+
+# 只处理分支切换；单文件恢复不会清理目录。
+[ "$checkout_type" = "1" ] || exit 0
+git cat-file -e "$old_head^{tree}" 2>/dev/null || exit 0
+git cat-file -e "$new_head^{tree}" 2>/dev/null || exit 0
+
+old_dirs=$(mktemp)
+new_dirs=$(mktemp)
+trap 'rm -f "$old_dirs" "$new_dirs"' EXIT HUP INT TERM
+
+git ls-tree -r -d --name-only "$old_head" | LC_ALL=C sort -u > "$old_dirs"
+git ls-tree -r -d --name-only "$new_head" | LC_ALL=C sort -u > "$new_dirs"
+
+repo_root=$(git rev-parse --show-toplevel) || exit 0
+
+# 逆向处理，确保先删子目录。rmdir 只在目录确实为空时成功，
+# 被忽略的依赖、构建产物或任何未跟踪文件都会保留。
+comm -23 "$old_dirs" "$new_dirs" | LC_ALL=C sort -r |
+while IFS= read -r dir; do
+    case "$dir" in
+        "" | /* | ../* | */../*) continue ;;
+    esac
+    [ -d "$repo_root/$dir" ] && rmdir "$repo_root/$dir" 2>/dev/null || true
+done

@@ -1,5 +1,8 @@
 package io.github.jiangbyte.light.system.modular.file.controller;
 
+import io.github.jiangbyte.light.common.auth.LoginTypes;
+import io.github.jiangbyte.light.common.audit.AuditLog;
+
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.system.core.perm.Perm;
@@ -28,30 +31,59 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/file/upload")
 @RequiredArgsConstructor
+@AuditLog(module = "文件")
 public class FileUploadController {
 
     private final FileUploadService fileUploadService;
 
-    @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "文件",
+            name = "init",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "文件：init",
+            failSummary = "文件：init失败：#{#safeError}")
     @PostMapping("/init")
     public ApiResponse<FileUploadInitResult> init(@RequestBody FileUploadInitParam req) {
         return ApiResponse.ok(fileUploadService.init(req));
     }
 
-    @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "文件",
+            name = "abort",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "文件：abort",
+            failSummary = "文件：abort失败：#{#safeError}")
     @PostMapping("/abort")
     public ApiResponse<Void> abort(@RequestBody FileUploadAbortParam req) {
         fileUploadService.abort(req);
         return ApiResponse.ok();
     }
 
-    @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "文件",
+            name = "complete",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "文件：complete",
+            failSummary = "文件：complete失败：#{#safeError}")
     @PostMapping("/complete")
     public ApiResponse<FileUploadCompleteResult> complete(@RequestBody FileUploadCompleteParam req) {
         return ApiResponse.ok(fileUploadService.complete(req));
     }
 
-    @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "文件",
+            name = "putPart",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "文件：putPart",
+            failSummary = "文件：putPart失败：#{#safeError}")
     @PutMapping("/part")
     public ApiResponse<FilePutPartResult> putPart(
             @RequestParam(name = "object_key") String objectKey,
@@ -61,13 +93,27 @@ public class FileUploadController {
         return ApiResponse.ok(fileUploadService.putPart(objectKey, uploadId, partNumber, body));
     }
 
-    @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "文件",
+            name = "partUrl",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "文件：partUrl",
+            failSummary = "文件：partUrl失败：#{#safeError}")
     @PostMapping("/part/url")
     public ApiResponse<FileUploadPartUrlResult> partUrl(@RequestBody FileUploadPartUrlParam req) {
         return ApiResponse.ok(fileUploadService.partUrl(req));
     }
 
-    @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
+    @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = LoginTypes.SYSTEM)
+    @AuditLog(
+            module = "文件",
+            name = "parts",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "文件：parts",
+            failSummary = "文件：parts失败：#{#safeError}")
     @GetMapping("/parts")
     public ApiResponse<FileUploadPartsResult> parts(
             @RequestParam(name = "object_key") String objectKey,

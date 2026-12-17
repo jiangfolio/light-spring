@@ -93,7 +93,7 @@ public class FileUploadService {
     private static final long PART_URL_TTL_SECONDS = 900;
 
     /**
-     * 分片经由 part_url 签名上传（与 gozero 对齐）
+     * 分片经由 part_url 签名上传
      */
     private static final String UPLOAD_VIA_PART_URL = "part_url";
 
@@ -104,7 +104,7 @@ public class FileUploadService {
 
     /** 缺省业务类型 */
     /**
-     * 缺省业务类型：与 gozero 一致，object_key 前缀为 biz/
+     * 缺省业务类型：与 本项目 一致，object_key 前缀为 biz/
      */
     private static final String DEFAULT_BIZ_TYPE = "biz";
 
@@ -394,7 +394,7 @@ public class FileUploadService {
             shaList.add(digest.sha256());
             totalSize += digest.size();
         }
-        // 3. 计算 Merkle 根（canonical，对齐 gozero）；客户端传了 merkle_sha256 时必须一致
+        // 3. 计算 Merkle 根；客户端传了 merkle_sha256 时必须一致
         String merkle =
                 io.github.jiangbyte.light.common.storage.Integrity.merkleSha256(
                         session.getChunkSize(), shaList);
@@ -536,7 +536,7 @@ public class FileUploadService {
     }
 
     /**
-     * 过期上传会话 GC（对齐 gozero StartExpiredGC）：DB 先 CAS→ABORTED，再清磁盘；最后扫孤儿目录。
+     * 过期上传会话 GC：DB 先 CAS→ABORTED，再清磁盘；最后扫孤儿目录。
      *
      * @return 本轮清理的会话数（DB CAS 成功 + 磁盘孤儿）
      */
@@ -582,7 +582,7 @@ public class FileUploadService {
                 break;
             }
         }
-        // 3. 磁盘孤儿扫尾（对齐 gozero store.GCExpired）
+        // 3. 磁盘孤儿扫尾
         int disk = 0;
         try {
             disk = storageManager.gcExpired();
@@ -727,7 +727,7 @@ public class FileUploadService {
     }
 
     /**
-     * 按分片 SHA-256 计算 Merkle 根（委托 Integrity 的 canonical 实现，对齐 gozero）。
+     * 按分片 SHA-256 计算 Merkle 根。
      */
     private String merkleRoot(long chunkSize, List<String> partSha256) {
         return io.github.jiangbyte.light.common.storage.Integrity.merkleSha256(chunkSize, partSha256);
@@ -857,7 +857,7 @@ public class FileUploadService {
         if (!session.getKey().equals(objectKey)) {
             throw BizException.badRequest("object_key 与上传会话不一致");
         }
-        // 过期会话拒绝继续分片/合并（对齐 gozero ExpireAt 校验）
+        // 过期会话拒绝继续分片/合并
         if (session.getExpireAt() > 0 && Instant.now().getEpochSecond() > session.getExpireAt()) {
             throw BizException.badRequest("上传会话已过期");
         }

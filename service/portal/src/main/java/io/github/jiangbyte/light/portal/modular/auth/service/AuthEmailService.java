@@ -61,7 +61,7 @@ public class AuthEmailService {
     private static final int OTP_LENGTH = 6;
 
     /**
-     * 绑定 OTP 单目标最大尝试次数（防暴力猜码，对齐 gozero MaxBindVerifyAttempts）
+     * 绑定 OTP 单目标最大尝试次数
      */
     private static final int MAX_BIND_VERIFY_ATTEMPTS = 5;
 
@@ -163,7 +163,7 @@ public class AuthEmailService {
     }
 
     /**
-     * 带尝试上限的一次性校验：成功清零，失败累计，达上限后拒绝（对齐 gozero VerifyCapped）。
+     * 带尝试上限的一次性校验：成功清零，失败累计，达上限后拒绝。
      */
     private boolean verifyCapped(String otpKey, String code) {
         if (StrUtil.isBlank(code)) {
@@ -193,7 +193,7 @@ public class AuthEmailService {
     }
 
     /**
-     * 通道校验：空值按 email，非 email 拒绝（对齐 gozero NormalizeChannel + 400）。
+     * 通道校验：空值按 email，非 email 拒绝。
      */
     private void requireEmailChannel(String channel) {
         String ch = channel == null ? "" : channel.trim().toLowerCase(java.util.Locale.ROOT);

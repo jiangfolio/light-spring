@@ -6,7 +6,6 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.auth.SaTokenKits;
@@ -53,7 +52,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
 
     /**
-     * 用户名规则：3~32 位字母数字下划线（对齐 gozero ValidateUsername）。
+     * 用户名规则：3~32 位字母数字下划线。
      */
     private static final Pattern USERNAME_RE = Pattern.compile("^[a-zA-Z0-9_]{3,32}$");
 
@@ -157,7 +156,9 @@ public class UserService {
             throw BizException.of(404, "用户不存在");
         }
         assertUserInScope(user);
-        return toUserItem(user, roleIdsOfUsers(List.of(id)).getOrDefault(id, List.of()));
+        UserResult item = BeanUtil.toBean(user, UserResult.class);
+        item.setRoleIds(roleIdsOfUsers(List.of(id)).getOrDefault(id, List.of()));
+        return item;
     }
 
     /**
@@ -198,9 +199,13 @@ public class UserService {
         List<SysUser> records = result.getRecords();
         List<Long> userIds = records.stream().map(SysUser::getId).toList();
         Map<Long, List<Long>> roleMap = roleIdsOfUsers(userIds);
-        return PageRecords.map(
-                result,
-                user -> toUserItem(user, roleMap.getOrDefault(user.getId(), List.of())));
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(user -> {
+                    UserResult item = BeanUtil.toBean(user, UserResult.class);
+                    item.setRoleIds(roleMap.getOrDefault(user.getId(), List.of()));
+                    return item;
+                }).toList());
+        return target;
     }
 
     /**
@@ -277,7 +282,7 @@ public class UserService {
         }
         if (newStatus != null) {
             update.set(SysUser::getStatus, newStatus);
-            // 启用时清失败计数与锁定；停用时递增认证代际吊销旧 token（对齐 gozero）
+            // 启用时清失败计数与锁定；停用时递增认证代际吊销旧 token
             if (newStatus == 1) {
                 update.set(SysUser::getFailCount, 0).set(SysUser::getLockedUntil, null);
             } else {
@@ -344,7 +349,7 @@ public class UserService {
     }
 
     /**
-     * 校验用户名格式（对齐 gozero ValidateUsername）。
+     * 校验用户名格式。
      */
     private void validateUsername(String username) {
         if (!USERNAME_RE.matcher(username).matches()) {
@@ -394,12 +399,6 @@ public class UserService {
             }
         }
         return result;
-    }
-
-    private UserResult toUserItem(SysUser user, List<Long> roleIds) {
-        UserResult item = BeanUtil.toBean(user, UserResult.class);
-        item.setRoleIds(roleIds);
-        return item;
     }
 
     /** 下一认证代际：当前值 +1。 */

@@ -1,5 +1,8 @@
 package io.github.jiangbyte.light.portal.modular.auth.controller;
 
+import io.github.jiangbyte.light.common.auth.LoginTypes;
+import io.github.jiangbyte.light.common.audit.AuditLog;
+
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.common.response.ApiResponse;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/auth/password")
 @RequiredArgsConstructor
+@AuditLog(module = "认证")
 public class AuthPasswordController {
 
     private final AuthPasswordService authPasswordService;
@@ -26,7 +30,14 @@ public class AuthPasswordController {
     /**
      * POST /api/v1/auth/password/change：修改密码。
      */
-    @SaCheckLogin(type = "portal")
+    @SaCheckLogin(type = LoginTypes.PORTAL)
+    @AuditLog(
+            module = "认证",
+            name = "change",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "认证：change",
+            failSummary = "认证：change失败：#{#safeError}")
     @PostMapping("/change")
     public ApiResponse<Void> change(@RequestBody ChangePasswordParam req) {
         authPasswordService.change(req);
@@ -37,6 +48,13 @@ public class AuthPasswordController {
      * POST /api/v1/auth/password/forgot/send/code：忘记密码-发送重置链接（无需登录）。
      */
     @SaIgnore
+    @AuditLog(
+            module = "认证",
+            name = "forgotSendCode",
+            query = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "认证：forgotSendCode",
+            failSummary = "认证：forgotSendCode失败：#{#safeError}")
     @PostMapping("/forgot/send/code")
     public ApiResponse<Void> forgotSendCode(@RequestBody ForgotSendCodeParam req) {
         authPasswordService.forgotSendCode(req);
@@ -47,6 +65,14 @@ public class AuthPasswordController {
      * POST /api/v1/auth/password/forgot/reset：忘记密码-凭令牌重置（无需登录）。
      */
     @SaIgnore
+    @AuditLog(
+            module = "认证",
+            name = "forgotReset",
+            query = false,
+            enabled = false,
+            category = AuditLog.Category.OPERATION,
+            summary = "认证：forgotReset",
+            failSummary = "认证：forgotReset失败：#{#safeError}")
     @PostMapping("/forgot/reset")
     public ApiResponse<Void> forgotReset(@RequestBody ForgotResetParam req) {
         authPasswordService.forgotReset(req);

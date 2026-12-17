@@ -1,5 +1,8 @@
 package io.github.jiangbyte.light.portal.modular.file.controller;
 
+import io.github.jiangbyte.light.common.auth.LoginTypes;
+import io.github.jiangbyte.light.common.audit.AuditLog;
+
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.common.response.ApiResponse;
@@ -19,14 +22,22 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
+@AuditLog(module = "文件")
 public class FileDownloadController {
 
     private final FileDownloadService fileDownloadService;
 
     /**
-     * GET /api/v1/file/download：需有效签名查询参数；无签名 / 验签失败返回 403（对齐 gozero）。
+     * GET /api/v1/file/download：需有效签名查询参数；无签名 / 验签失败返回 403。
      */
     @SaIgnore
+    @AuditLog(
+            module = "文件",
+            name = "download",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "文件：download",
+            failSummary = "文件：download失败：#{#safeError}")
     @GetMapping("/file/download")
     public ResponseEntity<Resource> download(
             @RequestParam(name = "key") String key,
@@ -39,7 +50,14 @@ public class FileDownloadController {
     /**
      * GET /api/v1/file/download/url：获取限时签名下载 URL（需登录）。
      */
-    @SaCheckLogin(type = "portal")
+    @SaCheckLogin(type = LoginTypes.PORTAL)
+    @AuditLog(
+            module = "文件",
+            name = "downloadUrl",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "文件：downloadUrl",
+            failSummary = "文件：downloadUrl失败：#{#safeError}")
     @GetMapping("/file/download/url")
     public ApiResponse<FileDownloadUrlResult> downloadUrl(@RequestParam(name = "id") Long id) {
         return ApiResponse.ok(fileDownloadService.downloadUrl(id));
@@ -49,6 +67,13 @@ public class FileDownloadController {
      * GET /api/v1/file/public：仅公开对象可匿名访问；私有对象 403。
      */
     @SaIgnore
+    @AuditLog(
+            module = "文件",
+            name = "publicFile",
+            query = true,
+            category = AuditLog.Category.OPERATION,
+            summary = "文件：publicFile",
+            failSummary = "文件：publicFile失败：#{#safeError}")
     @GetMapping("/file/public")
     public ResponseEntity<Resource> publicFile(@RequestParam(name = "key") String key) {
         return fileDownloadService.streamPublic(key);

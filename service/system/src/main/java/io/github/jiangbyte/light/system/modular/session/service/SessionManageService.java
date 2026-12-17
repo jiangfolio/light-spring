@@ -48,7 +48,7 @@ public class SessionManageService {
      * 在线用户聚合分页（realm 必填；username 模糊；admin 非全局受数据范围约束）。
      */
     public Page<SessionResult> page(Page<?> page, SessionPageParam query) {
-        // 1. realm 校验：缺省或非法直接业务错误；biz 端额外要求门户用户分页权限（对齐 gozero）
+        // 1. realm 校验：缺省或非法直接业务错误；biz 端额外要求门户用户分页权限
         String realm = requireRealm(query.getRealm());
         if (SessionRegistry.REALM_BIZ.equals(realm)
                 && !SaTokenKits.SYSTEM.hasPermission(Perm.BIZ_USER_PAGE)) {
@@ -223,7 +223,7 @@ public class SessionManageService {
     }
 
     /**
-     * 会话目标访问校验：biz 须门户用户分页权限；admin 目标用户须在操作者数据范围内（对齐 gozero assertSessionTargetAccess）。
+     * 会话目标访问校验：biz 须门户用户分页权限；admin 目标用户须在操作者数据范围内。
      */
     private void assertSessionTargetAccess(String realm, long targetUserId) {
         if (SessionRegistry.REALM_BIZ.equals(realm)) {

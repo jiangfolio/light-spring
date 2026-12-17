@@ -3,7 +3,7 @@ package io.github.jiangbyte.light.common.appcfg;
 import lombok.Data;
 
 /**
- * Redis 缓存中的单条启用配置（与 gozero appcfg.Item 对齐）。
+ * Redis 缓存中的单条启用配置。
  */
 @Data
 public class AppConfigItem {

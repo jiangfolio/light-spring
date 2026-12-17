@@ -42,7 +42,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedUploadPartReq
 import software.amazon.awssdk.services.s3.presigner.model.UploadPartPresignRequest;
 
 /**
- * S3/MinIO 兼容对象存储（对齐 gozero common/storage/s3_store.go）。
+ * S3/MinIO 兼容对象存储。
  *
  * <p>仅支持直传：Initiate 创建 multipart，PreparePart 下发 UploadPart 预签名 URL（带 checksum），Complete 以服务端
  * ListParts 事实为准交叉校验。服务端不接收分片流（ServerPutPart=false）。
@@ -394,7 +394,7 @@ public class S3ObjectStorage {
     }
 
     /**
-     * 清理过期未完成 multipart（对齐 gozero GCExpired）。
+     * 清理过期未完成 multipart。
      */
     public int gcExpired(long nowEpochSec) {
         long cutoff = nowEpochSec - Math.max(settings.getUploadExpireSeconds(), 60);

@@ -33,7 +33,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 /**
- * 门户头像：公开读图与 object_key 更新（对齐 gozero：归属 + biz_type=avatar + biz/ 前缀）。
+ * 门户头像：公开读图与 object_key 更新。
  */
 @Slf4j
 @Service

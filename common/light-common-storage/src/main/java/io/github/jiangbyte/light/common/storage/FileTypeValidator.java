@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * 上传文件类型校验（对齐 gozero storage.ValidateUploadFileType）。
+ * 上传文件类型校验。
  */
 public final class FileTypeValidator {
 
@@ -27,12 +27,12 @@ public final class FileTypeValidator {
             Set.of("html", "htm", "shtml", "xhtml", "js", "mjs", "cjs", "svg", "svgz");
 
     /**
-     * 头像允许的位图扩展名（对齐 gozero IsAvatarImageExt）。
+     * 头像允许的位图扩展名。
      */
     private static final Set<String> AVATAR_EXTS = Set.of("jpg", "jpeg", "png", "gif", "webp", "bmp");
 
     /**
-     * 头像允许的安全 Content-Type（对齐 gozero IsSafeAvatarContentType）。
+     * 头像允许的安全 Content-Type。
      */
     private static final Set<String> AVATAR_CONTENT_TYPES =
             Set.of("image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp", "image/bmp");
@@ -112,7 +112,7 @@ public final class FileTypeValidator {
     }
 
     /**
-     * 校验存储配置项 storage.allowed_extensions 的取值（对齐 gozero ValidateAllowedExtensionsConfig）。
+     * 校验存储配置项 storage.allowed_extensions 的取值。
      *
      * <p>禁止空值、禁止用 {@code *} 放开全部扩展名，扩展名只能是字母/数字且不超过 16 字符。
      */

@@ -3,7 +3,6 @@ package io.github.jiangbyte.light.system.modular.config.service;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -104,7 +103,9 @@ public class ConfigManageService {
                 .orderByAsc(SysConfig::getId);
         Page<SysConfig> result =
                 configMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
-        return PageRecords.map(result, this::toConfigItem);
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(this::toConfigItem).toList());
+        return target;
     }
 
     /**
@@ -117,7 +118,7 @@ public class ConfigManageService {
                 AppConfigSupport.PUBLIC_KEYS.stream()
                         .filter(rows::containsKey)
                         .map(rows::get)
-                        .map(this::toPublicItem)
+                        .map(item -> BeanUtil.toBean(item, ConfigPublicItemResult.class))
                         .toList();
         // 2. 组装响应（不含 id / remark / 审计字段）
         ConfigPublicResult resp = new ConfigPublicResult();
@@ -214,14 +215,6 @@ public class ConfigManageService {
             item.setConfigValue(ConfigValidator.maskTail(item.getConfigValue(), 4));
         }
         return item;
-    }
-
-    private ConfigPublicItemResult toPublicItem(AppConfigItem item) {
-        return BeanUtil.toBean(item, ConfigPublicItemResult.class);
-    }
-
-    private ConfigPublicItemResult toPublicItem(SysConfig row) {
-        return BeanUtil.toBean(row, ConfigPublicItemResult.class);
     }
 
 }

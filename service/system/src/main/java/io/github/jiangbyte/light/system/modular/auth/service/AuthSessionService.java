@@ -95,7 +95,7 @@ public class AuthSessionService {
         sessionRegistry.removeByToken(SessionRegistry.REALM_ADMIN, token);
         sessionMetaStore.delete(token);
         SaTokenKits.SYSTEM.logout();
-        // 3. 写登出审计并失效 RBAC 缓存（对齐 gozero 登出 InvalidateUser）
+        // 3. 写登出审计并失效 RBAC 缓存
         auditSupport.writeLoginLog(userId, username, "logout", "退出登录");
         rbacCache.invalidate(userId);
     }
@@ -138,7 +138,7 @@ public class AuthSessionService {
             auditSupport.writeLoginLog(0, StrUtil.blankToDefault(req.getUsername(), ""), "fail", "验证码错误");
             throw BizException.badRequest("验证码错误");
         }
-        // 2. 解密 SM2 密文（兼容本地演示明文）；解密失败记登录审计（对齐 gozero 密码密文无效）
+        // 2. 解密 SM2 密文（兼容本地演示明文）；解密失败记登录审计
         String plain;
         try {
             plain = pwdCipher.decryptPassword(req.getPassword());
@@ -227,19 +227,19 @@ public class AuthSessionService {
         userMapper.update(null, clear);
         // 2. Sa-Token 登录并写入 token 会话快照（供操作审计免回查 DB）
         SaTokenKits.SYSTEM.login(user.getId());
-        // 2.1 登录时推进 RBAC 代际，确保权限/资源缓存为最新（对齐 gozero 登录 InvalidateUser）
+        // 2.1 登录时推进 RBAC 代际，确保权限/资源缓存为最新
         rbacCache.invalidate(user.getId());
         String token = SaTokenKits.SYSTEM.getTokenValue();
         SaSession tokenSession = SaTokenKits.SYSTEM.getTokenSession();
         tokenSession.set("username", user.getUsername());
         tokenSession.set("nickname", user.getNickname());
         tokenSession.set("orgId", user.getOrgId());
-        // 会话环境快照，供中间件做 IP/UA 绑定校验（对齐 gozero session.Info.Ip/UserAgent）
+        // 会话环境快照，供中间件做 IP/UA 绑定校验
         tokenSession.set("ip", CurrentUser.clientIp());
         tokenSession.set("userAgent", CurrentUser.userAgent());
-        // 认证代际快照，供中间件比对吊销旧 token（对齐 gozero session.Info.AuthVersion）
+        // 认证代际快照，供中间件比对吊销旧 token
         tokenSession.set("authVersion", user.getAuthVersion() == null ? 0L : user.getAuthVersion());
-        // 3. 登记在线会话（会话管理页可见）+ gozero 兼容旁路元数据（空闲超时）
+        // 3. 登记在线会话（会话管理页可见）+ 本项目 兼容旁路元数据（空闲超时）
         long loginAt = System.currentTimeMillis() / 1000;
         sessionRegistry.add(
                 SessionRegistry.REALM_ADMIN,
@@ -288,7 +288,7 @@ public class AuthSessionService {
     }
 
     /**
-     * 密码是否过期（expire_days=0 表示不过期；从未改密视为已过期，对齐 gozero）。
+     * 密码是否过期。
      */
     private boolean passwordExpired(SysUser user) {
         int expireDays = appConfig.getInt("auth.password_expire_days", 90);

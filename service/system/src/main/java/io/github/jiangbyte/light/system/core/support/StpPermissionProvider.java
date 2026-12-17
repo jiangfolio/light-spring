@@ -36,7 +36,7 @@ public class StpPermissionProvider implements StpInterface {
     @Override
     public List<String> getPermissionList(Object loginId, String loginType) {
         long userId = Long.parseLong(String.valueOf(loginId));
-        // 1. 代际缓存两轮：命中即返回；未命中回源并在代际未变时回填（对齐 gozero ListPerms）
+        // 1. 代际缓存两轮：命中即返回；未命中回源并在代际未变时回填
         for (int attempt = 0; attempt < 2; attempt++) {
             long gen = rbacCache.generation(userId);
             List<String> cached = rbacCache.getPerms(userId, gen);

@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 import org.bouncycastle.crypto.digests.SM3Digest;
 
 /**
- * 审计链哈希（纯算法，供 system/portal 共用；对齐 gozero common/audit seal/hash）。
+ * 审计链哈希。
  *
  * <p>V2：长度前缀编码（大端 8 字节长度 + 原文），prevHash 末位、不含 createdAt； V1：旧「|」拼接（prevHash 末位），仅用于历史行兼容校验。
  */

@@ -3,7 +3,6 @@ package io.github.jiangbyte.light.system.modular.config.service;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -52,7 +51,9 @@ public class SecurityConfigService {
                         .orderByAsc(SysConfig::getId);
         Page<SysConfig> result =
                 configMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
-        return PageRecords.map(result, this::toConfigItem);
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(this::toConfigItem).toList());
+        return target;
     }
 
     /**

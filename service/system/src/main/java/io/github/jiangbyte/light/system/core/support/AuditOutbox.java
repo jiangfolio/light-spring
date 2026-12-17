@@ -17,7 +17,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 操作审计异步外箱（对齐 gozero common/audit outbox）。
+ * 操作审计异步外箱。
  *
  * <p>仅低风险普通写（notice/file/shortcut）入外箱异步落库，安全相关审计保持同步；多实例以乐观条件更新领取事件，
  * 失败指数退避重试，超次数置失败。
@@ -40,7 +40,7 @@ public class AuditOutbox {
     private final AtomicBoolean running = new AtomicBoolean(false);
 
     /**
-     * 仅 notice/file/shortcut 走异步；剥掉 api 与 vN 版本段后首段判定（对齐 gozero ShouldAsync）。
+     * 仅 notice/file/shortcut 走异步；剥掉 api 与 vN 版本段后首段判定。
      */
     public static boolean shouldAsync(String path) {
         if (path == null) {
@@ -99,7 +99,7 @@ public class AuditOutbox {
     }
 
     /**
-     * 回填结果：仅当仍为待处理时更新（对齐 gozero Finish）。
+     * 回填结果：仅当仍为待处理时更新。
      */
     public void finish(long id, String result, String message, long latencyMs) {
         if (id == 0) {

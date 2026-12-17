@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
 public class ProfileManageService {
 
     /**
-     * 昵称长度上限（码点，对齐 gozero 64 runes）
+     * 昵称长度上限
      */
     private static final int NICKNAME_MAX = 64;
 
@@ -33,7 +33,7 @@ public class ProfileManageService {
      * 当前登录用户信息。
      */
     public MeResult me() {
-        // 1. 取当前登录用户，缺失 404（对齐 gozero）
+        // 1. 取当前登录用户，缺失 404
         BizUser user = requireCurrentUser();
         // 2. 拷贝出站字段，头像/邮箱空串约定
         MeResult resp = BeanUtil.toBean(user, MeResult.class);

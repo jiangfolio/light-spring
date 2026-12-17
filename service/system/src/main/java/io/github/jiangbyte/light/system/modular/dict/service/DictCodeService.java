@@ -32,7 +32,7 @@ public class DictCodeService {
             throw BizException.badRequest("dict_code 不能为空");
         }
         String code = query.getDict_code().trim();
-        // 2. 直接按 dict_code 取启用项（parent_id>0 表示项行），不强制存在类型行（对齐 gozero）
+        // 2. 直接按 dict_code 取启用项（parent_id>0 表示项行），不强制存在类型行
         List<SysDict> items =
                 dictMapper.selectList(
                         new LambdaQueryWrapper<SysDict>()

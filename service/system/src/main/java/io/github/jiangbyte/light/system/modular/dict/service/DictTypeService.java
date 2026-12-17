@@ -5,7 +5,6 @@ import java.util.Objects;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
@@ -58,11 +57,11 @@ public class DictTypeService {
     }
 
     /**
-     * 删除字典类型：存在子项则拒绝（对齐 gozero），且目标必须是类型行。
+     * 删除字典类型：存在子项则拒绝，且目标必须是类型行。
      */
     @Transactional(rollbackFor = Exception.class)
     public void delete(IdsParam req) {
-        // 1. 去重 + 上限 100（对齐 gozero，超过直接拒绝不静默截断）
+        // 1. 去重 + 上限 100
         List<Long> ids =
                 new ArrayList<>(
                         new java.util.LinkedHashSet<>(req.getIds()));
@@ -131,7 +130,9 @@ public class DictTypeService {
                         .orderByAsc(SysDict::getSort)
                         .orderByDesc(SysDict::getCreatedAt);
         Page<SysDict> result = dictMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
-        return PageRecords.map(result, r -> BeanUtil.toBean(r, DictResult.class));
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(r -> BeanUtil.toBean(r, DictResult.class)).toList());
+        return target;
     }
 
     /**

@@ -615,7 +615,7 @@ VALUES
 (@btn_file_download_url, @menu_file, '文件下载链接', 'button', 'system:file:download_url', '', '', '', '', '', 1, 0, 0, 5, 1, @sys, @sys);
 
 INSERT INTO sys_notice (id, title, content, type, status, side, sort, publish_at, remark, created_by, updated_by) VALUES
-(@notice_welcome, '欢迎使用 light-gozero', '本系统已内置组织、用户、角色、资源、字典、配置与通知公告等基础能力，可按业务继续扩展。', 2, 1, 'admin', 1, NOW(3), '', @sys, @sys),
+(@notice_welcome, '欢迎使用 light-spring', '本系统已内置组织、用户、角色、资源、字典、配置与通知公告等基础能力，可按业务继续扩展。', 2, 1, 'admin', 1, NOW(3), '', @sys, @sys),
 (@notice_maintain, '系统维护通知', '计划于业务低峰期进行例行维护，届时可能短暂中断服务，请提前做好安排。', 1, 1, 'admin', 2, NOW(3), '', @sys, @sys);
 
 INSERT INTO sys_config (id, config_key, config_value, value_type, group_name, remark, status, created_by, updated_by) VALUES
@@ -635,6 +635,10 @@ INSERT INTO sys_config (id, config_key, config_value, value_type, group_name, re
 (@cfg_otp_interval, 'otp.send_interval_seconds', '60', 'int', 'otp', '同一目标发码最小间隔（秒）', 1, @sys, @sys),
 (@cfg_bind_ip, 'auth.session_bind_ip', 'true', 'bool', 'auth', '会话是否绑定登录 IP', 1, @sys, @sys),
 (@cfg_bind_ua, 'auth.session_bind_ua', 'false', 'bool', 'auth', '会话是否绑定 User-Agent', 1, @sys, @sys),
+(@cfg_audit_enabled, 'audit.enabled', 'true', 'bool', 'audit', '是否记录操作审计', 1, @sys, @sys),
+(@cfg_audit_login, 'audit.login.enabled', 'true', 'bool', 'audit', '是否记录登录与退出审计', 1, @sys, @sys),
+(@cfg_audit_params, 'audit.params.enabled', 'true', 'bool', 'audit', '是否记录脱敏后的请求参数', 1, @sys, @sys),
+(@cfg_audit_max_len, 'audit.param.max_length', '2000', 'int', 'audit', '审计请求参数最大长度', 1, @sys, @sys),
 (@cfg_audit_read, 'audit.read_enabled', 'true', 'bool', 'audit', '是否记录敏感只读操作审计', 1, @sys, @sys),
 (@cfg_rl_period, 'ratelimit.period_seconds', '60', 'int', 'ratelimit', '公开接口限流周期（秒）', 1, @sys, @sys),
 (@cfg_rl_b_login, 'ratelimit.b.login_quota', '20', 'int', 'ratelimit', 'B端登录/发码/找回周期配额', 1, @sys, @sys),
@@ -653,7 +657,7 @@ INSERT INTO sys_config (id, config_key, config_value, value_type, group_name, re
 (@cfg_st_local_root, 'storage.local.root', './data/storage', 'string', 'storage', '本地存储根目录', 1, @sys, @sys),
 (@cfg_st_s3_ep, 'storage.s3.endpoint', '', 'string', 'storage', 'S3 兼容 Endpoint', 1, @sys, @sys),
 (@cfg_st_s3_region, 'storage.s3.region', 'us-east-1', 'string', 'storage', 'S3 Region', 1, @sys, @sys),
-(@cfg_st_s3_bucket, 'storage.s3.bucket', 'light-gozero', 'string', 'storage', 'S3 Bucket', 1, @sys, @sys),
+(@cfg_st_s3_bucket, 'storage.s3.bucket', 'light-spring', 'string', 'storage', 'S3 Bucket', 1, @sys, @sys),
 (@cfg_st_s3_ak, 'storage.s3.access_key', '', 'string', 'storage', 'S3 AccessKey', 1, @sys, @sys),
 (@cfg_st_s3_sk, 'storage.s3.secret_key', '', 'string', 'storage', 'S3 SecretKey', 1, @sys, @sys),
 (@cfg_st_s3_path, 'storage.s3.force_path_style', 'true', 'bool', 'storage', 'S3 是否强制 path-style', 1, @sys, @sys),

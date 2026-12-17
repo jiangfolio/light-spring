@@ -44,7 +44,7 @@ public class AppConfigService implements StorageConfigSource {
     private final Duration cacheTtl;
 
     /**
-     * 单飞锁：本实例内合并并发缓存未命中，避免击穿 DB（对齐 gozero singleflight）。
+     * 单飞锁：本实例内合并并发缓存未命中，避免击穿 DB。
      */
     private final Object reloadLock = new Object();
 
@@ -63,7 +63,7 @@ public class AppConfigService implements StorageConfigSource {
     public String getString(String key, String defaultValue) {
         Map<String, AppConfigItem> map = loadSafe();
         AppConfigItem item = map.get(key);
-        // 对齐 gozero GetString：仅空串视为缺失，原样返回（不做 trim）
+        //）
         if (item == null
                 || item.getStatus() == null
                 || item.getStatus() != 1
@@ -103,12 +103,12 @@ public class AppConfigService implements StorageConfigSource {
         if (raw == null) {
             return defaultValue;
         }
-        // 对齐 gozero GetBool：仅 "true"/"1" 为真（大小写敏感）
+        //）
         return "true".equals(raw) || "1".equals(raw);
     }
 
     /**
-     * 按白名单从代际缓存批量取启用配置（对齐 gozero ListByKeys，命中缓存不直查 DB）。
+     * 按白名单从代际缓存批量取启用配置。
      */
     public Map<String, AppConfigItem> listByKeys(java.util.Collection<String> keys) {
         Map<String, AppConfigItem> all = loadSafe();
