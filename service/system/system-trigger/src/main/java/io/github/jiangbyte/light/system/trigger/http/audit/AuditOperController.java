@@ -9,11 +9,12 @@ import io.github.jiangbyte.light.infrastructure.web.csv.CsvExporter;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.infrastructure.support.AuditSupport;
 import io.github.jiangbyte.light.system.infrastructure.support.ReauthSupport;
-import io.github.jiangbyte.light.system.cases.audit.convert.AuditOperConvert;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.domain.audit.model.valobj.AuditResultNames;
 import io.github.jiangbyte.light.system.api.audit.IAuditOperApi;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditOperExportQuery;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditOperItem;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditOperPageQuery;
+import io.github.jiangbyte.light.system.api.audit.param.AuditOperExportParam;
+import io.github.jiangbyte.light.system.api.audit.result.AuditOperResult;
+import io.github.jiangbyte.light.system.api.audit.param.AuditOperPageParam;
 import io.github.jiangbyte.light.system.domain.audit.model.entity.OperLogEntity;
 import io.github.jiangbyte.light.system.cases.audit.service.IAuditOperCase;
 import jakarta.servlet.http.HttpServletResponse;
@@ -36,7 +37,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuditOperController implements IAuditOperApi {
 
     private final IAuditOperCase auditOperCase;
-    private final AuditOperConvert auditOperConvert;
     private final CsvExporter csvExporter;
     private final ReauthSupport reauthSupport;
     private final AuditSupport auditSupport;
@@ -47,7 +47,7 @@ public class AuditOperController implements IAuditOperApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_AUDIT_OPER_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<AuditOperItem>> page(AuditOperPageQuery query) {
+    public ApiResponse<PageResult<AuditOperResult>> page(AuditOperPageParam query) {
         return ApiResponse.ok(auditOperCase.page(query));
     }
 
@@ -57,7 +57,7 @@ public class AuditOperController implements IAuditOperApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_AUDIT_OPER_EXPORT, type = "system")
     @GetMapping("/export")
-    public void export(AuditOperExportQuery query, HttpServletResponse response) throws IOException {
+    public void export(AuditOperExportParam query, HttpServletResponse response) throws IOException {
         // 1. 二次确认票据（一次性）
         reauthSupport.require(CurrentUser.userId());
         // 2. 拉取有界导出行
@@ -65,11 +65,12 @@ public class AuditOperController implements IAuditOperApi {
         // 3. 组装 CSV（含结果名映射）
         List<List<String>> lines = new ArrayList<>(rows.size());
         for (OperLogEntity row : rows) {
-            AuditOperItem item = auditOperConvert.toItem(row);
+            AuditOperResult item = BeanUtil.toBean(row, AuditOperResult.class);
+            item.setResultName(AuditResultNames.name(row.getResult()));
             lines.add(
                     List.of(
-                            item.getId(),
-                            item.getUserId(),
+                            String.valueOf(item.getId()),
+                            String.valueOf(item.getUserId()),
                             item.getUsername(),
                             item.getModule(),
                             item.getAction(),
@@ -77,8 +78,8 @@ public class AuditOperController implements IAuditOperApi {
                             item.getPath(),
                             item.getReqBody(),
                             item.getIp(),
-                            item.getLatencyMs(),
-                            item.getResult(),
+                            String.valueOf(item.getLatencyMs()),
+                            String.valueOf(item.getResult()),
                             item.getMessage(),
                             TimeUtil.format(item.getCreatedAt())));
         }

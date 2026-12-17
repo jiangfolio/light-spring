@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 public interface IAuditRepository {
 
     /**
-     * 锁定登录审计链尖并取上一行 row_hash；无历史行返回 null。
+     * 取登录审计链尾上一行 row_hash（事务内串行写入）；无历史行返回 null。
      */
     String selectLastLoginRowHashForUpdate();
 
@@ -22,7 +22,7 @@ public interface IAuditRepository {
     void insertLoginLog(LoginLogEntity row);
 
     /**
-     * 锁定操作审计链尖并取上一行 row_hash；无历史行返回 null。
+     * 取操作审计链尾上一行 row_hash（事务内串行写入）；无历史行返回 null。
      */
     String selectLastOperRowHashForUpdate();
 
@@ -42,14 +42,14 @@ public interface IAuditRepository {
     void finishOutbox(long id, String result, String message, long latencyMs, LocalDateTime now);
 
     /**
-     * 领取一条到期待处理外箱事件（FOR UPDATE SKIP LOCKED）；无可用事件返回 null。
+     * 查询一条到期待处理外箱候选；无可用事件返回 null。
      */
     AuditOutboxEntity findNextPending(LocalDateTime now, long finalizeWindowSeconds);
 
     /**
-     * 标记事件处理中并延长租约；attempts 为本次（含）累计尝试次数。
+     * 乐观抢占：按 id + 待处理 + 租约条件标记处理中；成功返回 true，0 行更新返回 false。
      */
-    void markProcessing(long id, int attempts, LocalDateTime lockedUntil, LocalDateTime now);
+    boolean markProcessing(long id, int attempts, LocalDateTime lockedUntil, LocalDateTime now);
 
     /**
      * 标记重试等待或终态失败。

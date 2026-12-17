@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.api.dict;
 
-import io.github.jiangbyte.light.system.api.dict.dto.DictByCodeQuery;
-import io.github.jiangbyte.light.system.api.dict.dto.DictByCodeResp;
+import io.github.jiangbyte.light.system.api.dict.param.DictByCodeParam;
+import io.github.jiangbyte.light.system.api.dict.result.DictByCodeResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 
 /**
@@ -12,5 +12,5 @@ public interface IDictCodeApi {
     /**
      * 字典-按编码查询。
      */
-    ApiResponse<DictByCodeResp> byCode(DictByCodeQuery query);
+    ApiResponse<DictByCodeResult> byCode(DictByCodeParam query);
 }

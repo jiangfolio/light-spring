@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.cases.user.service;
 
 import cn.hutool.core.util.StrUtil;
-import io.github.jiangbyte.light.system.api.user.dto.UserBindRolesReq;
+import io.github.jiangbyte.light.system.api.user.param.UserBindRolesParam;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.system.domain.user.adapter.repository.IUserRepository;
@@ -13,7 +13,6 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IProtectPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IRbacCachePort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IReauthPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.util.IdUtil;
 
 import java.util.List;
 import java.util.Set;
@@ -43,12 +42,12 @@ public class UserRoleCase implements IUserRoleCase {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void bind(UserBindRolesReq req) {
+    public void bind(UserBindRolesParam req) {
         // 1. 二次确认
         long operator = currentUser.userId();
         reauthSupport.require(operator);
         // 2. 校验用户存在且在数据范围内
-        long userId = IdUtil.requireLong(req.getUserId(), "user_id");
+        long userId = req.getUserId();
         UserEntity target = repository.findById(userId);
         if (target == null) {
             throw BizException.badRequest("用户不存在");
@@ -59,7 +58,7 @@ public class UserRoleCase implements IUserRoleCase {
                 userId,
                 target.getOrgId() == null ? 0 : target.getOrgId());
         // 3. 解析并全量校验角色存在性（500 一批）
-        List<Long> roleIds = IdUtil.parseIds(req.getRoleIds(), 1000);
+        List<Long> roleIds = req.getRoleIds();
         domainService.assertRoleIdsNotEmpty(roleIds);
         List<RoleEntity> roles = repository.findRolesByIds(roleIds);
         domainService.assertRolesExist(roleIds, roles);
@@ -90,15 +89,15 @@ public class UserRoleCase implements IUserRoleCase {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void unbind(UserBindRolesReq req) {
+    public void unbind(UserBindRolesParam req) {
         // 1. 二次确认
         long operator = currentUser.userId();
         reauthSupport.require(operator);
         // 2. 解析用户与角色
-        if (StrUtil.isBlank(req.getUserId())) {
+        if (req.getUserId() == null) {
             throw BizException.badRequest("user_id 不能为空");
         }
-        long userId = IdUtil.requireLong(req.getUserId(), "user_id");
+        long userId = req.getUserId();
         UserEntity target = repository.findById(userId);
         if (target == null) {
             throw BizException.badRequest("用户不存在");
@@ -108,7 +107,7 @@ public class UserRoleCase implements IUserRoleCase {
                 operator,
                 userId,
                 target.getOrgId() == null ? 0 : target.getOrgId());
-        List<Long> roleIds = IdUtil.parseIds(req.getRoleIds(), 1000);
+        List<Long> roleIds = req.getRoleIds();
         domainService.assertRoleIdsNotEmpty(roleIds);
         // 3. 保护账号不可被非超管解绑（对齐 gozero unbind：仅校验目标账号，不做分配天花板）
         protectSupport.assertCanMutateUser(operator, userId, true);

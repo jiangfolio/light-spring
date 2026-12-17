@@ -5,7 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.infrastructure.storage.FileTypeValidator;
 import io.github.jiangbyte.light.infrastructure.storage.ObjectKeys;
 import io.github.jiangbyte.light.infrastructure.storage.StorageManager;
-import io.github.jiangbyte.light.system.api.user.dto.UserAvatarUpdateReq;
+import io.github.jiangbyte.light.system.api.user.param.UserAvatarUpdateParam;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.system.domain.user.adapter.repository.IUserRepository;
@@ -122,7 +122,7 @@ public class UserAvatarCase implements IUserAvatarCase {
      * 更新当前登录用户头像 object_key（本人上传且 biz_type=avatar）。
      */
     @Override
-    public void update(UserAvatarUpdateReq req) {
+    public void update(UserAvatarUpdateParam req) {
         // 1. 规范化 key 并强制 sys/ 前缀（非法 → 400 头像 object_key 无效）
         String objectKey;
         try {

@@ -1,11 +1,11 @@
 package io.github.jiangbyte.light.system.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.system.domain.config.adapter.repository.IConfigRepository;
 import io.github.jiangbyte.light.system.domain.config.model.entity.ConfigEntity;
-import io.github.jiangbyte.light.system.infrastructure.convert.ConfigPoConvert;
 import io.github.jiangbyte.light.system.infrastructure.dao.config.SysConfigMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.config.po.SysConfig;
 import io.github.jiangbyte.light.types.page.PageResult;
@@ -27,18 +27,17 @@ public class ConfigRepository implements IConfigRepository {
     private static final int CHUNK = 500;
 
     private final SysConfigMapper mapper;
-    private final ConfigPoConvert convert;
 
     @Override
     public long save(ConfigEntity config) {
-        SysConfig po = convert.toPo(config);
+        SysConfig po = BeanUtil.toBean(config, SysConfig.class);
         mapper.insert(po);
         return po.getId();
     }
 
     @Override
     public void update(ConfigEntity config) {
-        mapper.updateById(convert.toPo(config));
+        mapper.updateById(BeanUtil.toBean(config, SysConfig.class));
     }
 
     @Override
@@ -53,7 +52,7 @@ public class ConfigRepository implements IConfigRepository {
     @Override
     public ConfigEntity findById(long id) {
         SysConfig po = mapper.selectById(id);
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, ConfigEntity.class);
     }
 
     @Override
@@ -62,7 +61,7 @@ public class ConfigRepository implements IConfigRepository {
                 mapper.selectOne(
                         new LambdaQueryWrapper<SysConfig>()
                                 .eq(SysConfig::getConfigKey, configKey));
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, ConfigEntity.class);
     }
 
     @Override
@@ -77,7 +76,7 @@ public class ConfigRepository implements IConfigRepository {
             mapper.selectList(
                             new LambdaQueryWrapper<SysConfig>()
                                     .in(SysConfig::getConfigKey, chunk))
-                    .forEach(po -> result.add(convert.toEntity(po)));
+                    .forEach(po -> result.add(BeanUtil.toBean(po, ConfigEntity.class)));
         }
         return result;
     }
@@ -123,7 +122,7 @@ public class ConfigRepository implements IConfigRepository {
             LambdaQueryWrapper<SysConfig> wrapper, long page, long pageSize) {
         Page<SysConfig> result = mapper.selectPage(new Page<>(page, pageSize), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(convert::toEntity).toList(),
+                result.getRecords().stream().map(po -> BeanUtil.toBean(po, ConfigEntity.class)).toList(),
                 page,
                 pageSize,
                 result.getTotal());

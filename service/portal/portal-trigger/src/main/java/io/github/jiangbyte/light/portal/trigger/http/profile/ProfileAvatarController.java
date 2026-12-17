@@ -4,7 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.portal.api.profile.IProfileAvatarApi;
-import io.github.jiangbyte.light.portal.api.profile.dto.ProfileAvatarUpdateReq;
+import io.github.jiangbyte.light.portal.api.profile.param.ProfileAvatarUpdateParam;
 import io.github.jiangbyte.light.portal.cases.profile.service.IProfileAvatarCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -42,7 +42,7 @@ public class ProfileAvatarController implements IProfileAvatarApi {
     @Override
     @SaCheckLogin(type = "portal")
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody ProfileAvatarUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody ProfileAvatarUpdateParam req) {
         profileAvatarCase.update(req);
         return ApiResponse.ok();
     }

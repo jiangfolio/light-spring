@@ -1,5 +1,6 @@
 package io.github.jiangbyte.light.system.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -8,7 +9,6 @@ import io.github.jiangbyte.light.system.domain.audit.adapter.repository.IAuditRe
 import io.github.jiangbyte.light.system.domain.audit.model.entity.AuditOutboxEntity;
 import io.github.jiangbyte.light.system.domain.audit.model.entity.LoginLogEntity;
 import io.github.jiangbyte.light.system.domain.audit.model.entity.OperLogEntity;
-import io.github.jiangbyte.light.system.infrastructure.convert.AuditPoConvert;
 import io.github.jiangbyte.light.system.infrastructure.dao.audit.SysAuditOutboxMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.audit.SysLoginLogMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.audit.SysOperLogMapper;
@@ -36,7 +36,6 @@ public class AuditRepository implements IAuditRepository {
     private final SysLoginLogMapper loginLogMapper;
     private final SysOperLogMapper operLogMapper;
     private final SysAuditOutboxMapper outboxMapper;
-    private final AuditPoConvert convert;
 
     @Override
     public PageResult<LoginLogEntity> pageLogin(
@@ -93,9 +92,10 @@ public class AuditRepository implements IAuditRepository {
                         .eq(StrUtil.isNotBlank(result), SysLoginLog::getResult, result)
                         .ge(SysLoginLog::getCreatedAt, begin)
                         .lt(SysLoginLog::getCreatedAt, end)
-                        .orderByDesc(SysLoginLog::getId)
-                        .last("LIMIT " + limit);
-        return loginLogMapper.selectList(wrapper).stream().map(convert::toEntity).toList();
+                        .orderByDesc(SysLoginLog::getId);
+        return loginLogMapper.selectPage(new Page<>(1, limit, false), wrapper).getRecords().stream()
+                .map(po -> BeanUtil.toBean(po, LoginLogEntity.class))
+                .toList();
     }
 
     @Override
@@ -113,45 +113,47 @@ public class AuditRepository implements IAuditRepository {
                         .eq(StrUtil.isNotBlank(result), SysOperLog::getResult, result)
                         .ge(SysOperLog::getCreatedAt, begin)
                         .lt(SysOperLog::getCreatedAt, end)
-                        .orderByDesc(SysOperLog::getId)
-                        .last("LIMIT " + limit);
-        return operLogMapper.selectList(wrapper).stream().map(convert::toEntity).toList();
+                        .orderByDesc(SysOperLog::getId);
+        return operLogMapper.selectPage(new Page<>(1, limit, false), wrapper).getRecords().stream()
+                .map(po -> BeanUtil.toBean(po, OperLogEntity.class))
+                .toList();
     }
 
     @Override
     public List<LoginLogEntity> recentLoginLogs(int limit) {
         return loginLogMapper
-                .selectList(
-                        new LambdaQueryWrapper<SysLoginLog>()
-                                .orderByDesc(SysLoginLog::getId)
-                                .last("LIMIT " + limit))
+                .selectPage(
+                        new Page<>(1, limit, false),
+                        new LambdaQueryWrapper<SysLoginLog>().orderByDesc(SysLoginLog::getId))
+                .getRecords()
                 .stream()
-                .map(convert::toEntity)
+                .map(po -> BeanUtil.toBean(po, LoginLogEntity.class))
                 .toList();
     }
 
     @Override
     public List<OperLogEntity> recentOperLogs(int limit) {
         return operLogMapper
-                .selectList(
-                        new LambdaQueryWrapper<SysOperLog>()
-                                .orderByDesc(SysOperLog::getId)
-                                .last("LIMIT " + limit))
+                .selectPage(
+                        new Page<>(1, limit, false),
+                        new LambdaQueryWrapper<SysOperLog>().orderByDesc(SysOperLog::getId))
+                .getRecords()
                 .stream()
-                .map(convert::toEntity)
+                .map(po -> BeanUtil.toBean(po, OperLogEntity.class))
                 .toList();
     }
 
     @Override
     public List<AuditOutboxEntity> findPendingOutbox(int limit) {
         return outboxMapper
-                .selectList(
+                .selectPage(
+                        new Page<>(1, limit, false),
                         new LambdaQueryWrapper<SysAuditOutbox>()
                                 .eq(SysAuditOutbox::getStatus, STATUS_PENDING)
-                                .orderByAsc(SysAuditOutbox::getId)
-                                .last("LIMIT " + limit))
+                                .orderByAsc(SysAuditOutbox::getId))
+                .getRecords()
                 .stream()
-                .map(convert::toEntity)
+                .map(po -> BeanUtil.toBean(po, AuditOutboxEntity.class))
                 .toList();
     }
 
@@ -176,7 +178,7 @@ public class AuditRepository implements IAuditRepository {
             LambdaQueryWrapper<SysLoginLog> wrapper, long page, long pageSize) {
         Page<SysLoginLog> result = loginLogMapper.selectPage(new Page<>(page, pageSize), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(convert::toEntity).toList(),
+                result.getRecords().stream().map(po -> BeanUtil.toBean(po, LoginLogEntity.class)).toList(),
                 page,
                 pageSize,
                 result.getTotal());
@@ -186,7 +188,7 @@ public class AuditRepository implements IAuditRepository {
             LambdaQueryWrapper<SysOperLog> wrapper, long page, long pageSize) {
         Page<SysOperLog> result = operLogMapper.selectPage(new Page<>(page, pageSize), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(convert::toEntity).toList(),
+                result.getRecords().stream().map(po -> BeanUtil.toBean(po, OperLogEntity.class)).toList(),
                 page,
                 pageSize,
                 result.getTotal());

@@ -12,7 +12,7 @@ import java.util.List;
 public interface IAuditService {
 
     /** 解析完整性抽检条数：默认 200，非法/小于 1 回落默认，上限 2000。 */
-    int resolveIntegrityLimit(String raw);
+    int resolveIntegrityLimit(Long raw);
 
     /** 解析并校验导出时间半开区间 [from, to)：必填、to>from、跨度不超过 31 天。 */
     ExportWindow resolveExportWindow(String createdFrom, String createdTo);

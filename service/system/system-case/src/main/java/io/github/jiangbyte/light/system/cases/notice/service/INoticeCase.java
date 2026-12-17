@@ -12,31 +12,31 @@ public interface INoticeCase {
 
     /** 创建公告（草稿态），返回新公告 ID。 */
     long create(
-            String title, String content, String type, String side, String sort, String remark);
+            String title, String content, String type, String side, Integer sort, String remark);
 
     /** 删除公告。 */
-    void delete(List<String> ids);
+    void delete(List<Long> ids);
 
     /** 公告详情。 */
-    NoticeEntity detail(String id);
+    NoticeEntity detail(Long id);
 
     /** 管理端公告分页。 */
     PageResult<NoticeEntity> page(
-            String page,
-            String pageSize,
+            Long page,
+            Long pageSize,
             String side,
             String title,
             String type,
-            String status);
+            Integer status);
 
     /** 更新公告。 */
     void update(
-            String id,
+            Long id,
             String title,
             String content,
             String type,
-            String status,
+            Integer status,
             String side,
-            String sort,
+            Integer sort,
             String remark);
 }

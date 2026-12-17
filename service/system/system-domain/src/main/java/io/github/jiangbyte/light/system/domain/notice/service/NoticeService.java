@@ -6,9 +6,8 @@ import io.github.jiangbyte.light.system.domain.notice.model.entity.NoticeEntity;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageQuery;
+import io.github.jiangbyte.light.types.page.PageParam;
 import io.github.jiangbyte.light.types.page.PageResult;
-import io.github.jiangbyte.light.types.util.IdUtil;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -85,9 +84,9 @@ public class NoticeService implements INoticeService {
 
     @Override
     public long create(
-            String title, String content, String type, String side, String sort, String remark) {
+            String title, String content, String type, String side, Integer sort, String remark) {
         // 1. 校验类型与端侧枚举
-        int typeValue = IdUtil.toInt(type, "type", 0);
+        int typeValue = StrUtil.isBlank(type) ? 0 : Integer.parseInt(type.trim());
         assertType(typeValue);
         String sideValue = side.trim();
         assertSide(sideValue);
@@ -104,7 +103,7 @@ public class NoticeService implements INoticeService {
         notice.setType(typeValue);
         notice.setStatus(STATUS_DRAFT);
         notice.setSide(sideValue);
-        notice.setSort(IdUtil.toInt(sort, "sort", 0));
+        notice.setSort(sort != null ? sort : 0);
         notice.setRemark(remarkValue);
         notice.setCreatedBy(operator);
         notice.setUpdatedBy(operator);
@@ -114,10 +113,9 @@ public class NoticeService implements INoticeService {
     }
 
     @Override
-    public void delete(List<String> rawIds) {
+    public void delete(List<Long> ids) {
         // 1. 去重 + 上限校验
-        List<Long> ids =
-                new ArrayList<>(new LinkedHashSet<>(IdUtil.parseIds(rawIds, Integer.MAX_VALUE)));
+        ids = ids.stream().distinct().toList();
         if (ids.isEmpty()) {
             throw BizException.badRequest("缺少 ids");
         }
@@ -134,9 +132,11 @@ public class NoticeService implements INoticeService {
     }
 
     @Override
-    public NoticeEntity detail(String id) {
-        long idValue = IdUtil.requireLong(id, "id");
-        NoticeEntity notice = repository.findById(idValue);
+    public NoticeEntity detail(Long id) {
+        if (id == null || id <= 0) {
+            throw BizException.of(404, "公告不存在");
+        }
+        NoticeEntity notice = repository.findById(id);
         if (notice == null) {
             throw BizException.of(404, "公告不存在");
         }
@@ -145,52 +145,50 @@ public class NoticeService implements INoticeService {
 
     @Override
     public PageResult<NoticeEntity> page(
-            String page,
-            String pageSize,
+            Long page,
+            Long pageSize,
             String side,
             String title,
             String type,
-            String status) {
+            Integer status) {
         // 1. 解析分页参数与枚举
-        PageQuery.ResolvedPage resolved = PageQuery.of(page, pageSize);
+        PageParam.ResolvedPage resolved = PageParam.of(page, pageSize);
         String sideValue = StrUtil.blankToDefault(StrUtil.trimToEmpty(side), "admin");
         Integer typeValue = null;
         if (StrUtil.isNotBlank(type)) {
-            int t = IdUtil.toInt(type, "type", 1);
+            int t = Integer.parseInt(type.trim());
             assertType(t);
             typeValue = t;
         }
         Integer statusValue = null;
-        if (StrUtil.isNotBlank(status)) {
-            int s = IdUtil.toInt(status, "status", 0);
-            assertStatus(s);
-            statusValue = s;
+        if (status != null) {
+            assertStatus(status);
+            statusValue = status;
         }
         // 2. 查询
         PageResult<NoticeEntity> result =
                 repository.pageAdmin(
                         resolved.page(), resolved.pageSize(), sideValue, title, typeValue,
                         statusValue);
-        return PageResult.of(
-                result.getItems(),
-                resolved.page(),
-                resolved.pageSize(),
-                Long.parseLong(result.getTotal()));
+        return result;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(
-            String id,
+            Long id,
             String title,
             String content,
             String type,
-            String status,
+            Integer status,
             String side,
-            String sort,
+            Integer sort,
             String remark) {
         // 1. 存在性校验
-        long idValue = IdUtil.requireLong(id, "id");
+        if (id == null || id <= 0) {
+            throw BizException.of(404, "公告不存在");
+        }
+        long idValue = id;
         NoticeEntity exist = repository.findById(idValue);
         if (exist == null) {
             throw BizException.of(404, "公告不存在");
@@ -198,7 +196,7 @@ public class NoticeService implements INoticeService {
         // 2. 先校验全部枚举与文本（不做任何写入）
         Integer typeValue = null;
         if (StrUtil.isNotBlank(type)) {
-            int t = IdUtil.toInt(type, "type", 0);
+            int t = Integer.parseInt(type.trim());
             assertType(t);
             typeValue = t;
         }
@@ -207,11 +205,9 @@ public class NoticeService implements INoticeService {
             sideValue = side.trim();
             assertSide(sideValue);
         }
-        Integer statusValue = null;
-        if (StrUtil.isNotBlank(status)) {
-            int s = IdUtil.toInt(status, "status", 0);
-            assertStatus(s);
-            statusValue = s;
+        Integer statusValue = status;
+        if (statusValue != null) {
+            assertStatus(statusValue);
         }
         String titleValue = title == null ? null : StrUtil.trimToEmpty(title);
         String contentValue = content == null ? null : StrUtil.trimToEmpty(content);
@@ -219,7 +215,7 @@ public class NoticeService implements INoticeService {
         validateTextPartial(titleValue, contentValue, remarkValue);
         // 3. 单次更新主体字段（null 不覆盖）
         long operator = currentUser.userId();
-        Integer sortValue = StrUtil.isBlank(sort) ? null : IdUtil.toInt(sort, "sort", 0);
+        Integer sortValue = sort;
         repository.updateBasic(
                 idValue,
                 titleValue,
@@ -246,10 +242,12 @@ public class NoticeService implements INoticeService {
     }
 
     @Override
-    public NoticeEntity publishedDetail(String id) {
+    public NoticeEntity publishedDetail(Long id) {
         // 1. 取公告并校验为已发布
-        long idValue = IdUtil.requireLong(id, "id");
-        NoticeEntity notice = repository.findById(idValue);
+        if (id == null || id <= 0) {
+            throw BizException.of(404, "公告不存在");
+        }
+        NoticeEntity notice = repository.findById(id);
         if (notice == null || notice.getStatus() == null || notice.getStatus() != 1) {
             throw BizException.of(404, "公告不存在");
         }
@@ -258,14 +256,14 @@ public class NoticeService implements INoticeService {
 
     @Override
     public PageResult<NoticeEntity> publishedPage(
-            String page, String pageSize, String side, String title, String type) {
+            Long page, Long pageSize, String side, String title, String type) {
         // 1. 解析分页参数
-        PageQuery.ResolvedPage resolved = PageQuery.of(page, pageSize);
+        PageParam.ResolvedPage resolved = PageParam.of(page, pageSize);
         // 2. side 缺省 admin，type 枚举校验
         String sideValue = StrUtil.blankToDefault(StrUtil.trimToEmpty(side), "admin");
         Integer typeValue = null;
         if (StrUtil.isNotBlank(type)) {
-            int t = IdUtil.toInt(type, "type", 1);
+            int t = (StrUtil.isBlank(type) ? 1 : Integer.parseInt(type.trim()));
             if (t != 1 && t != 2) {
                 throw BizException.badRequest("类型无效");
             }
@@ -275,11 +273,8 @@ public class NoticeService implements INoticeService {
         PageResult<NoticeEntity> result =
                 repository.pagePublished(
                         resolved.page(), resolved.pageSize(), sideValue, title, typeValue);
-        return PageResult.of(
-                result.getItems().stream().map(NoticeService::hideOperators).toList(),
-                resolved.page(),
-                resolved.pageSize(),
-                Long.parseLong(result.getTotal()));
+        return result.withItems(
+                result.getItems().stream().map(NoticeService::hideOperators).toList());
     }
 
     /**

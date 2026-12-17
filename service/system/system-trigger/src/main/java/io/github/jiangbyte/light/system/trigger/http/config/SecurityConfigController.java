@@ -5,9 +5,9 @@ import io.github.jiangbyte.light.types.page.PageResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.api.config.ISecurityConfigApi;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigItem;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigUpdateReq;
-import io.github.jiangbyte.light.system.api.config.dto.SecurityConfigPageQuery;
+import io.github.jiangbyte.light.system.api.config.result.ConfigResult;
+import io.github.jiangbyte.light.system.api.config.param.ConfigUpdateParam;
+import io.github.jiangbyte.light.system.api.config.param.SecurityConfigPageParam;
 import io.github.jiangbyte.light.system.cases.config.service.ISecurityConfigCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +33,7 @@ public class SecurityConfigController implements ISecurityConfigApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_SECURITY_CONFIG_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<ConfigItem>> page(SecurityConfigPageQuery query) {
+    public ApiResponse<PageResult<ConfigResult>> page(SecurityConfigPageParam query) {
         return ApiResponse.ok(securityConfigCase.page(query));
     }
 
@@ -43,7 +43,7 @@ public class SecurityConfigController implements ISecurityConfigApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_SECURITY_CONFIG_UPDATE, type = "system")
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid ConfigUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid ConfigUpdateParam req) {
         securityConfigCase.update(req);
         return ApiResponse.ok();
     }

@@ -1,6 +1,6 @@
 package io.github.jiangbyte.light.system.cases.user.service;
 
-import io.github.jiangbyte.light.system.api.user.dto.UserAvatarUpdateReq;
+import io.github.jiangbyte.light.system.api.user.param.UserAvatarUpdateParam;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 
@@ -17,5 +17,5 @@ public interface IUserAvatarCase {
     /**
      * 更新当前登录用户头像 object_key（本人上传且 biz_type=avatar）。
      */
-    void update(UserAvatarUpdateReq req);
+    void update(UserAvatarUpdateParam req);
 }

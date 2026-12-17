@@ -4,7 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.api.user.IUserRoleApi;
-import io.github.jiangbyte.light.system.api.user.dto.UserBindRolesReq;
+import io.github.jiangbyte.light.system.api.user.param.UserBindRolesParam;
 import io.github.jiangbyte.light.system.cases.user.service.IUserRoleCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +29,7 @@ public class UserRoleController implements IUserRoleApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_USER_BIND_ROLES, type = "system")
     @PostMapping("/bind")
-    public ApiResponse<Void> bind(@RequestBody @Valid UserBindRolesReq req) {
+    public ApiResponse<Void> bind(@RequestBody @Valid UserBindRolesParam req) {
         userRoleCase.bind(req);
         return ApiResponse.ok();
     }
@@ -40,7 +40,7 @@ public class UserRoleController implements IUserRoleApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_USER_UNBIND_ROLES, type = "system")
     @PostMapping("/unbind")
-    public ApiResponse<Void> unbind(@RequestBody @Valid UserBindRolesReq req) {
+    public ApiResponse<Void> unbind(@RequestBody @Valid UserBindRolesParam req) {
         userRoleCase.unbind(req);
         return ApiResponse.ok();
     }

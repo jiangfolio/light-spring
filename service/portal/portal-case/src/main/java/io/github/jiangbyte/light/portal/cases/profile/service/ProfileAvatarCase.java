@@ -5,7 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.infrastructure.storage.FileTypeValidator;
 import io.github.jiangbyte.light.infrastructure.storage.ObjectKeys;
 import io.github.jiangbyte.light.infrastructure.storage.StorageManager;
-import io.github.jiangbyte.light.portal.api.profile.dto.ProfileAvatarUpdateReq;
+import io.github.jiangbyte.light.portal.api.profile.param.ProfileAvatarUpdateParam;
 import io.github.jiangbyte.light.portal.domain.profile.adapter.repository.IProfileRepository;
 import io.github.jiangbyte.light.portal.domain.profile.model.entity.ProfileAvatarFileEntity;
 import io.github.jiangbyte.light.portal.domain.profile.model.entity.ProfileEntity;
@@ -13,7 +13,6 @@ import io.github.jiangbyte.light.portal.domain.profile.service.IProfileService;
 import io.github.jiangbyte.light.portal.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.portal.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.util.IdUtil;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -51,7 +50,7 @@ public class ProfileAvatarCase implements IProfileAvatarCase {
     @Override
     public ResponseEntity<Resource> get(String id) {
         // 1. 解析并校验用户 ID
-        long userId = IdUtil.requireLong(id, "id");
+        long userId = Long.parseLong(id.trim());
         ProfileEntity user = repository.findById(userId).orElse(null);
         if (user == null || StrUtil.isBlank(user.getAvatar())) {
             throw BizException.of(404, "头像不存在");
@@ -115,7 +114,7 @@ public class ProfileAvatarCase implements IProfileAvatarCase {
      * 更新当前用户头像 object_key（本人上传且 biz_type=avatar，biz/ 前缀）。
      */
     @Override
-    public void update(ProfileAvatarUpdateReq req) {
+    public void update(ProfileAvatarUpdateParam req) {
         // 1. 规范化 key 并强制 biz/ 前缀
         String avatarKey;
         try {

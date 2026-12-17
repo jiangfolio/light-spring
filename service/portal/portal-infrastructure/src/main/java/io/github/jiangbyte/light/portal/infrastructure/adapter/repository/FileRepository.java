@@ -1,11 +1,13 @@
 package io.github.jiangbyte.light.portal.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.portal.domain.file.adapter.repository.IFileRepository;
 import io.github.jiangbyte.light.portal.domain.file.model.entity.BizFileEntity;
 import io.github.jiangbyte.light.portal.domain.file.model.entity.BizFileUploadEntity;
-import io.github.jiangbyte.light.portal.infrastructure.convert.FilePoConvert;
 import io.github.jiangbyte.light.portal.infrastructure.dao.file.BizFileMapper;
 import io.github.jiangbyte.light.portal.infrastructure.dao.file.BizFileUploadMapper;
 import io.github.jiangbyte.light.portal.infrastructure.dao.file.po.BizFile;
@@ -26,34 +28,31 @@ public class FileRepository implements IFileRepository {
 
     private final BizFileMapper bizFileMapper;
     private final BizFileUploadMapper bizFileUploadMapper;
-    private final FilePoConvert convert;
 
     @Override
     public long save(BizFileEntity file) {
-        BizFile po = convert.toPo(file);
+        BizFile po = BeanUtil.toBean(file, BizFile.class);
         bizFileMapper.insert(po);
         return po.getId();
     }
 
     @Override
     public void update(BizFileEntity file) {
-        bizFileMapper.updateById(convert.toPo(file));
+        bizFileMapper.updateById(BeanUtil.toBean(file, BizFile.class));
     }
 
     @Override
     public BizFileEntity findById(long id) {
         BizFile po = bizFileMapper.selectById(id);
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, BizFileEntity.class);
     }
 
     @Override
     public BizFileEntity findByObjectKey(String objectKey) {
         BizFile po =
                 bizFileMapper.selectOne(
-                        new LambdaQueryWrapper<BizFile>()
-                                .eq(BizFile::getObjectKey, objectKey)
-                                .last("LIMIT 1"));
-        return po == null ? null : convert.toEntity(po);
+                        new LambdaQueryWrapper<BizFile>().eq(BizFile::getObjectKey, objectKey));
+        return po == null ? null : BeanUtil.toBean(po, BizFileEntity.class);
     }
 
     @Override
@@ -63,7 +62,7 @@ public class FileRepository implements IFileRepository {
 
     @Override
     public long saveUpload(BizFileUploadEntity upload) {
-        BizFileUpload po = convert.toPo(upload);
+        BizFileUpload po = BeanUtil.toBean(upload, BizFileUpload.class);
         bizFileUploadMapper.insert(po);
         return po.getId();
     }
@@ -74,7 +73,7 @@ public class FileRepository implements IFileRepository {
                 bizFileUploadMapper.selectOne(
                         new LambdaQueryWrapper<BizFileUpload>()
                                 .eq(BizFileUpload::getUploadId, uploadId));
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, BizFileUploadEntity.class);
     }
 
     @Override
@@ -94,15 +93,16 @@ public class FileRepository implements IFileRepository {
     public List<BizFileUploadEntity> findExpiredUploading(LocalDateTime now, int limit) {
         int capped = Math.max(limit, 1);
         return bizFileUploadMapper
-                .selectList(
+                .selectPage(
+                        new Page<>(1, capped, false),
                         new LambdaQueryWrapper<BizFileUpload>()
                                 .eq(
                                         BizFileUpload::getStatus,
                                         BizFileUploadEntity.STATUS_UPLOADING)
-                                .lt(BizFileUpload::getExpireAt, now)
-                                .last("LIMIT " + capped))
+                                .lt(BizFileUpload::getExpireAt, now))
+                .getRecords()
                 .stream()
-                .map(convert::toEntity)
+                .map(po -> BeanUtil.toBean(po, BizFileUploadEntity.class))
                 .toList();
     }
 

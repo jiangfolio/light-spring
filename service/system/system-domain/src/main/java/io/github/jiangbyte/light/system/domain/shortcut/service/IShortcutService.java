@@ -1,6 +1,6 @@
 package io.github.jiangbyte.light.system.domain.shortcut.service;
 
-import io.github.jiangbyte.light.system.domain.shortcut.model.valobj.ResourceNode;
+import io.github.jiangbyte.light.system.domain.shortcut.model.valobj.ResourceNodeResult;
 
 import java.util.Map;
 
@@ -13,7 +13,7 @@ public interface IShortcutService {
     int maxPerUser();
 
     /** 资源须存在且为启用中的菜单；返回只读资源模型。 */
-    ResourceNode requireSelectableMenu(long resourceId);
+    ResourceNodeResult requireSelectableMenu(long resourceId);
 
     /** 资源须在当前用户资源树内（防钉无权限项）。 */
     void requireOwnership(long userId, long resourceId);
@@ -25,5 +25,5 @@ public interface IShortcutService {
     void requireNotDuplicate(long userId, long resourceId);
 
     /** 自叶到根拼接完整路由（对齐 gozero resolveFullPath）。 */
-    String resolveFullPath(Map<Long, ResourceNode> resources, long resourceId);
+    String resolveFullPath(Map<Long, ResourceNodeResult> resources, long resourceId);
 }

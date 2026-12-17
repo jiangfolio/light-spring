@@ -1,14 +1,13 @@
 package io.github.jiangbyte.light.system.api.notice;
 
-import io.github.jiangbyte.light.system.api.notice.dto.NoticeCreateReq;
-import io.github.jiangbyte.light.system.api.notice.dto.NoticeDetailQuery;
-import io.github.jiangbyte.light.system.api.notice.dto.NoticeInfo;
-import io.github.jiangbyte.light.system.api.notice.dto.NoticePageQuery;
-import io.github.jiangbyte.light.system.api.notice.dto.NoticeUpdateReq;
+import io.github.jiangbyte.light.system.api.notice.param.NoticeCreateParam;
+import io.github.jiangbyte.light.system.api.notice.param.NoticeDetailParam;
+import io.github.jiangbyte.light.system.api.notice.result.NoticeResult;
+import io.github.jiangbyte.light.system.api.notice.param.NoticePageParam;
+import io.github.jiangbyte.light.system.api.notice.param.NoticeUpdateParam;
 import io.github.jiangbyte.light.types.page.PageResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
-import io.github.jiangbyte.light.types.response.IdResp;
-import io.github.jiangbyte.light.types.response.IdsReq;
+import io.github.jiangbyte.light.types.response.IdsParam;
 
 /**
  * 通知公告管理 HTTP 契约。
@@ -18,25 +17,25 @@ public interface INoticeApi {
     /**
      * 公告-创建。
      */
-    ApiResponse<IdResp> create(NoticeCreateReq req);
+    ApiResponse<Void> create(NoticeCreateParam req);
 
     /**
      * 公告-删除。
      */
-    ApiResponse<Void> delete(IdsReq req);
+    ApiResponse<Void> delete(IdsParam req);
 
     /**
      * 公告-详情。
      */
-    ApiResponse<NoticeInfo> detail(NoticeDetailQuery query);
+    ApiResponse<NoticeResult> detail(NoticeDetailParam query);
 
     /**
      * 公告-分页列表。
      */
-    ApiResponse<PageResult<NoticeInfo>> page(NoticePageQuery query);
+    ApiResponse<PageResult<NoticeResult>> page(NoticePageParam query);
 
     /**
      * 公告-更新。
      */
-    ApiResponse<Void> update(NoticeUpdateReq req);
+    ApiResponse<Void> update(NoticeUpdateParam req);
 }

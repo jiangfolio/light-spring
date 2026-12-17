@@ -11,19 +11,19 @@ import java.util.List;
 public interface IDictTypeCase {
 
     /** 创建字典类型。 */
-    DictEntity createType(
-            String dictCode, String label, String sort, String status, String remark);
+    void createType(
+            String dictCode, String label, Integer sort, Integer status, String remark);
 
     /** 删除字典类型。 */
-    void deleteTypes(List<String> ids);
+    void deleteTypes(List<Long> ids);
 
     /** 字典类型详情。 */
-    DictEntity getType(String id);
+    DictEntity getType(Long id);
 
     /** 字典类型分页列表。 */
     PageResult<DictEntity> pageTypes(
-            String page, String pageSize, String dictCode, String label, String status);
+            Long page, Long pageSize, String dictCode, String label, Integer status);
 
     /** 更新字典类型。 */
-    void updateType(String id, String label, String sort, String status, String remark);
+    void updateType(Long id, String label, Integer sort, Integer status, String remark);
 }

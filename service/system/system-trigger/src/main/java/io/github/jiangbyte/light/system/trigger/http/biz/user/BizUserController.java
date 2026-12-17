@@ -2,18 +2,17 @@ package io.github.jiangbyte.light.system.trigger.http.biz.user;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.system.api.biz.user.IBizUserApi;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserCreateReq;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserDetailQuery;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserItem;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserPageQuery;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserUnlockReq;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserUpdateReq;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserCreateParam;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserDetailParam;
+import io.github.jiangbyte.light.system.api.biz.user.result.BizUserResult;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserPageParam;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserUnlockParam;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserUpdateParam;
 import io.github.jiangbyte.light.system.cases.biz.user.service.IBizUserCase;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.types.page.PageResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
-import io.github.jiangbyte.light.types.response.IdResp;
-import io.github.jiangbyte.light.types.response.IdsReq;
+import io.github.jiangbyte.light.types.response.IdsParam;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,8 +37,9 @@ public class BizUserController implements IBizUserApi {
     @Override
     @SaCheckPermission(value = Perm.BIZ_USER_CREATE, type = "system")
     @PostMapping("/create")
-    public ApiResponse<IdResp> create(@RequestBody @Valid BizUserCreateReq req) {
-        return ApiResponse.ok(bizUserCase.create(req));
+    public ApiResponse<Void> create(@RequestBody @Valid BizUserCreateParam req) {
+        bizUserCase.create(req);
+        return ApiResponse.ok();
     }
 
     /**
@@ -48,7 +48,7 @@ public class BizUserController implements IBizUserApi {
     @Override
     @SaCheckPermission(value = Perm.BIZ_USER_DELETE, type = "system")
     @PostMapping("/delete")
-    public ApiResponse<Void> delete(@RequestBody @Valid IdsReq req) {
+    public ApiResponse<Void> delete(@RequestBody @Valid IdsParam req) {
         bizUserCase.delete(req);
         return ApiResponse.ok();
     }
@@ -59,7 +59,7 @@ public class BizUserController implements IBizUserApi {
     @Override
     @SaCheckPermission(value = Perm.BIZ_USER_DETAIL, type = "system")
     @GetMapping("/detail")
-    public ApiResponse<BizUserItem> detail(BizUserDetailQuery query) {
+    public ApiResponse<BizUserResult> detail(BizUserDetailParam query) {
         return ApiResponse.ok(bizUserCase.detail(query));
     }
 
@@ -69,7 +69,7 @@ public class BizUserController implements IBizUserApi {
     @Override
     @SaCheckPermission(value = Perm.BIZ_USER_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<BizUserItem>> page(BizUserPageQuery query) {
+    public ApiResponse<PageResult<BizUserResult>> page(BizUserPageParam query) {
         return ApiResponse.ok(bizUserCase.page(query));
     }
 
@@ -79,7 +79,7 @@ public class BizUserController implements IBizUserApi {
     @Override
     @SaCheckPermission(value = Perm.BIZ_USER_UPDATE, type = "system")
     @PostMapping("/unlock")
-    public ApiResponse<Void> unlock(@RequestBody @Valid BizUserUnlockReq req) {
+    public ApiResponse<Void> unlock(@RequestBody @Valid BizUserUnlockParam req) {
         bizUserCase.unlock(req);
         return ApiResponse.ok();
     }
@@ -90,7 +90,7 @@ public class BizUserController implements IBizUserApi {
     @Override
     @SaCheckPermission(value = Perm.BIZ_USER_UPDATE, type = "system")
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid BizUserUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid BizUserUpdateParam req) {
         bizUserCase.update(req);
         return ApiResponse.ok();
     }

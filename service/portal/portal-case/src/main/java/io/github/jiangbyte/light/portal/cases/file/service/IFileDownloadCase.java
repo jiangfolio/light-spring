@@ -1,6 +1,6 @@
 package io.github.jiangbyte.light.portal.cases.file.service;
 
-import io.github.jiangbyte.light.portal.api.file.dto.FileDownloadUrlResp;
+import io.github.jiangbyte.light.portal.api.file.result.FileDownloadUrlResult;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 
@@ -28,5 +28,5 @@ public interface IFileDownloadCase {
     /**
      * 按文件记录 ID 生成限时签名下载 URL（仅记录归属人可取）。
      */
-    FileDownloadUrlResp downloadUrl(String id);
+    FileDownloadUrlResult downloadUrl(String id);
 }

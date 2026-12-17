@@ -20,40 +20,40 @@ public class NoticeCase implements INoticeCase {
 
     @Override
     public long create(
-            String title, String content, String type, String side, String sort, String remark) {
+            String title, String content, String type, String side, Integer sort, String remark) {
         return noticeService.create(title, content, type, side, sort, remark);
     }
 
     @Override
-    public void delete(List<String> ids) {
+    public void delete(List<Long> ids) {
         noticeService.delete(ids);
     }
 
     @Override
-    public NoticeEntity detail(String id) {
+    public NoticeEntity detail(Long id) {
         return noticeService.detail(id);
     }
 
     @Override
     public PageResult<NoticeEntity> page(
-            String page,
-            String pageSize,
+            Long page,
+            Long pageSize,
             String side,
             String title,
             String type,
-            String status) {
+            Integer status) {
         return noticeService.page(page, pageSize, side, title, type, status);
     }
 
     @Override
     public void update(
-            String id,
+            Long id,
             String title,
             String content,
             String type,
-            String status,
+            Integer status,
             String side,
-            String sort,
+            Integer sort,
             String remark) {
         noticeService.update(id, title, content, type, status, side, sort, remark);
     }

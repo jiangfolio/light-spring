@@ -1,9 +1,9 @@
 package io.github.jiangbyte.light.system.cases.audit.service;
 
-import io.github.jiangbyte.light.system.api.audit.dto.AuditLoginItem;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditLoginMyPageQuery;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditOperItem;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditOperMyPageQuery;
+import io.github.jiangbyte.light.system.api.audit.result.AuditLoginResult;
+import io.github.jiangbyte.light.system.api.audit.param.AuditLoginMyPageParam;
+import io.github.jiangbyte.light.system.api.audit.result.AuditOperResult;
+import io.github.jiangbyte.light.system.api.audit.param.AuditOperMyPageParam;
 import io.github.jiangbyte.light.types.page.PageResult;
 
 /**
@@ -14,10 +14,10 @@ public interface IAuditMyCase {
     /**
      * 我的登录日志分页。
      */
-    PageResult<AuditLoginItem> loginPage(AuditLoginMyPageQuery query);
+    PageResult<AuditLoginResult> loginPage(AuditLoginMyPageParam query);
 
     /**
      * 我的操作日志分页。
      */
-    PageResult<AuditOperItem> operPage(AuditOperMyPageQuery query);
+    PageResult<AuditOperResult> operPage(AuditOperMyPageParam query);
 }

@@ -1,11 +1,13 @@
 package io.github.jiangbyte.light.system.trigger.http.notice;
 
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.domain.notice.model.entity.NoticeEntity;
 import io.github.jiangbyte.light.types.page.PageResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.api.notice.INoticePublishedApi;
-import io.github.jiangbyte.light.system.api.notice.dto.NoticeDetailQuery;
-import io.github.jiangbyte.light.system.api.notice.dto.NoticeInfo;
-import io.github.jiangbyte.light.system.api.notice.dto.NoticePublishedPageQuery;
+import io.github.jiangbyte.light.system.api.notice.param.NoticeDetailParam;
+import io.github.jiangbyte.light.system.api.notice.result.NoticeResult;
+import io.github.jiangbyte.light.system.api.notice.param.NoticePublishedPageParam;
 import io.github.jiangbyte.light.system.cases.notice.service.INoticePublishedCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,17 +23,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class NoticePublishedController implements INoticePublishedApi {
 
     private final INoticePublishedCase noticePublishedCase;
-    private final NoticeConvert noticeConvert;
 
     /**
      * 公告-已发布公告详情。
      */
     @Override
     @GetMapping("/detail")
-    public ApiResponse<NoticeInfo> detail(NoticeDetailQuery query) {
-        return ApiResponse.ok(
-                noticeConvert.toPublishedInfo(
-                        noticePublishedCase.publishedDetail(query.getId())));
+    public ApiResponse<NoticeResult> detail(NoticeDetailParam query) {
+        return ApiResponse.ok(toPublishedInfo(noticePublishedCase.publishedDetail(query.getId())));
     }
 
     /**
@@ -39,14 +38,22 @@ public class NoticePublishedController implements INoticePublishedApi {
      */
     @Override
     @GetMapping("/page")
-    public ApiResponse<PageResult<NoticeInfo>> page(NoticePublishedPageQuery query) {
+    public ApiResponse<PageResult<NoticeResult>> page(NoticePublishedPageParam query) {
+        PageResult<NoticeEntity> source =
+                noticePublishedCase.publishedPage(
+                        query.getPage(),
+                        query.getPage_size(),
+                        query.getSide(),
+                        query.getTitle(),
+                        query.getType());
         return ApiResponse.ok(
-                noticeConvert.toPublishedInfoPage(
-                        noticePublishedCase.publishedPage(
-                                query.getPage(),
-                                query.getPage_size(),
-                                query.getSide(),
-                                query.getTitle(),
-                                query.getType())));
+                source.withItems(source.getItems().stream().map(this::toPublishedInfo).toList()));
+    }
+
+    private NoticeResult toPublishedInfo(NoticeEntity notice) {
+        NoticeResult item = BeanUtil.toBean(notice, NoticeResult.class);
+        item.setCreatedBy(null);
+        item.setUpdatedBy(null);
+        return item;
     }
 }

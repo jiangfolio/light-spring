@@ -5,11 +5,11 @@ import io.github.jiangbyte.light.types.page.PageResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.api.config.IConfigManageApi;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigDetailQuery;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigItem;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigPageQuery;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigPublicResp;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigUpdateReq;
+import io.github.jiangbyte.light.system.api.config.param.ConfigDetailParam;
+import io.github.jiangbyte.light.system.api.config.result.ConfigResult;
+import io.github.jiangbyte.light.system.api.config.param.ConfigPageParam;
+import io.github.jiangbyte.light.system.api.config.result.ConfigPublicResult;
+import io.github.jiangbyte.light.system.api.config.param.ConfigUpdateParam;
 import io.github.jiangbyte.light.system.cases.config.service.IConfigManageCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +35,7 @@ public class ConfigManageController implements IConfigManageApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_CONFIG_DETAIL, type = "system")
     @GetMapping("/detail")
-    public ApiResponse<ConfigItem> detail(ConfigDetailQuery query) {
+    public ApiResponse<ConfigResult> detail(ConfigDetailParam query) {
         return ApiResponse.ok(configManageCase.detail(query));
     }
 
@@ -45,7 +45,7 @@ public class ConfigManageController implements IConfigManageApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_CONFIG_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<ConfigItem>> page(ConfigPageQuery query) {
+    public ApiResponse<PageResult<ConfigResult>> page(ConfigPageParam query) {
         return ApiResponse.ok(configManageCase.page(query));
     }
 
@@ -54,7 +54,7 @@ public class ConfigManageController implements IConfigManageApi {
      */
     @Override
     @GetMapping("/public")
-    public ApiResponse<ConfigPublicResp> publicConfigs() {
+    public ApiResponse<ConfigPublicResult> publicConfigs() {
         return ApiResponse.ok(configManageCase.publicConfigs());
     }
 
@@ -64,7 +64,7 @@ public class ConfigManageController implements IConfigManageApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_CONFIG_UPDATE, type = "system")
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid ConfigUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid ConfigUpdateParam req) {
         configManageCase.update(req);
         return ApiResponse.ok();
     }

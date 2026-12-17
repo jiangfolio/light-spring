@@ -2,7 +2,7 @@ package io.github.jiangbyte.light.system.trigger.http.file;
 
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.api.file.IFileHeadApi;
-import io.github.jiangbyte.light.system.api.file.dto.FileHeadResp;
+import io.github.jiangbyte.light.system.api.file.result.FileHeadResult;
 import io.github.jiangbyte.light.system.cases.file.service.IFileHeadCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,7 +25,7 @@ public class FileHeadController implements IFileHeadApi {
      */
     @Override
     @GetMapping("/file/head")
-    public ApiResponse<FileHeadResp> head(@RequestParam(name = "key") String key) {
+    public ApiResponse<FileHeadResult> head(@RequestParam(name = "key") String key) {
         return ApiResponse.ok(fileHeadCase.head(key));
     }
 }

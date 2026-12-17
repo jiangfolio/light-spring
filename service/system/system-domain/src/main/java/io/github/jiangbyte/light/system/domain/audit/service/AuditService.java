@@ -5,7 +5,6 @@ import io.github.jiangbyte.light.system.domain.audit.adapter.port.IAuditHashPort
 import io.github.jiangbyte.light.system.domain.audit.model.entity.LoginLogEntity;
 import io.github.jiangbyte.light.system.domain.audit.model.entity.OperLogEntity;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.util.IdUtil;
 import io.github.jiangbyte.light.types.util.TimeUtil;
 
 import java.time.Duration;
@@ -39,9 +38,9 @@ public class AuditService implements IAuditService {
     private final IAuditHashPort hashPort;
 
     @Override
-    public int resolveIntegrityLimit(String raw) {
+    public int resolveIntegrityLimit(Long raw) {
         // 默认 200，非法/小于 1 回落默认，上限 2000
-        int limit = IdUtil.toInt(raw, "limit", DEFAULT_LIMIT);
+        int limit = raw == null ? DEFAULT_LIMIT : raw.intValue();
         if (limit < 1) {
             limit = DEFAULT_LIMIT;
         }

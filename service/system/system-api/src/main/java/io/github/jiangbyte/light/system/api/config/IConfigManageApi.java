@@ -1,10 +1,10 @@
 package io.github.jiangbyte.light.system.api.config;
 
-import io.github.jiangbyte.light.system.api.config.dto.ConfigDetailQuery;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigItem;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigPageQuery;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigPublicResp;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigUpdateReq;
+import io.github.jiangbyte.light.system.api.config.param.ConfigDetailParam;
+import io.github.jiangbyte.light.system.api.config.result.ConfigResult;
+import io.github.jiangbyte.light.system.api.config.param.ConfigPageParam;
+import io.github.jiangbyte.light.system.api.config.result.ConfigPublicResult;
+import io.github.jiangbyte.light.system.api.config.param.ConfigUpdateParam;
 import io.github.jiangbyte.light.types.page.PageResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 
@@ -16,20 +16,20 @@ public interface IConfigManageApi {
     /**
      * 配置-详情。
      */
-    ApiResponse<ConfigItem> detail(ConfigDetailQuery query);
+    ApiResponse<ConfigResult> detail(ConfigDetailParam query);
 
     /**
      * 配置-分页列表。
      */
-    ApiResponse<PageResult<ConfigItem>> page(ConfigPageQuery query);
+    ApiResponse<PageResult<ConfigResult>> page(ConfigPageParam query);
 
     /**
      * 配置-公开访问（公开端点，硬编码白名单）。
      */
-    ApiResponse<ConfigPublicResp> publicConfigs();
+    ApiResponse<ConfigPublicResult> publicConfigs();
 
     /**
      * 配置-更新（敏感键需二次确认）。
      */
-    ApiResponse<Void> update(ConfigUpdateReq req);
+    ApiResponse<Void> update(ConfigUpdateParam req);
 }

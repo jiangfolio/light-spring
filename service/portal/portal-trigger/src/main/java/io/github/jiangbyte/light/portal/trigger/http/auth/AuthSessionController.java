@@ -4,13 +4,13 @@ import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.portal.api.auth.IAuthSessionApi;
-import io.github.jiangbyte.light.portal.api.auth.dto.CaptchaResp;
-import io.github.jiangbyte.light.portal.api.auth.dto.LoginReq;
-import io.github.jiangbyte.light.portal.api.auth.dto.LoginResp;
-import io.github.jiangbyte.light.portal.api.auth.dto.PublicKeyResp;
-import io.github.jiangbyte.light.portal.api.auth.dto.ReauthReq;
-import io.github.jiangbyte.light.portal.api.auth.dto.ReauthResp;
-import io.github.jiangbyte.light.portal.api.auth.dto.RegisterReq;
+import io.github.jiangbyte.light.portal.api.auth.result.CaptchaResult;
+import io.github.jiangbyte.light.portal.api.auth.param.LoginParam;
+import io.github.jiangbyte.light.portal.api.auth.result.LoginResult;
+import io.github.jiangbyte.light.portal.api.auth.result.PublicKeyResult;
+import io.github.jiangbyte.light.portal.api.auth.param.ReauthParam;
+import io.github.jiangbyte.light.portal.api.auth.result.ReauthResult;
+import io.github.jiangbyte.light.portal.api.auth.param.RegisterParam;
 import io.github.jiangbyte.light.portal.cases.auth.service.IAuthSessionCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,7 +35,7 @@ public class AuthSessionController implements IAuthSessionApi {
     @SaIgnore
     @Override
     @GetMapping("/captcha")
-    public ApiResponse<CaptchaResp> captcha() {
+    public ApiResponse<CaptchaResult> captcha() {
         return ApiResponse.ok(authSessionCase.captcha());
     }
 
@@ -45,7 +45,7 @@ public class AuthSessionController implements IAuthSessionApi {
     @SaIgnore
     @Override
     @PostMapping("/login")
-    public ApiResponse<LoginResp> login(@RequestBody LoginReq req) {
+    public ApiResponse<LoginResult> login(@RequestBody LoginParam req) {
         return ApiResponse.ok(authSessionCase.login(req));
     }
 
@@ -55,7 +55,7 @@ public class AuthSessionController implements IAuthSessionApi {
     @SaIgnore
     @Override
     @PostMapping("/register")
-    public ApiResponse<Void> register(@RequestBody RegisterReq req) {
+    public ApiResponse<Void> register(@RequestBody RegisterParam req) {
         authSessionCase.register(req);
         return ApiResponse.ok();
     }
@@ -77,7 +77,7 @@ public class AuthSessionController implements IAuthSessionApi {
     @SaIgnore
     @Override
     @GetMapping("/public/key")
-    public ApiResponse<PublicKeyResp> publicKey() {
+    public ApiResponse<PublicKeyResult> publicKey() {
         return ApiResponse.ok(authSessionCase.publicKey());
     }
 
@@ -87,7 +87,7 @@ public class AuthSessionController implements IAuthSessionApi {
     @SaCheckLogin(type = "portal")
     @Override
     @PostMapping("/reauth")
-    public ApiResponse<ReauthResp> reauth(@RequestBody ReauthReq req) {
+    public ApiResponse<ReauthResult> reauth(@RequestBody ReauthParam req) {
         return ApiResponse.ok(authSessionCase.reauth(req));
     }
 }

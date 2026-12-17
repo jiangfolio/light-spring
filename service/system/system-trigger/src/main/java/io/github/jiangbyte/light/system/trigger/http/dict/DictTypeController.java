@@ -1,17 +1,17 @@
 package io.github.jiangbyte.light.system.trigger.http.dict;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.types.page.PageResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
-import io.github.jiangbyte.light.types.response.IdResp;
-import io.github.jiangbyte.light.types.response.IdsReq;
+import io.github.jiangbyte.light.types.response.IdsParam;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.api.dict.IDictTypeApi;
-import io.github.jiangbyte.light.system.api.dict.dto.DictDetailQuery;
-import io.github.jiangbyte.light.system.api.dict.dto.DictInfo;
-import io.github.jiangbyte.light.system.api.dict.dto.DictTypeCreateReq;
-import io.github.jiangbyte.light.system.api.dict.dto.DictTypePageQuery;
-import io.github.jiangbyte.light.system.api.dict.dto.DictTypeUpdateReq;
+import io.github.jiangbyte.light.system.api.dict.param.DictDetailParam;
+import io.github.jiangbyte.light.system.api.dict.result.DictResult;
+import io.github.jiangbyte.light.system.api.dict.param.DictTypeCreateParam;
+import io.github.jiangbyte.light.system.api.dict.param.DictTypePageParam;
+import io.github.jiangbyte.light.system.api.dict.param.DictTypeUpdateParam;
 import io.github.jiangbyte.light.system.cases.dict.service.IDictTypeCase;
 import io.github.jiangbyte.light.system.domain.dict.model.entity.DictEntity;
 import jakarta.validation.Valid;
@@ -31,7 +31,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class DictTypeController implements IDictTypeApi {
 
     private final IDictTypeCase dictTypeCase;
-    private final DictConvert dictConvert;
 
     /**
      * 字典-创建（类型）。
@@ -39,15 +38,14 @@ public class DictTypeController implements IDictTypeApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_DICT_CREATE, type = "system")
     @PostMapping("/create")
-    public ApiResponse<IdResp> create(@RequestBody @Valid DictTypeCreateReq req) {
-        DictEntity type =
-                dictTypeCase.createType(
-                        req.getDictCode(),
-                        req.getLabel(),
-                        req.getSort(),
-                        req.getStatus(),
-                        req.getRemark());
-        return ApiResponse.ok(IdResp.of(type.getId()));
+    public ApiResponse<Void> create(@RequestBody @Valid DictTypeCreateParam req) {
+        dictTypeCase.createType(
+                req.getDictCode(),
+                req.getLabel(),
+                req.getSort(),
+                req.getStatus(),
+                req.getRemark());
+        return ApiResponse.ok();
     }
 
     /**
@@ -56,7 +54,7 @@ public class DictTypeController implements IDictTypeApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_DICT_DELETE, type = "system")
     @PostMapping("/delete")
-    public ApiResponse<Void> delete(@RequestBody @Valid IdsReq req) {
+    public ApiResponse<Void> delete(@RequestBody @Valid IdsParam req) {
         dictTypeCase.deleteTypes(req.getIds());
         return ApiResponse.ok();
     }
@@ -67,8 +65,8 @@ public class DictTypeController implements IDictTypeApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_DICT_DETAIL, type = "system")
     @GetMapping("/detail")
-    public ApiResponse<DictInfo> detail(DictDetailQuery query) {
-        return ApiResponse.ok(dictConvert.toInfo(dictTypeCase.getType(query.getId())));
+    public ApiResponse<DictResult> detail(DictDetailParam query) {
+        return ApiResponse.ok(BeanUtil.toBean(dictTypeCase.getType(query.getId()), DictResult.class));
     }
 
     /**
@@ -77,7 +75,7 @@ public class DictTypeController implements IDictTypeApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_DICT_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<DictInfo>> page(DictTypePageQuery query) {
+    public ApiResponse<PageResult<DictResult>> page(DictTypePageParam query) {
         PageResult<DictEntity> result =
                 dictTypeCase.pageTypes(
                         query.getPage(),
@@ -85,7 +83,11 @@ public class DictTypeController implements IDictTypeApi {
                         query.getDict_code(),
                         query.getLabel(),
                         query.getStatus());
-        return ApiResponse.ok(dictConvert.toInfoPage(result));
+        return ApiResponse.ok(
+                result.withItems(
+                        result.getItems().stream()
+                                .map(row -> BeanUtil.toBean(row, DictResult.class))
+                                .toList()));
     }
 
     /**
@@ -94,7 +96,7 @@ public class DictTypeController implements IDictTypeApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_DICT_UPDATE, type = "system")
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid DictTypeUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid DictTypeUpdateParam req) {
         dictTypeCase.updateType(
                 req.getId(),
                 req.getLabel(),

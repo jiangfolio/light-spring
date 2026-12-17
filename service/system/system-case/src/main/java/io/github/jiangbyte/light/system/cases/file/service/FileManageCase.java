@@ -3,10 +3,10 @@ package io.github.jiangbyte.light.system.cases.file.service;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.infrastructure.storage.StorageManager;
-import io.github.jiangbyte.light.system.api.file.dto.FileDeleteReq;
-import io.github.jiangbyte.light.system.api.file.dto.FileInfo;
-import io.github.jiangbyte.light.system.api.file.dto.FilePageResp;
-import io.github.jiangbyte.light.system.cases.file.convert.FileInfoConvert;
+import io.github.jiangbyte.light.system.api.file.param.FileDeleteParam;
+import io.github.jiangbyte.light.system.api.file.result.FileResult;
+import io.github.jiangbyte.light.system.api.file.result.FilePageResult;
+import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.system.domain.file.adapter.repository.IFileRepository;
 import io.github.jiangbyte.light.system.domain.file.model.entity.BizFileEntity;
 import io.github.jiangbyte.light.system.domain.file.model.entity.SysFileEntity;
@@ -14,9 +14,8 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IDataScopePort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageQuery;
+import io.github.jiangbyte.light.types.page.PageParam;
 import io.github.jiangbyte.light.types.page.PageResult;
-import io.github.jiangbyte.light.types.util.IdUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,7 +39,6 @@ public class FileManageCase implements IFileManageCase {
     private final IFileRepository repository;
     private final StorageManager storageManager;
     private final IDataScopePort dataScopeSupport;
-    private final FileInfoConvert fileInfoConvert;
     private final ICurrentUserPort currentUser;
     private final IAuditPort audit;
 
@@ -48,26 +46,26 @@ public class FileManageCase implements IFileManageCase {
      * 分页列表：biz 有权限即可看全量；sys 非全局仅看本人上传。
      */
     @Override
-    public FilePageResp page(
-            String page,
-            String pageSize,
+    public FilePageResult page(
+            Long page,
+            Long pageSize,
             String source,
             String originalName,
             String objectKey,
             String bizType) {
         // 1. 解析分页与来源
-        PageQuery.ResolvedPage p = PageQuery.of(page, pageSize);
+        PageParam.ResolvedPage p = PageParam.of(page, pageSize);
         String src = normalizeSource(source);
         // 2. 按来源查表
-        FilePageResp resp = new FilePageResp();
-        resp.setPage(String.valueOf(p.page()));
-        resp.setPageSize(String.valueOf(p.pageSize()));
-        List<FileInfo> items = new ArrayList<>();
+        FilePageResult resp = new FilePageResult();
+        resp.setPage(p.page());
+        resp.setPageSize(p.pageSize());
+        List<FileResult> items = new ArrayList<>();
         if (SOURCE_BIZ.equals(src)) {
             PageResult<BizFileEntity> result =
                     repository.pageBiz(p.page(), p.pageSize(), originalName, objectKey, bizType);
             for (BizFileEntity row : result.getItems()) {
-                items.add(fileInfoConvert.toBizInfo(row));
+                items.add(toBizInfo(row));
             }
             resp.setTotal(result.getTotal());
         } else {
@@ -81,7 +79,7 @@ public class FileManageCase implements IFileManageCase {
                     repository.pageSys(
                             p.page(), p.pageSize(), originalName, objectKey, bizType, createdBy);
             for (SysFileEntity row : result.getItems()) {
-                items.add(fileInfoConvert.toSysInfo(row));
+                items.add(toSysInfo(row));
             }
             resp.setTotal(result.getTotal());
         }
@@ -93,22 +91,22 @@ public class FileManageCase implements IFileManageCase {
      * 详情：sys 非属主且非全局 → 403。
      */
     @Override
-    public FileInfo detail(String id, String source) {
-        long fileId = IdUtil.requireLong(id, "id");
+    public FileResult detail(String id, String source) {
+        long fileId = Long.parseLong(id);
         String src = normalizeSource(source);
         if (SOURCE_BIZ.equals(src)) {
             BizFileEntity row = repository.findBizById(fileId);
             if (row == null) {
                 throw BizException.of(404, "文件不存在");
             }
-            return fileInfoConvert.toBizInfo(row);
+            return toBizInfo(row);
         }
         SysFileEntity row = repository.findSysById(fileId);
         if (row == null) {
             throw BizException.of(404, "文件不存在");
         }
         dataScopeSupport.assertAllowSysFile(row.getCreatedBy() == null ? 0 : row.getCreatedBy());
-        return fileInfoConvert.toSysInfo(row);
+        return toSysInfo(row);
     }
 
     /**
@@ -116,16 +114,13 @@ public class FileManageCase implements IFileManageCase {
      */
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public void delete(FileDeleteReq req) {
+    public void delete(FileDeleteParam req) {
         // 1. 校验入参
         if (req == null || req.getIds() == null || req.getIds().isEmpty()) {
             throw BizException.badRequest("ids 不能为空");
         }
         String src = normalizeSource(req.getSource());
-        List<Long> ids = new ArrayList<>();
-        for (String raw : req.getIds()) {
-            ids.add(IdUtil.requireLong(raw, "ids"));
-        }
+        List<Long> ids = new ArrayList<>(req.getIds());
         if (ids.size() > 1000) {
             throw BizException.badRequest("单次删除不能超过 1000 条");
         }
@@ -159,7 +154,7 @@ public class FileManageCase implements IFileManageCase {
      */
     @Override
     public String requireObjectKey(String id, String source) {
-        long fileId = IdUtil.requireLong(id, "id");
+        long fileId = Long.parseLong(id);
         String src = normalizeSource(source);
         if (SOURCE_BIZ.equals(src)) {
             BizFileEntity row = repository.findBizById(fileId);
@@ -189,6 +184,28 @@ public class FileManageCase implements IFileManageCase {
         } catch (Exception ex) {
             log.warn("删除对象失败（继续删元数据）, key={}, err={}", objectKey, ex.getMessage());
         }
+    }
+
+    private FileResult toSysInfo(SysFileEntity row) {
+        FileResult info = BeanUtil.toBean(row, FileResult.class);
+        info.setSource(SOURCE_SYS);
+        info.setMerkleSha256(StrUtil.blankToDefault(row.getMerkleSha256(), ""));
+        info.setProvider(StrUtil.blankToDefault(row.getProvider(), ""));
+        info.setAccessMode(StrUtil.blankToDefault(row.getAccessMode(), "private"));
+        info.setBizType(StrUtil.blankToDefault(row.getBizType(), ""));
+        info.setUrl(storageManager.settings().assemblePublicUrl(row.getObjectKey()));
+        return info;
+    }
+
+    private FileResult toBizInfo(BizFileEntity row) {
+        FileResult info = BeanUtil.toBean(row, FileResult.class);
+        info.setSource(SOURCE_BIZ);
+        info.setMerkleSha256(StrUtil.blankToDefault(row.getMerkleSha256(), ""));
+        info.setProvider(StrUtil.blankToDefault(row.getProvider(), ""));
+        info.setAccessMode(StrUtil.blankToDefault(row.getAccessMode(), "private"));
+        info.setBizType(StrUtil.blankToDefault(row.getBizType(), ""));
+        info.setUrl(storageManager.settings().assemblePublicUrl(row.getObjectKey()));
+        return info;
     }
 
     private String normalizeSource(String source) {

@@ -4,9 +4,9 @@ import cn.hutool.core.lang.Validator;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.infrastructure.auth.SaTokenKits;
-import io.github.jiangbyte.light.portal.api.auth.dto.ChangePasswordReq;
-import io.github.jiangbyte.light.portal.api.auth.dto.ForgotResetReq;
-import io.github.jiangbyte.light.portal.api.auth.dto.ForgotSendCodeReq;
+import io.github.jiangbyte.light.portal.api.auth.param.ChangePasswordParam;
+import io.github.jiangbyte.light.portal.api.auth.param.ForgotResetParam;
+import io.github.jiangbyte.light.portal.api.auth.param.ForgotSendCodeParam;
 import io.github.jiangbyte.light.portal.cases.config.PortalConfig;
 import io.github.jiangbyte.light.portal.domain.auth.adapter.repository.IAuthRepository;
 import io.github.jiangbyte.light.portal.domain.auth.model.entity.AuthUserEntity;
@@ -70,7 +70,7 @@ public class AuthPasswordCase implements IAuthPasswordCase {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void change(ChangePasswordReq req) {
+    public void change(ChangePasswordParam req) {
         // 1. 解密新旧密码（SM2）
         String oldPlain = passwordPort.decrypt(req.getOldPassword());
         String newPlain = passwordPort.decrypt(req.getNewPassword());
@@ -103,7 +103,7 @@ public class AuthPasswordCase implements IAuthPasswordCase {
      * 忘记密码-发送重置链接（公开；未绑定邮箱静默成功，避免账号枚举）。
      */
     @Override
-    public void forgotSendCode(ForgotSendCodeReq req) {
+    public void forgotSendCode(ForgotSendCodeParam req) {
         // 1. 图形验证码必校验（一次性，防刷）
         captchaVerifier.require(req.getCaptchaId(), req.getCaptchaCode());
         // 2. 邮箱格式校验（小写归一）
@@ -149,7 +149,7 @@ public class AuthPasswordCase implements IAuthPasswordCase {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void forgotReset(ForgotResetReq req) {
+    public void forgotReset(ForgotResetParam req) {
         // 1. 令牌必填并一次性消费
         String token = StrUtil.trimToEmpty(req.getToken());
         if (StrUtil.isBlank(token)) {

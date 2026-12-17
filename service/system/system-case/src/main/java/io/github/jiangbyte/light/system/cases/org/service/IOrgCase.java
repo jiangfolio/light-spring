@@ -12,27 +12,27 @@ public interface IOrgCase {
 
     /** 创建组织。 */
     OrgEntity create(
-            String parentId, String name, String code, String sort, String status);
+            Long parentId, String name, String code, Integer sort, Integer status);
 
     /** 批量删除组织。 */
-    void delete(List<String> ids);
+    void delete(List<Long> ids);
 
     /** 组织详情。 */
-    OrgEntity detail(String id);
+    OrgEntity detail(Long id);
 
     /** 组织分页列表。 */
     PageResult<OrgEntity> page(
-            String page, String pageSize, String name, String code, String status);
+            Long page, Long pageSize, String name, String code, Integer status);
 
     /** 组织树形扁平结果。 */
-    List<OrgEntity> tree(String name, String code, String status);
+    List<OrgEntity> tree(String name, String code, Integer status);
 
     /** 更新组织。 */
     void update(
-            String id,
-            String parentId,
+            Long id,
+            Long parentId,
             String name,
             String code,
-            String sort,
-            String status);
+            Integer sort,
+            Integer status);
 }

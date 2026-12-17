@@ -1,16 +1,15 @@
 package io.github.jiangbyte.light.system.cases.user.service;
 
 import cn.hutool.core.util.StrUtil;
-import io.github.jiangbyte.light.system.api.resource.dto.ResourceNode;
-import io.github.jiangbyte.light.system.api.user.dto.UserResourcesQuery;
-import io.github.jiangbyte.light.system.api.user.dto.UserResourcesResp;
-import io.github.jiangbyte.light.system.cases.user.convert.UserConvert;
+import io.github.jiangbyte.light.system.api.resource.result.ResourceNodeResult;
+import io.github.jiangbyte.light.system.api.user.param.UserResourcesParam;
+import io.github.jiangbyte.light.system.api.user.result.UserResourcesResult;
+import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.system.domain.user.adapter.repository.IUserRepository;
 import io.github.jiangbyte.light.system.domain.user.model.entity.ResourceEntity;
 import io.github.jiangbyte.light.system.domain.user.service.IUserService;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IRbacCachePort;
-import io.github.jiangbyte.light.types.util.IdUtil;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -33,24 +32,20 @@ public class UserResourceCase implements IUserResourceCase {
     private final IUserRepository repository;
     private final IUserService domainService;
     private final ICurrentUserPort currentUser;
-    private final UserConvert userConvert;
     private final IRbacCachePort rbacCache;
 
     /**
      * 查询用户资源树与权限码；user_id 缺省取当前登录人，且仅允许查询本人。
      */
     @Override
-    public UserResourcesResp resources(UserResourcesQuery query) {
+    public UserResourcesResult resources(UserResourcesParam query) {
         // 1. 确定目标用户；仅允许查询本人（对齐 gozero，防止越权读取他人资源树/权限）
         long current = currentUser.userId();
-        long userId =
-                StrUtil.isBlank(query.getUser_id())
-                        ? current
-                        : IdUtil.requireLong(query.getUser_id(), "user_id");
+        long userId = query.getUser_id() == null ? current : query.getUser_id();
         domainService.assertSelfOnlyResourceQuery(current, userId);
         // 1.1 资源树缓存（按用户代际）：命中即返回（对齐 gozero GetCachedResources）
         long gen = rbacCache.generation(userId);
-        UserResourcesResp cached = rbacCache.getResources(userId, gen, UserResourcesResp.class);
+        UserResourcesResult cached = rbacCache.getResources(userId, gen, UserResourcesResult.class);
         if (cached != null) {
             return cached;
         }
@@ -60,7 +55,7 @@ public class UserResourceCase implements IUserResourceCase {
         // 3. 角色批量取资源 ID（去重）
         Set<Long> resourceIds = repository.findResourceIdsByRoleIds(roleIds);
         // 4. 无任何资源时返回空态（保留结构，不静默丢字段）
-        UserResourcesResp resp = new UserResourcesResp();
+        UserResourcesResult resp = new UserResourcesResult();
         if (resourceIds.isEmpty()) {
             resp.setResources(new ArrayList<>());
             resp.setPerms(new ArrayList<>());
@@ -87,7 +82,7 @@ public class UserResourceCase implements IUserResourceCase {
                 resources.stream()
                         .map(ResourceEntity::getId)
                         .collect(Collectors.toCollection(LinkedHashSet::new));
-        List<ResourceNode> roots = new ArrayList<>();
+        List<ResourceNodeResult> roots = new ArrayList<>();
         for (ResourceEntity row : resources) {
             if (row.getParentId() == 0 || !present.contains(row.getParentId())) {
                 roots.add(toNode(row, byParent));
@@ -112,7 +107,7 @@ public class UserResourceCase implements IUserResourceCase {
     /**
      * 代际未变时回填资源树缓存并返回（避免覆盖更新后的新代际，对齐 gozero CacheResourcesAt）。
      */
-    private UserResourcesResp cacheResult(long userId, long gen, UserResourcesResp resp) {
+    private UserResourcesResult cacheResult(long userId, long gen, UserResourcesResult resp) {
         if (rbacCache.generation(userId) == gen) {
             rbacCache.setResources(userId, gen, resp);
         }
@@ -122,12 +117,14 @@ public class UserResourceCase implements IUserResourceCase {
     /**
      * 资源节点递归组装（分组保留查询顺序）。
      */
-    private ResourceNode toNode(
+    private ResourceNodeResult toNode(
             ResourceEntity row, Map<Long, List<ResourceEntity>> byParent) {
         // 1. 扁平字段交给 MapStruct
-        ResourceNode node = userConvert.toNode(row);
+        ResourceNodeResult node = BeanUtil.toBean(row, ResourceNodeResult.class);
+        node.setPermCode(cn.hutool.core.util.StrUtil.blankToDefault(row.getPermCode(), ""));
+        node.setChildren(new java.util.ArrayList<>());
         // 2. 子节点递归挂载
-        List<ResourceNode> children = new ArrayList<>();
+        List<ResourceNodeResult> children = new ArrayList<>();
         for (ResourceEntity child : byParent.getOrDefault(row.getId(), List.of())) {
             children.add(toNode(child, byParent));
         }

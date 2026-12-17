@@ -1,12 +1,12 @@
 package io.github.jiangbyte.light.system.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.system.domain.resource.adapter.repository.IResourceRepository;
 import io.github.jiangbyte.light.system.domain.resource.model.entity.ResourceEntity;
 import io.github.jiangbyte.light.system.domain.resource.model.valobj.ResourceType;
-import io.github.jiangbyte.light.system.infrastructure.convert.ResourcePoConvert;
 import io.github.jiangbyte.light.system.infrastructure.dao.resource.SysResourceMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.resource.po.SysResource;
 import io.github.jiangbyte.light.system.infrastructure.dao.role.RelRoleResourceMapper;
@@ -32,11 +32,10 @@ public class ResourceRepository implements IResourceRepository {
 
     private final SysResourceMapper mapper;
     private final RelRoleResourceMapper roleResourceMapper;
-    private final ResourcePoConvert convert;
 
     @Override
     public long save(ResourceEntity resource) {
-        SysResource po = convert.toPo(resource);
+        SysResource po = BeanUtil.toBean(resource, SysResource.class);
         mapper.insert(po);
         return po.getId();
     }
@@ -44,7 +43,7 @@ public class ResourceRepository implements IResourceRepository {
     @Override
     public ResourceEntity findById(long id) {
         SysResource po = mapper.selectById(id);
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, ResourceEntity.class);
     }
 
     @Override
@@ -53,7 +52,7 @@ public class ResourceRepository implements IResourceRepository {
                 mapper.selectOne(
                         new LambdaQueryWrapper<SysResource>()
                                 .eq(SysResource::getPermCode, permCode));
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, ResourceEntity.class);
     }
 
     @Override
@@ -61,7 +60,7 @@ public class ResourceRepository implements IResourceRepository {
         List<ResourceEntity> result = new ArrayList<>();
         for (int i = 0; i < ids.size(); i += CHUNK) {
             mapper.selectByIds(ids.subList(i, Math.min(i + CHUNK, ids.size())))
-                    .forEach(po -> result.add(convert.toEntity(po)));
+                    .forEach(po -> result.add(BeanUtil.toBean(po, ResourceEntity.class)));
         }
         return result;
     }
@@ -110,7 +109,7 @@ public class ResourceRepository implements IResourceRepository {
                         .eq(status != null, SysResource::getStatus, status)
                         .orderByAsc(SysResource::getSort)
                         .orderByAsc(SysResource::getId);
-        return mapper.selectList(wrapper).stream().map(convert::toEntity).toList();
+        return mapper.selectList(wrapper).stream().map(po -> BeanUtil.toBean(po, ResourceEntity.class)).toList();
     }
 
     @Override
@@ -126,7 +125,7 @@ public class ResourceRepository implements IResourceRepository {
                         .orderByAsc(SysResource::getId);
         Page<SysResource> result = mapper.selectPage(new Page<>(page, pageSize), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(convert::toEntity).toList(),
+                result.getRecords().stream().map(po -> BeanUtil.toBean(po, ResourceEntity.class)).toList(),
                 page,
                 pageSize,
                 result.getTotal());
@@ -142,12 +141,12 @@ public class ResourceRepository implements IResourceRepository {
                         .eq(status != null, SysResource::getStatus, status)
                         .orderByAsc(SysResource::getSort)
                         .orderByAsc(SysResource::getId);
-        return mapper.selectList(wrapper).stream().map(convert::toEntity).toList();
+        return mapper.selectList(wrapper).stream().map(po -> BeanUtil.toBean(po, ResourceEntity.class)).toList();
     }
 
     @Override
     public void updateById(ResourceEntity patch) {
-        mapper.updateById(convert.toPo(patch));
+        mapper.updateById(BeanUtil.toBean(patch, SysResource.class));
     }
 
     @Override

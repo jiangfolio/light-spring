@@ -48,5 +48,5 @@ public interface IResourceService {
             long page, long pageSize, String name, String type, Long parentId, Integer status);
 
     /** 资源树形扁平结果（树形组装由入站适配层完成）。 */
-    List<ResourceEntity> tree(String name, String type, String status);
+    List<ResourceEntity> tree(String name, String type, Integer status);
 }

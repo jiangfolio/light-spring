@@ -1,6 +1,6 @@
 package io.github.jiangbyte.light.portal.api.config;
 
-import io.github.jiangbyte.light.portal.api.config.dto.ConfigPublicResp;
+import io.github.jiangbyte.light.portal.api.config.result.ConfigPublicResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 
 /**
@@ -11,5 +11,5 @@ public interface IConfigPublicApi {
     /**
      * 公开配置（无需登录）。
      */
-    ApiResponse<ConfigPublicResp> publicConfigs();
+    ApiResponse<ConfigPublicResult> publicConfigs();
 }

@@ -20,39 +20,39 @@ public class OrgCase implements IOrgCase {
 
     @Override
     public OrgEntity create(
-            String parentId, String name, String code, String sort, String status) {
+            Long parentId, String name, String code, Integer sort, Integer status) {
         return orgService.create(parentId, name, code, sort, status);
     }
 
     @Override
-    public void delete(List<String> ids) {
+    public void delete(List<Long> ids) {
         orgService.delete(ids);
     }
 
     @Override
-    public OrgEntity detail(String id) {
+    public OrgEntity detail(Long id) {
         return orgService.detail(id);
     }
 
     @Override
     public PageResult<OrgEntity> page(
-            String page, String pageSize, String name, String code, String status) {
+            Long page, Long pageSize, String name, String code, Integer status) {
         return orgService.page(page, pageSize, name, code, status);
     }
 
     @Override
-    public List<OrgEntity> tree(String name, String code, String status) {
+    public List<OrgEntity> tree(String name, String code, Integer status) {
         return orgService.tree(name, code, status);
     }
 
     @Override
     public void update(
-            String id,
-            String parentId,
+            Long id,
+            Long parentId,
             String name,
             String code,
-            String sort,
-            String status) {
+            Integer sort,
+            Integer status) {
         orgService.update(id, parentId, name, code, sort, status);
     }
 }

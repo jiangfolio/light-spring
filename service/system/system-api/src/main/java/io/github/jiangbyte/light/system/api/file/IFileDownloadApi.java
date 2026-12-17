@@ -1,6 +1,6 @@
 package io.github.jiangbyte.light.system.api.file;
 
-import io.github.jiangbyte.light.system.api.file.dto.FileDownloadUrlResp;
+import io.github.jiangbyte.light.system.api.file.result.FileDownloadUrlResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -19,7 +19,7 @@ public interface IFileDownloadApi {
     /**
      * GET /api/v1/file/download/url：生成下载地址（需权限）。
      */
-    ApiResponse<FileDownloadUrlResp> downloadUrl(String id, String source);
+    ApiResponse<FileDownloadUrlResult> downloadUrl(String id, String source);
 
     /**
      * GET /api/v1/file/public：仅全局 public 模式可匿名访问；private → 403。

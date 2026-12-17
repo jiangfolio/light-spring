@@ -10,7 +10,6 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IRbacCachePor
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.types.exception.BizException;
 import io.github.jiangbyte.light.types.page.PageResult;
-import io.github.jiangbyte.light.types.util.IdUtil;
 
 import java.util.List;
 
@@ -159,16 +158,14 @@ public class ResourceService implements IResourceService {
     }
 
     @Override
-    public List<ResourceEntity> tree(String name, String type, String status) {
+    public List<ResourceEntity> tree(String name, String type, Integer status) {
         // 1. 树接口不承载按钮；按钮按菜单 parent_id 通过 list 接口查询（先短路，避免无效 status 报错）
         String treeType = StrUtil.trim(type);
         if (ResourceType.BUTTON.code().equals(treeType)) {
             return List.of();
         }
         // 2. 一次性拉取过滤后的目录/菜单资源（树形组装由入站适配层完成）
-        Integer statusValue =
-                StrUtil.isBlank(status) ? null : IdUtil.toInt(status, "status", 1);
-        return repository.findTree(name, treeType, statusValue);
+        return repository.findTree(name, treeType, status);
     }
 
     @Override

@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.domain.shortcut.adapter.repository;
 
 import io.github.jiangbyte.light.system.domain.shortcut.model.entity.ShortcutEntity;
-import io.github.jiangbyte.light.system.domain.shortcut.model.valobj.ResourceNode;
+import io.github.jiangbyte.light.system.domain.shortcut.model.valobj.ResourceNodeResult;
 
 import java.util.List;
 import java.util.Map;
@@ -33,10 +33,10 @@ public interface IShortcutRepository {
     void deleteByIdsAndUser(List<Long> ids, long userId);
 
     /** 按 ID 查菜单资源只读模型。 */
-    ResourceNode findResourceById(long id);
+    ResourceNodeResult findResourceById(long id);
 
     /** 批量加载资源及祖先闭包（按父链上溯，禁止 N+1）。 */
-    Map<Long, ResourceNode> loadResourceClosure(List<Long> seedIds);
+    Map<Long, ResourceNodeResult> loadResourceClosure(List<Long> seedIds);
 
     /** 当前用户资源树 ID 集合（用户 → 启用角色 → 资源）。 */
     Set<Long> ownedResourceIds(long userId);

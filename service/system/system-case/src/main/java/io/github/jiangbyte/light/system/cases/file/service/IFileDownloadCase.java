@@ -1,6 +1,6 @@
 package io.github.jiangbyte.light.system.cases.file.service;
 
-import io.github.jiangbyte.light.system.api.file.dto.FileDownloadUrlResp;
+import io.github.jiangbyte.light.system.api.file.result.FileDownloadUrlResult;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 
@@ -12,7 +12,7 @@ public interface IFileDownloadCase {
     /**
      * 按文件记录 ID 生成下载 URL：public 模式走公开直链，否则限时签名（S3 走预签名 GET）。
      */
-    FileDownloadUrlResp downloadUrl(String id, String source);
+    FileDownloadUrlResult downloadUrl(String id, String source);
 
     /**
      * 签名下载：缺签 / 验签失败 → 403。

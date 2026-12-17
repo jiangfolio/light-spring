@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.portal.cases.audit.service;
 
 import cn.hutool.core.util.StrUtil;
-import io.github.jiangbyte.light.portal.cases.audit.convert.AuditOutboxConvert;
+import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.portal.domain.audit.adapter.repository.IAuditRepository;
 import io.github.jiangbyte.light.portal.domain.audit.model.entity.AuditOutboxEntity;
 import io.github.jiangbyte.light.portal.domain.audit.model.entity.OperLogEntity;
@@ -33,7 +33,6 @@ public class AuditOutbox {
     private final IAuditRepository repository;
     private final IAuditService domain;
     private final AuditOperLogWriter auditOperLogWriter;
-    private final AuditOutboxConvert auditOutboxConvert;
     private final PlatformTransactionManager transactionManager;
     private final AtomicBoolean running = new AtomicBoolean(false);
 
@@ -136,7 +135,10 @@ public class AuditOutbox {
                                 }
                                 int attempts = (e.getAttempts() == null ? 0 : e.getAttempts()) + 1;
                                 LocalDateTime lockedUntil = now.plusSeconds(CLAIM_LEASE_SECONDS);
-                                repository.markProcessing(e.getId(), attempts, lockedUntil, now);
+                                if (!repository.markProcessing(
+                                        e.getId(), attempts, lockedUntil, now)) {
+                                    return null;
+                                }
                                 e.setAttempts(attempts);
                                 e.setLockedUntil(lockedUntil);
                                 e.setStatus(AuditOutboxEntity.STATUS_PROCESSING);
@@ -153,7 +155,9 @@ public class AuditOutbox {
         String result = finalized ? StrUtil.blankToDefault(event.getResult(), "success") : "fail";
         String message = finalized ? StrUtil.blankToDefault(event.getMessage(), "") : "请求结果未回填，按未完成审计";
         try {
-            OperLogEntity row = auditOutboxConvert.toOperLog(event);
+            OperLogEntity row = new OperLogEntity();
+            BeanUtil.copyProperties(
+                    event, row, "id", "result", "latencyMs", "createdAt", "rowHash", "prevHash");
             row.setLatencyMs(event.getLatencyMs() == null ? 0 : event.getLatencyMs().intValue());
             row.setResult(result);
             row.setMessage(message);

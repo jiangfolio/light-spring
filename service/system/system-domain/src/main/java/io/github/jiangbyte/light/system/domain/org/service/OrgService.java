@@ -7,9 +7,8 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IDataScopePort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageQuery;
+import io.github.jiangbyte.light.types.page.PageParam;
 import io.github.jiangbyte.light.types.page.PageResult;
-import io.github.jiangbyte.light.types.util.IdUtil;
 
 import java.util.List;
 import java.util.Set;
@@ -75,11 +74,11 @@ public class OrgService implements IOrgService {
 
     @Override
     public OrgEntity create(
-            String parentId, String name, String code, String sort, String status) {
+            Long parentId, String name, String code, Integer sort, Integer status) {
         // 1. 校验编码唯一
         assertCodeFree(code, null);
         // 2. 校验父组织存在（0 为根）
-        long parentIdValue = IdUtil.toLong(parentId, "parent_id", 0);
+        long parentIdValue = parentId == null ? 0L : parentId;
         assertParentExists(parentIdValue);
         // 2.1 数据范围：父组织须可见；根组织仅全局可建（对齐 gozero AllowOrg）
         long operatorId = currentUser.userId();
@@ -95,8 +94,8 @@ public class OrgService implements IOrgService {
         org.setParentId(parentIdValue);
         org.setName(name.trim());
         org.setCode(code.trim());
-        org.setSort(IdUtil.toInt(sort, "sort", 0));
-        org.setStatus(IdUtil.toInt(status, "status", 1));
+        org.setSort(sort != null ? sort : 0);
+        org.setStatus(status != null ? status : 1);
         org.setCreatedBy(operatorId);
         org.setUpdatedBy(operatorId);
         org.setId(repository.save(org));
@@ -105,8 +104,11 @@ public class OrgService implements IOrgService {
     }
 
     @Override
-    public OrgEntity detail(String id) {
-        long idValue = IdUtil.requireLong(id, "id");
+    public OrgEntity detail(Long id) {
+        if (id == null || id <= 0) {
+            throw BizException.of(404, "组织不存在");
+        }
+        long idValue = id;
         OrgEntity org = repository.findById(idValue);
         if (org == null) {
             throw BizException.of(404, "组织不存在");
@@ -120,9 +122,9 @@ public class OrgService implements IOrgService {
 
     @Override
     public PageResult<OrgEntity> page(
-            String page, String pageSize, String name, String code, String status) {
+            Long page, Long pageSize, String name, String code, Integer status) {
         // 1. 解析分页参数
-        var resolved = PageQuery.of(page, pageSize);
+        var resolved = PageParam.of(page, pageSize);
         // 2. 数据范围过滤：范围为空直接返回空页（对齐 gozero ForOrgPage）
         long operatorId = currentUser.userId();
         Set<Long> visibleOrgIds =
@@ -130,8 +132,7 @@ public class OrgService implements IOrgService {
                         dataScopeSupport.resolve(operatorId),
                         repository.findUserOrgId(operatorId));
         // 3. 组装过滤条件
-        Integer statusValue =
-                StrUtil.isBlank(status) ? null : IdUtil.toInt(status, "status", 1);
+        Integer statusValue = status;
         PageResult<OrgEntity> result =
                 repository.page(
                         resolved.page(),
@@ -140,15 +141,11 @@ public class OrgService implements IOrgService {
                         name,
                         code,
                         statusValue);
-        return PageResult.of(
-                result.getItems(),
-                resolved.page(),
-                resolved.pageSize(),
-                Long.parseLong(result.getTotal()));
+        return result;
     }
 
     @Override
-    public List<OrgEntity> tree(String name, String code, String status) {
+    public List<OrgEntity> tree(String name, String code, Integer status) {
         // 1. 数据范围过滤：范围为空直接返回空树（对齐 gozero ForOrgPage）
         long operatorId = currentUser.userId();
         Set<Long> visibleOrgIds =
@@ -156,21 +153,22 @@ public class OrgService implements IOrgService {
                         dataScopeSupport.resolve(operatorId),
                         repository.findUserOrgId(operatorId));
         // 2. 一次性拉取过滤后的全量组织（组织规模天然有界）
-        Integer statusValue =
-                StrUtil.isBlank(status) ? null : IdUtil.toInt(status, "status", 1);
-        return repository.list(visibleOrgIds, name, code, statusValue);
+        return repository.list(visibleOrgIds, name, code, status);
     }
 
     @Override
     public void update(
-            String id,
-            String parentId,
+            Long id,
+            Long parentId,
             String name,
             String code,
-            String sort,
-            String status) {
+            Integer sort,
+            Integer status) {
         // 1. 存在性校验
-        long idValue = IdUtil.requireLong(id, "id");
+        if (id == null || id <= 0) {
+            throw BizException.of(404, "组织不存在");
+        }
+        long idValue = id;
         OrgEntity exist = repository.findById(idValue);
         if (exist == null) {
             throw BizException.of(404, "组织不存在");
@@ -185,8 +183,8 @@ public class OrgService implements IOrgService {
             assertCodeFree(code, idValue);
         }
         // 4. 父级调整：不能为自身；非全局禁止摘根；新父须在范围内且不成环
-        if (StrUtil.isNotBlank(parentId)) {
-            long parentIdValue = IdUtil.toLong(parentId, "parent_id", 0);
+        if (parentId != null) {
+            long parentIdValue = parentId;
             assertParentNotSelf(idValue, parentIdValue);
             if (parentIdValue == 0) {
                 if (!(scope instanceof IDataScopePort.DataScopeResult.All)) {
@@ -201,15 +199,11 @@ public class OrgService implements IOrgService {
         // 5. 按需更新
         OrgEntity patch = new OrgEntity();
         patch.setId(idValue);
-        patch.setParentId(
-                StrUtil.isBlank(parentId)
-                        ? null
-                        : IdUtil.toLong(parentId, "parent_id", 0));
+        patch.setParentId(parentId);
         patch.setName(StrUtil.blankToDefault(name, null));
         patch.setCode(StrUtil.blankToDefault(code, null));
-        patch.setSort(StrUtil.isBlank(sort) ? null : IdUtil.toInt(sort, "sort", 0));
-        patch.setStatus(
-                StrUtil.isBlank(status) ? null : IdUtil.toInt(status, "status", 1));
+        patch.setSort(sort);
+        patch.setStatus(status);
         patch.setUpdatedBy(operatorId);
         repository.updateById(patch);
         audit.setSummary("更新组织「" + StrUtil.blankToDefault(name, exist.getName()) + "」");
@@ -217,9 +211,9 @@ public class OrgService implements IOrgService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void delete(List<String> rawIds) {
-        // 1. 解析并去重 ID，空列表直接返回
-        List<Long> ids = IdUtil.parseIds(rawIds, 1000);
+    public void delete(List<Long> ids) {
+        // 1. 去重 ID，空列表直接返回
+        ids = ids.stream().distinct().limit(1000).toList();
         if (ids.isEmpty()) {
             throw BizException.badRequest("缺少 ids");
         }

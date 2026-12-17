@@ -27,27 +27,27 @@ public interface IOrgService {
 
     /** 创建组织：编码唯一、父级存在与数据范围校验后落库。 */
     OrgEntity create(
-            String parentId, String name, String code, String sort, String status);
+            Long parentId, String name, String code, Integer sort, Integer status);
 
     /** 组织详情（缺失 404、数据范围校验）。 */
-    OrgEntity detail(String id);
+    OrgEntity detail(Long id);
 
     /** 组织分页列表（数据范围过滤）。 */
     PageResult<OrgEntity> page(
-            String page, String pageSize, String name, String code, String status);
+            Long page, Long pageSize, String name, String code, Integer status);
 
     /** 组织树形扁平结果（数据范围过滤，树形组装由入站适配层完成）。 */
-    List<OrgEntity> tree(String name, String code, String status);
+    List<OrgEntity> tree(String name, String code, Integer status);
 
     /** 更新组织：仅更新传入字段，维护编码与父级不变量。 */
     void update(
-            String id,
-            String parentId,
+            Long id,
+            Long parentId,
             String name,
             String code,
-            String sort,
-            String status);
+            Integer sort,
+            Integer status);
 
     /** 批量删除组织：非空、存在性、数据范围与挂载校验。 */
-    void delete(List<String> ids);
+    void delete(List<Long> ids);
 }

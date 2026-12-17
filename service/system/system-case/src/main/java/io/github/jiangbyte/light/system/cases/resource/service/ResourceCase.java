@@ -50,7 +50,7 @@ public class ResourceCase implements IResourceCase {
     }
 
     @Override
-    public List<ResourceEntity> tree(String name, String type, String status) {
+    public List<ResourceEntity> tree(String name, String type, Integer status) {
         return resourceService.tree(name, type, status);
     }
 }

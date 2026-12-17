@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.api.user;
 
 import io.github.jiangbyte.light.types.response.ApiResponse;
-import io.github.jiangbyte.light.system.api.user.dto.UserAvatarUpdateReq;
+import io.github.jiangbyte.light.system.api.user.param.UserAvatarUpdateParam;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 
@@ -18,5 +18,5 @@ public interface IUserAvatarApi {
     /**
      * 更新用户头像（当前登录人）。
      */
-    ApiResponse<Void> update(UserAvatarUpdateReq req);
+    ApiResponse<Void> update(UserAvatarUpdateParam req);
 }

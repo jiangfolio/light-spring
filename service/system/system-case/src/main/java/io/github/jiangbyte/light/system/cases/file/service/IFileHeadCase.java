@@ -1,6 +1,6 @@
 package io.github.jiangbyte.light.system.cases.file.service;
 
-import io.github.jiangbyte.light.system.api.file.dto.FileHeadResp;
+import io.github.jiangbyte.light.system.api.file.result.FileHeadResult;
 
 /**
  * 文件元信息用例契约。
@@ -10,5 +10,5 @@ public interface IFileHeadCase {
     /**
      * 查询文件元信息。
      */
-    FileHeadResp head(String key);
+    FileHeadResult head(String key);
 }

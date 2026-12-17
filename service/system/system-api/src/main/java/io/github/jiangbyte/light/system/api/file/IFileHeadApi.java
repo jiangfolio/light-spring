@@ -1,6 +1,6 @@
 package io.github.jiangbyte.light.system.api.file;
 
-import io.github.jiangbyte.light.system.api.file.dto.FileHeadResp;
+import io.github.jiangbyte.light.system.api.file.result.FileHeadResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 
 /**
@@ -11,5 +11,5 @@ public interface IFileHeadApi {
     /**
      * GET /api/v1/file/head：查询文件元信息。
      */
-    ApiResponse<FileHeadResp> head(String key);
+    ApiResponse<FileHeadResult> head(String key);
 }

@@ -3,9 +3,9 @@ package io.github.jiangbyte.light.system.cases.auth.service;
 import io.github.jiangbyte.light.types.exception.BizException;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICaptchaPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IOtpPort;
-import io.github.jiangbyte.light.system.api.auth.dto.BindEmailConfirmReq;
-import io.github.jiangbyte.light.system.api.auth.dto.BindEmailSendReq;
-import io.github.jiangbyte.light.system.api.auth.dto.SendEmailCodeReq;
+import io.github.jiangbyte.light.system.api.auth.param.BindEmailConfirmParam;
+import io.github.jiangbyte.light.system.api.auth.param.BindEmailSendParam;
+import io.github.jiangbyte.light.system.api.auth.param.SendEmailCodeParam;
 import io.github.jiangbyte.light.system.domain.auth.adapter.repository.IAuthRepository;
 import io.github.jiangbyte.light.system.domain.auth.model.entity.AuthUserEntity;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
@@ -28,7 +28,7 @@ public class AuthEmailCase implements IAuthEmailCase {
      * 发送邮箱登录验证码（公开端点，图形验证码前置）。
      */
     @Override
-    public void sendLoginCode(SendEmailCodeReq req) {
+    public void sendLoginCode(SendEmailCodeParam req) {
         // 1. 校验图形验证码，防脚本刷
         if (!captchaSupport.verify(req.getCaptchaId(), req.getCaptchaCode())) {
             throw BizException.badRequest("验证码错误");
@@ -52,7 +52,7 @@ public class AuthEmailCase implements IAuthEmailCase {
      * 绑定邮箱-发送验证码。
      */
     @Override
-    public void sendBindCode(BindEmailSendReq req) {
+    public void sendBindCode(BindEmailSendParam req) {
         // 1. 校验图形验证码
         if (!captchaSupport.verify(req.getCaptchaId(), req.getCaptchaCode())) {
             throw BizException.badRequest("验证码错误");
@@ -73,7 +73,7 @@ public class AuthEmailCase implements IAuthEmailCase {
      * 绑定邮箱-确认：校验验证码后写入当前用户邮箱。
      */
     @Override
-    public void bindConfirm(BindEmailConfirmReq req) {
+    public void bindConfirm(BindEmailConfirmParam req) {
         // 1. 校验邮箱与通道
         String email = otpSupport.normalizeEmail(req.getEmail());
         if (!otpSupport.validEmail(email)) {

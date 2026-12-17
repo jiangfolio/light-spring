@@ -1,12 +1,12 @@
 package io.github.jiangbyte.light.portal.api.auth;
 
-import io.github.jiangbyte.light.portal.api.auth.dto.CaptchaResp;
-import io.github.jiangbyte.light.portal.api.auth.dto.LoginReq;
-import io.github.jiangbyte.light.portal.api.auth.dto.LoginResp;
-import io.github.jiangbyte.light.portal.api.auth.dto.PublicKeyResp;
-import io.github.jiangbyte.light.portal.api.auth.dto.ReauthReq;
-import io.github.jiangbyte.light.portal.api.auth.dto.ReauthResp;
-import io.github.jiangbyte.light.portal.api.auth.dto.RegisterReq;
+import io.github.jiangbyte.light.portal.api.auth.result.CaptchaResult;
+import io.github.jiangbyte.light.portal.api.auth.param.LoginParam;
+import io.github.jiangbyte.light.portal.api.auth.result.LoginResult;
+import io.github.jiangbyte.light.portal.api.auth.result.PublicKeyResult;
+import io.github.jiangbyte.light.portal.api.auth.param.ReauthParam;
+import io.github.jiangbyte.light.portal.api.auth.result.ReauthResult;
+import io.github.jiangbyte.light.portal.api.auth.param.RegisterParam;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 
 /**
@@ -17,17 +17,17 @@ public interface IAuthSessionApi {
     /**
      * 认证-获取图形验证码（公开）。
      */
-    ApiResponse<CaptchaResp> captcha();
+    ApiResponse<CaptchaResult> captcha();
 
     /**
      * 认证-登录（公开）。
      */
-    ApiResponse<LoginResp> login(LoginReq req);
+    ApiResponse<LoginResult> login(LoginParam req);
 
     /**
      * 认证-自助注册（公开）。
      */
-    ApiResponse<Void> register(RegisterReq req);
+    ApiResponse<Void> register(RegisterParam req);
 
     /**
      * 认证-登出。
@@ -37,10 +37,10 @@ public interface IAuthSessionApi {
     /**
      * 认证-获取国密公钥（公开）。
      */
-    ApiResponse<PublicKeyResp> publicKey();
+    ApiResponse<PublicKeyResult> publicKey();
 
     /**
      * 认证-二次确认（密码）。
      */
-    ApiResponse<ReauthResp> reauth(ReauthReq req);
+    ApiResponse<ReauthResult> reauth(ReauthParam req);
 }

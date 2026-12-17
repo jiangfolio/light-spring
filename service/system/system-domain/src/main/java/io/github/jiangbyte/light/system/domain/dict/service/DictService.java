@@ -6,12 +6,9 @@ import io.github.jiangbyte.light.system.domain.dict.model.entity.DictEntity;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageQuery;
+import io.github.jiangbyte.light.types.page.PageParam;
 import io.github.jiangbyte.light.types.page.PageResult;
-import io.github.jiangbyte.light.types.util.IdUtil;
 
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 
 import lombok.RequiredArgsConstructor;
@@ -77,8 +74,8 @@ public class DictService implements IDictService {
     }
 
     @Override
-    public DictEntity createType(
-            String dictCode, String label, String sort, String status, String remark) {
+    public void createType(
+            String dictCode, String label, Integer sort, Integer status, String remark) {
         // 1. 校验编码未被其他类型占用
         String code = dictCode.trim();
         assertCodeFree(code, null);
@@ -89,30 +86,28 @@ public class DictService implements IDictService {
         type.setDictCode(code);
         type.setLabel(label.trim());
         type.setValue("");
-        type.setSort(IdUtil.toInt(sort, "sort", 0));
-        type.setStatus(IdUtil.toInt(status, "status", 1));
+        type.setSort(sort != null ? sort : 0);
+        type.setStatus(status != null ? status : 1);
         type.setRemark(StrUtil.blankToDefault(remark, ""));
         type.setCreatedBy(operator);
         type.setUpdatedBy(operator);
         repository.insert(type);
-        return type;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deleteTypes(List<String> rawIds) {
+    public void deleteTypes(List<Long> ids) {
         // 1. 去重 + 上限 100
-        List<Long> ids =
-                new ArrayList<>(new LinkedHashSet<>(IdUtil.parseIds(rawIds, Integer.MAX_VALUE)));
-        if (ids.isEmpty()) {
+        List<Long> distinct = ids.stream().distinct().toList();
+        if (distinct.isEmpty()) {
             throw BizException.badRequest("缺少 ids");
         }
-        if (ids.size() > 100) {
+        if (distinct.size() > 100) {
             throw BizException.badRequest("单次最多处理 100 条");
         }
         // 2. 全量校验存在且均为类型行
-        List<DictEntity> types = repository.findByIds(ids);
-        if (types.size() != ids.size()) {
+        List<DictEntity> types = repository.findByIds(distinct);
+        if (types.size() != distinct.size()) {
             throw BizException.of(404, "字典不存在");
         }
         for (DictEntity type : types) {
@@ -121,63 +116,66 @@ public class DictService implements IDictService {
             }
         }
         // 3. 存在子项则拒绝
-        assertNoChildren(ids);
+        assertNoChildren(distinct);
         // 4. 删除类型行
-        repository.deleteByIds(ids);
+        repository.deleteByIds(distinct);
         audit.setSummary("删除字典类型");
     }
 
     @Override
-    public DictEntity getType(String id) {
+    public DictEntity getType(Long id) {
         // 1. 存在性校验（且必须是类型行）
-        long idValue = IdUtil.requireLong(id, "id");
-        DictEntity type = repository.findById(idValue);
+        if (id == null || id <= 0) {
+            throw BizException.of(404, "字典不存在");
+        }
+        DictEntity type = repository.findById(id);
         assertTypeRow(type);
         return type;
     }
 
     @Override
     public PageResult<DictEntity> pageTypes(
-            String page, String pageSize, String dictCode, String label, String status) {
+            Long page, Long pageSize, String dictCode, String label, Integer status) {
         // 1. 解析分页参数
-        PageQuery.ResolvedPage resolved = PageQuery.of(page, pageSize);
+        PageParam.ResolvedPage resolved = PageParam.of(page, pageSize);
         // 2. 分页查询（仅类型行）
-        Integer statusValue =
-                StrUtil.isBlank(status) ? null : IdUtil.toInt(status, "status", 1);
         return repository.pageTypes(
-                resolved.page(), resolved.pageSize(), dictCode, label, statusValue);
+                resolved.page(), resolved.pageSize(), dictCode, label, status);
     }
 
     @Override
     public void updateType(
-            String id, String label, String sort, String status, String remark) {
+            Long id, String label, Integer sort, Integer status, String remark) {
         // 1. 存在性校验（且必须是类型行）
-        long idValue = IdUtil.requireLong(id, "id");
-        DictEntity exist = repository.findById(idValue);
+        if (id == null || id <= 0) {
+            throw BizException.of(404, "字典不存在");
+        }
+        DictEntity exist = repository.findById(id);
         assertTypeRow(exist);
         // 2. 按需更新
         DictEntity patch = new DictEntity();
-        patch.setId(idValue);
+        patch.setId(id);
         patch.setLabel(StrUtil.blankToDefault(label, null));
-        patch.setSort(StrUtil.isBlank(sort) ? null : IdUtil.toInt(sort, "sort", 0));
-        patch.setStatus(
-                StrUtil.isBlank(status) ? null : IdUtil.toInt(status, "status", 1));
+        patch.setSort(sort);
+        patch.setStatus(status);
         patch.setRemark(StrUtil.blankToDefault(remark, null));
         patch.setUpdatedBy(currentUser.userId());
         repository.updateById(patch);
     }
 
     @Override
-    public DictEntity createItem(
-            String parentId,
+    public void createItem(
+            Long parentId,
             String label,
             String value,
-            String sort,
-            String status,
+            Integer sort,
+            Integer status,
             String remark) {
         // 1. 校验父类型存在（必须是类型行）
-        long parentIdValue = IdUtil.requireLong(parentId, "parent_id");
-        DictEntity type = repository.findById(parentIdValue);
+        if (parentId == null || parentId <= 0) {
+            throw BizException.badRequest("字典类型不存在");
+        }
+        DictEntity type = repository.findById(parentId);
         if (type == null || type.getParentId() == null || type.getParentId() != 0) {
             throw BizException.badRequest("字典类型不存在");
         }
@@ -187,12 +185,12 @@ public class DictService implements IDictService {
         // 3. 落库（dictCode 冗余父编码）
         long operator = currentUser.userId();
         DictEntity item = new DictEntity();
-        item.setParentId(parentIdValue);
+        item.setParentId(parentId);
         item.setDictCode(type.getDictCode());
         item.setLabel(label.trim());
         item.setValue(valueTrim);
-        item.setSort(IdUtil.toInt(sort, "sort", 0));
-        item.setStatus(IdUtil.toInt(status, "status", 1));
+        item.setSort(sort != null ? sort : 0);
+        item.setStatus(status != null ? status : 1);
         item.setRemark(StrUtil.blankToDefault(remark, ""));
         item.setCreatedBy(operator);
         item.setUpdatedBy(operator);
@@ -201,24 +199,22 @@ public class DictService implements IDictService {
                 "创建字典项「"
                         + (StrUtil.isBlank(item.getLabel()) ? valueTrim : item.getLabel())
                         + "」");
-        return item;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deleteItems(List<String> rawIds) {
+    public void deleteItems(List<Long> ids) {
         // 1. 去重 + 上限校验
-        List<Long> ids =
-                new ArrayList<>(new LinkedHashSet<>(IdUtil.parseIds(rawIds, Integer.MAX_VALUE)));
-        if (ids.isEmpty()) {
+        List<Long> distinct = ids.stream().distinct().toList();
+        if (distinct.isEmpty()) {
             throw BizException.badRequest("缺少 ids");
         }
-        if (ids.size() > 100) {
+        if (distinct.size() > 100) {
             throw BizException.badRequest("单次最多处理 100 条");
         }
         // 2. 校验存在且均为项行
-        List<DictEntity> items = repository.findByIds(ids);
-        if (items.size() != ids.size()) {
+        List<DictEntity> items = repository.findByIds(distinct);
+        if (items.size() != distinct.size()) {
             throw BizException.of(404, "字典不存在");
         }
         for (DictEntity item : items) {
@@ -227,34 +223,35 @@ public class DictService implements IDictService {
             }
         }
         // 3. 分批删除
-        repository.deleteByIds(ids);
+        repository.deleteByIds(distinct);
         audit.setSummary("删除字典项");
     }
 
     @Override
-    public DictEntity getItem(String id) {
+    public DictEntity getItem(Long id) {
         // 1. 存在性校验（且必须是项行）
-        long idValue = IdUtil.requireLong(id, "id");
-        DictEntity item = repository.findById(idValue);
+        if (id == null || id <= 0) {
+            throw BizException.of(404, "字典不存在");
+        }
+        DictEntity item = repository.findById(id);
         assertItemRow(item);
         return item;
     }
 
     @Override
     public PageResult<DictEntity> pageItems(
-            String page,
-            String pageSize,
-            String parentId,
+            Long page,
+            Long pageSize,
+            Long parentId,
             String label,
             String value,
-            String status) {
+            Integer status) {
         // 1. parentId 必填校验
-        if (StrUtil.isBlank(parentId)) {
+        if (parentId == null || parentId <= 0) {
             throw BizException.badRequest("parent_id 不能为空");
         }
-        long parentIdValue = IdUtil.requireLong(parentId, "parent_id");
         // 2. 上级必须存在且为类型行
-        DictEntity parent = repository.findById(parentIdValue);
+        DictEntity parent = repository.findById(parentId);
         if (parent == null) {
             throw BizException.badRequest("上级字典不存在");
         }
@@ -262,42 +259,36 @@ public class DictService implements IDictService {
             throw BizException.badRequest("parent_id 必须是字典类型");
         }
         // 3. 分页查询
-        PageQuery.ResolvedPage resolved = PageQuery.of(page, pageSize);
-        Integer statusValue =
-                StrUtil.isBlank(status) ? null : IdUtil.toInt(status, "status", 1);
+        PageParam.ResolvedPage resolved = PageParam.of(page, pageSize);
         return repository.pageItems(
                 resolved.page(),
                 resolved.pageSize(),
-                parentIdValue,
+                parentId,
                 label,
                 value,
-                statusValue);
+                status);
     }
 
     @Override
     public void updateItem(
-            String id,
-            String label,
-            String value,
-            String sort,
-            String status,
-            String remark) {
+            Long id, String label, String value, Integer sort, Integer status, String remark) {
         // 1. 存在性校验（必须是项行）
-        long idValue = IdUtil.requireLong(id, "id");
-        DictEntity exist = repository.findById(idValue);
+        if (id == null || id <= 0) {
+            throw BizException.of(404, "字典不存在");
+        }
+        DictEntity exist = repository.findById(id);
         assertItemRow(exist);
         // 2. 取值变更时校验唯一
         if (StrUtil.isNotBlank(value) && !exist.getValue().equals(value.trim())) {
-            assertValueFree(exist.getDictCode(), value.trim(), idValue);
+            assertValueFree(exist.getDictCode(), value.trim(), id);
         }
         // 3. 按需更新
         DictEntity patch = new DictEntity();
-        patch.setId(idValue);
+        patch.setId(id);
         patch.setLabel(StrUtil.blankToDefault(label, null));
         patch.setValue(StrUtil.blankToDefault(value, null));
-        patch.setSort(StrUtil.isBlank(sort) ? null : IdUtil.toInt(sort, "sort", 0));
-        patch.setStatus(
-                StrUtil.isBlank(status) ? null : IdUtil.toInt(status, "status", 1));
+        patch.setSort(sort);
+        patch.setStatus(status);
         patch.setRemark(StrUtil.blankToDefault(remark, null));
         patch.setUpdatedBy(currentUser.userId());
         repository.updateById(patch);

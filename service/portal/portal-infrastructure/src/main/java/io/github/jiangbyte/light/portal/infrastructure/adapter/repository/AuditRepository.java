@@ -1,12 +1,12 @@
 package io.github.jiangbyte.light.portal.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import io.github.jiangbyte.light.portal.domain.audit.adapter.repository.IAuditRepository;
 import io.github.jiangbyte.light.portal.domain.audit.model.entity.AuditOutboxEntity;
 import io.github.jiangbyte.light.portal.domain.audit.model.entity.LoginLogEntity;
 import io.github.jiangbyte.light.portal.domain.audit.model.entity.OperLogEntity;
-import io.github.jiangbyte.light.portal.infrastructure.convert.AuditPoConvert;
 import io.github.jiangbyte.light.portal.infrastructure.dao.audit.SysAuditOutboxMapper;
 import io.github.jiangbyte.light.portal.infrastructure.dao.audit.SysLoginLogMapper;
 import io.github.jiangbyte.light.portal.infrastructure.dao.audit.SysOperLogMapper;
@@ -17,8 +17,6 @@ import io.github.jiangbyte.light.portal.infrastructure.dao.biz.user.BizUserMappe
 import io.github.jiangbyte.light.portal.infrastructure.dao.biz.user.po.BizUser;
 
 import java.time.LocalDateTime;
-import java.util.List;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -33,43 +31,42 @@ public class AuditRepository implements IAuditRepository {
     private final SysOperLogMapper operLogMapper;
     private final SysAuditOutboxMapper outboxMapper;
     private final BizUserMapper bizUserMapper;
-    private final AuditPoConvert convert;
 
     @Override
     public String selectLastLoginRowHashForUpdate() {
-        List<SysLoginLog> rows =
-                loginLogMapper.selectList(
+        // 1. 事务内按 id 降序取链尾一行哈希（不再拼接 FOR UPDATE）
+        SysLoginLog row =
+                loginLogMapper.selectOne(
                         new LambdaQueryWrapper<SysLoginLog>()
                                 .select(SysLoginLog::getRowHash)
-                                .orderByDesc(SysLoginLog::getId)
-                                .last("LIMIT 1 FOR UPDATE"));
-        return rows.isEmpty() ? null : rows.get(0).getRowHash();
+                                .orderByDesc(SysLoginLog::getId));
+        return row == null ? null : row.getRowHash();
     }
 
     @Override
     public void insertLoginLog(LoginLogEntity row) {
-        loginLogMapper.insert(convert.toPo(row));
+        loginLogMapper.insert(BeanUtil.toBean(row, SysLoginLog.class));
     }
 
     @Override
     public String selectLastOperRowHashForUpdate() {
-        List<SysOperLog> rows =
-                operLogMapper.selectList(
+        // 1. 事务内按 id 降序取链尾一行哈希（不再拼接 FOR UPDATE）
+        SysOperLog row =
+                operLogMapper.selectOne(
                         new LambdaQueryWrapper<SysOperLog>()
                                 .select(SysOperLog::getRowHash)
-                                .orderByDesc(SysOperLog::getId)
-                                .last("LIMIT 1 FOR UPDATE"));
-        return rows.isEmpty() ? null : rows.get(0).getRowHash();
+                                .orderByDesc(SysOperLog::getId));
+        return row == null ? null : row.getRowHash();
     }
 
     @Override
     public void insertOperLog(OperLogEntity row) {
-        operLogMapper.insert(convert.toPo(row));
+        operLogMapper.insert(BeanUtil.toBean(row, SysOperLog.class));
     }
 
     @Override
     public long enqueue(AuditOutboxEntity event) {
-        SysAuditOutbox po = convert.toPo(event);
+        SysAuditOutbox po = BeanUtil.toBean(event, SysAuditOutbox.class);
         outboxMapper.insert(po);
         return po.getId() == null ? 0L : po.getId();
     }
@@ -92,6 +89,7 @@ public class AuditRepository implements IAuditRepository {
 
     @Override
     public AuditOutboxEntity findNextPending(LocalDateTime now, long finalizeWindowSeconds) {
+        // 1. 乐观领取：先查候选，再由 markProcessing 按 id+锁态条件抢占；无候选直接返回
         SysAuditOutbox po =
                 outboxMapper.selectOne(
                         new LambdaQueryWrapper<SysAuditOutbox>()
@@ -110,22 +108,30 @@ public class AuditRepository implements IAuditRepository {
                                                 w.isNull(SysAuditOutbox::getLockedUntil)
                                                         .or()
                                                         .lt(SysAuditOutbox::getLockedUntil, now))
-                                .orderByAsc(SysAuditOutbox::getId)
-                                .last("LIMIT 1 FOR UPDATE SKIP LOCKED"));
-        return po == null ? null : convert.toEntity(po);
+                                .orderByAsc(SysAuditOutbox::getId));
+        return po == null ? null : BeanUtil.toBean(po, AuditOutboxEntity.class);
     }
 
     @Override
-    public void markProcessing(
+    public boolean markProcessing(
             long id, int attempts, LocalDateTime lockedUntil, LocalDateTime now) {
-        outboxMapper.update(
-                null,
-                new LambdaUpdateWrapper<SysAuditOutbox>()
-                        .eq(SysAuditOutbox::getId, id)
-                        .set(SysAuditOutbox::getAttempts, attempts)
-                        .set(SysAuditOutbox::getLockedUntil, lockedUntil)
-                        .set(SysAuditOutbox::getStatus, AuditOutboxEntity.STATUS_PROCESSING)
-                        .set(SysAuditOutbox::getUpdatedAt, now));
+        // 1. 按主键 + 待处理 + 租约条件更新，0 行表示被其它实例抢占，调用方重试
+        int rows =
+                outboxMapper.update(
+                        null,
+                        new LambdaUpdateWrapper<SysAuditOutbox>()
+                                .eq(SysAuditOutbox::getId, id)
+                                .eq(SysAuditOutbox::getStatus, AuditOutboxEntity.STATUS_PENDING)
+                                .and(
+                                        w ->
+                                                w.isNull(SysAuditOutbox::getLockedUntil)
+                                                        .or()
+                                                        .lt(SysAuditOutbox::getLockedUntil, now))
+                                .set(SysAuditOutbox::getAttempts, attempts)
+                                .set(SysAuditOutbox::getLockedUntil, lockedUntil)
+                                .set(SysAuditOutbox::getStatus, AuditOutboxEntity.STATUS_PROCESSING)
+                                .set(SysAuditOutbox::getUpdatedAt, now));
+        return rows > 0;
     }
 
     @Override

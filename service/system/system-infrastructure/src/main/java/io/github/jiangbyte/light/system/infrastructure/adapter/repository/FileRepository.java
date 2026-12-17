@@ -1,5 +1,6 @@
 package io.github.jiangbyte.light.system.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -8,7 +9,6 @@ import io.github.jiangbyte.light.system.domain.file.adapter.repository.IFileRepo
 import io.github.jiangbyte.light.system.domain.file.model.entity.BizFileEntity;
 import io.github.jiangbyte.light.system.domain.file.model.entity.SysFileEntity;
 import io.github.jiangbyte.light.system.domain.file.model.entity.SysFileUploadEntity;
-import io.github.jiangbyte.light.system.infrastructure.convert.FilePoConvert;
 import io.github.jiangbyte.light.system.infrastructure.dao.file.BizFileMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.file.SysFileMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.file.SysFileUploadMapper;
@@ -36,34 +36,31 @@ public class FileRepository implements IFileRepository {
     private final SysFileMapper sysFileMapper;
     private final BizFileMapper bizFileMapper;
     private final SysFileUploadMapper sysFileUploadMapper;
-    private final FilePoConvert convert;
 
     @Override
     public long save(SysFileEntity file) {
-        SysFile po = convert.toPo(file);
+        SysFile po = BeanUtil.toBean(file, SysFile.class);
         sysFileMapper.insert(po);
         return po.getId();
     }
 
     @Override
     public void update(SysFileEntity file) {
-        sysFileMapper.updateById(convert.toPo(file));
+        sysFileMapper.updateById(BeanUtil.toBean(file, SysFile.class));
     }
 
     @Override
     public SysFileEntity findSysById(long id) {
         SysFile po = sysFileMapper.selectById(id);
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, SysFileEntity.class);
     }
 
     @Override
     public SysFileEntity findSysByObjectKey(String objectKey) {
         SysFile po =
                 sysFileMapper.selectOne(
-                        new LambdaQueryWrapper<SysFile>()
-                                .eq(SysFile::getObjectKey, objectKey)
-                                .last("LIMIT 1"));
-        return po == null ? null : convert.toEntity(po);
+                        new LambdaQueryWrapper<SysFile>().eq(SysFile::getObjectKey, objectKey));
+        return po == null ? null : BeanUtil.toBean(po, SysFileEntity.class);
     }
 
     @Override
@@ -71,7 +68,7 @@ public class FileRepository implements IFileRepository {
         List<SysFileEntity> result = new ArrayList<>();
         for (int i = 0; i < ids.size(); i += CHUNK) {
             List<Long> chunk = ids.subList(i, Math.min(i + CHUNK, ids.size()));
-            sysFileMapper.selectByIds(chunk).forEach(po -> result.add(convert.toEntity(po)));
+            sysFileMapper.selectByIds(chunk).forEach(po -> result.add(BeanUtil.toBean(po, SysFileEntity.class)));
         }
         return result;
     }
@@ -102,7 +99,7 @@ public class FileRepository implements IFileRepository {
                         .orderByDesc(SysFile::getId);
         Page<SysFile> result = sysFileMapper.selectPage(new Page<>(page, pageSize), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(convert::toEntity).toList(),
+                result.getRecords().stream().map(po -> BeanUtil.toBean(po, SysFileEntity.class)).toList(),
                 page,
                 pageSize,
                 result.getTotal());
@@ -118,7 +115,7 @@ public class FileRepository implements IFileRepository {
     @Override
     public BizFileEntity findBizById(long id) {
         BizFile po = bizFileMapper.selectById(id);
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, BizFileEntity.class);
     }
 
     @Override
@@ -126,7 +123,7 @@ public class FileRepository implements IFileRepository {
         List<BizFileEntity> result = new ArrayList<>();
         for (int i = 0; i < ids.size(); i += CHUNK) {
             List<Long> chunk = ids.subList(i, Math.min(i + CHUNK, ids.size()));
-            bizFileMapper.selectByIds(chunk).forEach(po -> result.add(convert.toEntity(po)));
+            bizFileMapper.selectByIds(chunk).forEach(po -> result.add(BeanUtil.toBean(po, BizFileEntity.class)));
         }
         return result;
     }
@@ -151,7 +148,7 @@ public class FileRepository implements IFileRepository {
                         .orderByDesc(BizFile::getId);
         Page<BizFile> result = bizFileMapper.selectPage(new Page<>(page, pageSize), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(convert::toEntity).toList(),
+                result.getRecords().stream().map(po -> BeanUtil.toBean(po, BizFileEntity.class)).toList(),
                 page,
                 pageSize,
                 result.getTotal());
@@ -166,7 +163,7 @@ public class FileRepository implements IFileRepository {
 
     @Override
     public long saveUpload(SysFileUploadEntity upload) {
-        SysFileUpload po = convert.toPo(upload);
+        SysFileUpload po = BeanUtil.toBean(upload, SysFileUpload.class);
         sysFileUploadMapper.insert(po);
         return po.getId();
     }
@@ -177,7 +174,7 @@ public class FileRepository implements IFileRepository {
                 sysFileUploadMapper.selectOne(
                         new LambdaQueryWrapper<SysFileUpload>()
                                 .eq(SysFileUpload::getUploadId, uploadId));
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, SysFileUploadEntity.class);
     }
 
     @Override
@@ -197,15 +194,16 @@ public class FileRepository implements IFileRepository {
     public List<SysFileUploadEntity> findExpiredUploading(LocalDateTime now, int limit) {
         int capped = Math.max(limit, 1);
         return sysFileUploadMapper
-                .selectList(
+                .selectPage(
+                        new Page<>(1, capped, false),
                         new LambdaQueryWrapper<SysFileUpload>()
                                 .eq(
                                         SysFileUpload::getStatus,
                                         SysFileUploadEntity.STATUS_UPLOADING)
-                                .lt(SysFileUpload::getExpireAt, now)
-                                .last("LIMIT " + capped))
+                                .lt(SysFileUpload::getExpireAt, now))
+                .getRecords()
                 .stream()
-                .map(convert::toEntity)
+                .map(po -> BeanUtil.toBean(po, SysFileUploadEntity.class))
                 .toList();
     }
 

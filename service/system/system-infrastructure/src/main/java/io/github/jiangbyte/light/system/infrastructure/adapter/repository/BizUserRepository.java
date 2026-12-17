@@ -1,12 +1,12 @@
 package io.github.jiangbyte.light.system.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.system.domain.biz.user.adapter.repository.IBizUserRepository;
 import io.github.jiangbyte.light.system.domain.biz.user.model.entity.BizUserEntity;
-import io.github.jiangbyte.light.system.infrastructure.convert.BizUserPoConvert;
 import io.github.jiangbyte.light.system.infrastructure.dao.biz.user.BizPasswordHistoryMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.biz.user.BizUserMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.biz.user.po.BizPasswordHistory;
@@ -31,11 +31,10 @@ public class BizUserRepository implements IBizUserRepository {
 
     private final BizUserMapper userMapper;
     private final BizPasswordHistoryMapper historyMapper;
-    private final BizUserPoConvert convert;
 
     @Override
     public long save(BizUserEntity user) {
-        BizUser po = convert.toPo(user);
+        BizUser po = BeanUtil.toBean(user, BizUser.class);
         userMapper.insert(po);
         return po.getId();
     }
@@ -43,7 +42,7 @@ public class BizUserRepository implements IBizUserRepository {
     @Override
     public BizUserEntity findById(long id) {
         BizUser po = userMapper.selectById(id);
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, BizUserEntity.class);
     }
 
     @Override
@@ -51,7 +50,7 @@ public class BizUserRepository implements IBizUserRepository {
         BizUser po =
                 userMapper.selectOne(
                         new LambdaQueryWrapper<BizUser>().eq(BizUser::getUsername, username));
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, BizUserEntity.class);
     }
 
     @Override
@@ -59,7 +58,7 @@ public class BizUserRepository implements IBizUserRepository {
         List<BizUserEntity> result = new ArrayList<>();
         for (int i = 0; i < ids.size(); i += CHUNK) {
             List<Long> chunk = ids.subList(i, Math.min(i + CHUNK, ids.size()));
-            userMapper.selectByIds(chunk).forEach(po -> result.add(convert.toEntity(po)));
+            userMapper.selectByIds(chunk).forEach(po -> result.add(BeanUtil.toBean(po, BizUserEntity.class)));
         }
         return result;
     }
@@ -73,7 +72,7 @@ public class BizUserRepository implements IBizUserRepository {
                         .orderByDesc(BizUser::getCreatedAt);
         Page<BizUser> result = userMapper.selectPage(new Page<>(page, pageSize), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(convert::toEntity).toList(),
+                result.getRecords().stream().map(po -> BeanUtil.toBean(po, BizUserEntity.class)).toList(),
                 page,
                 pageSize,
                 result.getTotal());
@@ -102,7 +101,11 @@ public class BizUserRepository implements IBizUserRepository {
                 update.set(BizUser::getFailCount, 0).set(BizUser::getLockedUntil, null);
             } else {
                 // 停用递增认证代际，使门户端旧 token 失效（跨服务吊销）
-                update.setSql("auth_version = auth_version + 1");
+                BizUser current = userMapper.selectById(id);
+                if (current != null) {
+                    update.set(
+                            BizUser::getAuthVersion, nextAuthVersion(current.getAuthVersion()));
+                }
             }
         }
         userMapper.update(null, update);
@@ -110,11 +113,17 @@ public class BizUserRepository implements IBizUserRepository {
 
     @Override
     public void updatePassword(long id, String passwordHash, long operator) {
+        // 1. 读当前认证代际，ORM 写入 next（禁止 setSql 自增）
+        BizUser current = userMapper.selectById(id);
+        if (current == null) {
+            return;
+        }
+        // 2. 改密并递增代际、强制下次改密、清空锁定
         userMapper.update(
                 null,
                 new LambdaUpdateWrapper<BizUser>()
                         .eq(BizUser::getId, id)
-                        .setSql("auth_version = auth_version + 1")
+                        .set(BizUser::getAuthVersion, nextAuthVersion(current.getAuthVersion()))
                         .set(BizUser::getPasswordHash, passwordHash)
                         .set(BizUser::getPasswordChangedAt, LocalDateTime.now())
                         .set(BizUser::getMustChangePassword, 1)
@@ -152,12 +161,13 @@ public class BizUserRepository implements IBizUserRepository {
             return List.of();
         }
         return historyMapper
-                .selectList(
+                .selectPage(
+                        new Page<>(1, limit, false),
                         new LambdaQueryWrapper<BizPasswordHistory>()
                                 .select(BizPasswordHistory::getPasswordHash)
                                 .eq(BizPasswordHistory::getUserId, userId)
-                                .orderByDesc(BizPasswordHistory::getId)
-                                .last("LIMIT " + limit))
+                                .orderByDesc(BizPasswordHistory::getId))
+                .getRecords()
                 .stream()
                 .map(BizPasswordHistory::getPasswordHash)
                 .toList();
@@ -177,12 +187,14 @@ public class BizUserRepository implements IBizUserRepository {
             return;
         }
         List<BizPasswordHistory> newest =
-                historyMapper.selectList(
-                        new LambdaQueryWrapper<BizPasswordHistory>()
-                                .select(BizPasswordHistory::getId)
-                                .eq(BizPasswordHistory::getUserId, userId)
-                                .orderByDesc(BizPasswordHistory::getId)
-                                .last("LIMIT " + keep));
+                historyMapper
+                        .selectPage(
+                                new Page<>(1, keep, false),
+                                new LambdaQueryWrapper<BizPasswordHistory>()
+                                        .select(BizPasswordHistory::getId)
+                                        .eq(BizPasswordHistory::getUserId, userId)
+                                        .orderByDesc(BizPasswordHistory::getId))
+                        .getRecords();
         if (newest.isEmpty()) {
             return;
         }
@@ -191,5 +203,10 @@ public class BizUserRepository implements IBizUserRepository {
                 new LambdaQueryWrapper<BizPasswordHistory>()
                         .eq(BizPasswordHistory::getUserId, userId)
                         .notIn(BizPasswordHistory::getId, keepIds));
+    }
+
+    /** 下一认证代际：当前值 +1。 */
+    private static long nextAuthVersion(Long current) {
+        return (current == null ? 0L : current) + 1L;
     }
 }

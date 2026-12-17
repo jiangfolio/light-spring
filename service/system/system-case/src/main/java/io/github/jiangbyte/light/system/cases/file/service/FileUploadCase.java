@@ -9,18 +9,17 @@ import io.github.jiangbyte.light.infrastructure.storage.ObjectKeys;
 import io.github.jiangbyte.light.infrastructure.storage.S3ObjectStorage;
 import io.github.jiangbyte.light.infrastructure.storage.StorageManager;
 import io.github.jiangbyte.light.infrastructure.storage.StorageSettings;
-import io.github.jiangbyte.light.system.api.file.dto.FilePutPartResp;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadAbortReq;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadCompletePart;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadCompleteReq;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadCompleteResp;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadInitReq;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadInitResp;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadPartItem;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadPartUrlReq;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadPartUrlResp;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadPartsResp;
-import io.github.jiangbyte.light.system.cases.file.convert.FileUploadConvert;
+import io.github.jiangbyte.light.system.api.file.result.FilePutPartResult;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadAbortParam;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadCompletePartParam;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadCompleteParam;
+import io.github.jiangbyte.light.system.api.file.result.FileUploadCompleteResult;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadInitParam;
+import io.github.jiangbyte.light.system.api.file.result.FileUploadInitResult;
+import io.github.jiangbyte.light.system.api.file.result.FileUploadPartResult;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadPartUrlParam;
+import io.github.jiangbyte.light.system.api.file.result.FileUploadPartUrlResult;
+import io.github.jiangbyte.light.system.api.file.result.FileUploadPartsResult;
 import io.github.jiangbyte.light.system.domain.file.adapter.repository.IFileRepository;
 import io.github.jiangbyte.light.system.domain.file.model.UploadSession;
 import io.github.jiangbyte.light.system.domain.file.model.entity.SysFileEntity;
@@ -102,7 +101,6 @@ public class FileUploadCase implements IFileUploadCase {
     private final IFileRepository repository;
     private final IFileService domainService;
     private final PlatformTransactionManager transactionManager;
-    private final FileUploadConvert fileUploadConvert;
     private final IAuditPort audit;
     private final ICurrentUserPort currentUser;
 
@@ -119,7 +117,7 @@ public class FileUploadCase implements IFileUploadCase {
      * 初始化分片上传：服务端生成 object_key，登记会话（磁盘 + DB）。
      */
     @Override
-    public FileUploadInitResp init(FileUploadInitReq req) {
+    public FileUploadInitResult init(FileUploadInitParam req) {
         // 1. 原始文件名必填（清洗长度），Content-Type 缺省回退
         String originalName = StrUtil.trimToEmpty(req == null ? null : req.getOriginalName());
         domainService.validateOriginalName(originalName);
@@ -182,7 +180,7 @@ public class FileUploadCase implements IFileUploadCase {
         audit.setSummary("初始化文件上传 " + originalName);
         log.info("初始化分片上传, uploadId={}, objectKey={}, userId={}", uploadId, objectKey, userId);
         // 7. 组装初始化响应：provider/access_mode/chunk/max_parts 来自 sys_config
-        FileUploadInitResp resp = new FileUploadInitResp();
+        FileUploadInitResult resp = new FileUploadInitResult();
         resp.setUploadId(uploadId);
         resp.setObjectKey(objectKey);
         resp.setProvider(settings.getProvider());
@@ -198,7 +196,7 @@ public class FileUploadCase implements IFileUploadCase {
      * 取消分片上传：先 CAS 抢状态再清理（本地目录 / S3 multipart，对齐 gozero abort）。
      */
     @Override
-    public void abort(FileUploadAbortReq req) {
+    public void abort(FileUploadAbortParam req) {
         String uploadId = domainService.requireUploadId(req.getUploadId());
         // S3：DB 会话归属校验 → CAS → 取消 multipart
         if (storageManager.isS3()) {
@@ -227,7 +225,7 @@ public class FileUploadCase implements IFileUploadCase {
      * 直传分片（PUT 二进制体，需登录且为会话归属人）。
      */
     @Override
-    public FilePutPartResp putPart(
+    public FilePutPartResult putPart(
             String objectKey, String uploadId, String partNumber, byte[] body) {
         // S3 仅支持直传预签名，不接收服务端分片流（ServerPutPart=false）
         if (storageManager.isS3()) {
@@ -244,8 +242,8 @@ public class FileUploadCase implements IFileUploadCase {
         // 3. 先写临时文件再原子改名，避免并发读取到半写状态
         writePartFile(uploadId, number, body);
         // 4. 返回分片元信息（size/sha256 供客户端比对）
-        FilePutPartResp resp = new FilePutPartResp();
-        resp.setPartNumber(String.valueOf(number));
+        FilePutPartResult resp = new FilePutPartResult();
+        resp.setPartNumber(number);
         resp.setSize(String.valueOf(body.length));
         resp.setSha256(DigestUtil.sha256Hex(body));
         return resp;
@@ -255,7 +253,7 @@ public class FileUploadCase implements IFileUploadCase {
      * 生成分片签名上传 URL（upload_via=signed_url 流程；S3 走预签名直传）。
      */
     @Override
-    public FileUploadPartUrlResp partUrl(FileUploadPartUrlReq req) {
+    public FileUploadPartUrlResult partUrl(FileUploadPartUrlParam req) {
         if (storageManager.isS3()) {
             return partUrlS3(req);
         }
@@ -272,7 +270,7 @@ public class FileUploadCase implements IFileUploadCase {
         long expiresAt = Instant.now().getEpochSecond() + PART_URL_TTL_SECONDS;
         String uploadUrl = storage().signUrl("PUT", partKey(req.getUploadId(), number), expiresAt);
         // 4. 组装响应：URL、建议请求头与过期时间
-        FileUploadPartUrlResp resp = new FileUploadPartUrlResp();
+        FileUploadPartUrlResult resp = new FileUploadPartUrlResult();
         resp.setUploadUrl(uploadUrl);
         resp.setHeaders(Map.of("Content-Type", "application/octet-stream"));
         resp.setExpiresAt(String.valueOf(expiresAt));
@@ -282,7 +280,7 @@ public class FileUploadCase implements IFileUploadCase {
     /**
      * S3 分片预签名：校验 DB 会话归属后下发 UploadPart 预签名 URL（带 checksum）。
      */
-    private FileUploadPartUrlResp partUrlS3(FileUploadPartUrlReq req) {
+    private FileUploadPartUrlResult partUrlS3(FileUploadPartUrlParam req) {
         String uploadId = domainService.requireUploadId(req.getUploadId());
         String objectKey = domainService.requireKey(req.getObjectKey());
         requireOwnedDbUpload(uploadId, objectKey);
@@ -294,7 +292,7 @@ public class FileUploadCase implements IFileUploadCase {
                 storageManager
                         .s3()
                         .preparePart(objectKey, uploadId, (int) number, req.getChunkSha256(), size);
-        FileUploadPartUrlResp resp = new FileUploadPartUrlResp();
+        FileUploadPartUrlResult resp = new FileUploadPartUrlResult();
         resp.setUploadUrl(prep.uploadUrl());
         resp.setHeaders(prep.headers());
         resp.setExpiresAt(String.valueOf(prep.expiresAtEpochSec()));
@@ -305,22 +303,22 @@ public class FileUploadCase implements IFileUploadCase {
      * 已上传分片列表（按分片号升序）。
      */
     @Override
-    public FileUploadPartsResp listParts(String objectKey, String uploadId) {
+    public FileUploadPartsResult listParts(String objectKey, String uploadId) {
         if (storageManager.isS3()) {
             SysFileUploadEntity row =
                     requireOwnedDbUpload(
                             domainService.requireUploadId(uploadId),
                             domainService.requireKey(objectKey));
-            List<FileUploadPartItem> s3Items = new ArrayList<>();
+            List<FileUploadPartResult> s3Items = new ArrayList<>();
             for (S3ObjectStorage.PartResult p :
                     storageManager.s3().listParts(row.getObjectKey(), row.getUploadId())) {
-                FileUploadPartItem item = new FileUploadPartItem();
-                item.setPartNumber(String.valueOf(p.partNumber()));
+                FileUploadPartResult item = new FileUploadPartResult();
+                item.setPartNumber((long) p.partNumber());
                 item.setSize(String.valueOf(p.size()));
                 item.setSha256(p.sha256());
                 s3Items.add(item);
             }
-            FileUploadPartsResp s3Resp = new FileUploadPartsResp();
+            FileUploadPartsResult s3Resp = new FileUploadPartsResult();
             s3Resp.setItems(s3Items);
             return s3Resp;
         }
@@ -329,16 +327,16 @@ public class FileUploadCase implements IFileUploadCase {
         // 2. 扫描 parts 目录下正式分片文件（忽略 .tmp 临时文件），按分片号升序
         List<Path> partFiles = listPartFiles(uploadId);
         // 3. 逐片计算 size/sha256 组装条目
-        List<FileUploadPartItem> items = new ArrayList<>(partFiles.size());
+        List<FileUploadPartResult> items = new ArrayList<>(partFiles.size());
         for (Path part : partFiles) {
             PartDigest digest = partDigest(part);
-            FileUploadPartItem item = new FileUploadPartItem();
-            item.setPartNumber(String.valueOf(partNumberOf(part)));
+            FileUploadPartResult item = new FileUploadPartResult();
+            item.setPartNumber(partNumberOf(part));
             item.setSize(String.valueOf(digest.size()));
             item.setSha256(digest.sha256());
             items.add(item);
         }
-        FileUploadPartsResp resp = new FileUploadPartsResp();
+        FileUploadPartsResult resp = new FileUploadPartsResult();
         resp.setItems(items);
         return resp;
     }
@@ -347,7 +345,7 @@ public class FileUploadCase implements IFileUploadCase {
      * 完成分片上传：归属校验 → 存储合并（事务外）→ 短事务写元数据 + CAS。
      */
     @Override
-    public FileUploadCompleteResp complete(FileUploadCompleteReq req) {
+    public FileUploadCompleteResult complete(FileUploadCompleteParam req) {
         String lockKey = StrUtil.blankToDefault(req.getUploadId(), "");
         Object lock = completeLocks.computeIfAbsent(lockKey, k -> new Object());
         synchronized (lock) {
@@ -363,7 +361,7 @@ public class FileUploadCase implements IFileUploadCase {
     /**
      * complete 执行体（须持有同进程会话锁调用；跨节点以 DB CAS 裁决）。
      */
-    private FileUploadCompleteResp doComplete(FileUploadCompleteReq req) {
+    private FileUploadCompleteResult doComplete(FileUploadCompleteParam req) {
         if (storageManager.isS3()) {
             return doCompleteS3(req);
         }
@@ -402,12 +400,12 @@ public class FileUploadCase implements IFileUploadCase {
                 totalSize,
                 fileId);
         // 7. 组装完成响应（id 供后续下载 URL 等场景使用）
-        FileUploadCompleteResp resp = new FileUploadCompleteResp();
-        resp.setId(String.valueOf(fileId));
+        FileUploadCompleteResult resp = new FileUploadCompleteResult();
+        resp.setId(fileId);
         resp.setObjectKey(objectKey);
         resp.setSize(String.valueOf(totalSize));
         resp.setMerkleSha256(merkle);
-        resp.setChunkCount(String.valueOf(chunkCount));
+        resp.setChunkCount(chunkCount);
         resp.setUrl(storageManager.settings().assemblePublicUrl(objectKey));
         audit.setSummary("完成文件上传 " + session.getOriginalName());
         return resp;
@@ -416,14 +414,14 @@ public class FileUploadCase implements IFileUploadCase {
     /**
      * S3 完成：服务端 ListParts 事实交叉校验后 CompleteMultipartUpload，再落元数据。
      */
-    private FileUploadCompleteResp doCompleteS3(FileUploadCompleteReq req) {
+    private FileUploadCompleteResult doCompleteS3(FileUploadCompleteParam req) {
         String uploadId = domainService.requireUploadId(req.getUploadId());
         String objectKey = domainService.requireKey(req.getObjectKey());
         SysFileUploadEntity row = requireOwnedDbUpload(uploadId, objectKey);
         // 1. 客户端声明分片
         List<S3ObjectStorage.PartResult> claimed = new ArrayList<>();
         if (req.getParts() != null) {
-            for (FileUploadCompletePart p : req.getParts()) {
+            for (FileUploadCompletePartParam p : req.getParts()) {
                 long n =
                         domainService.parsePartNumber(
                                 p.getPartNumber(), storageManager.settings().maxParts());
@@ -450,12 +448,12 @@ public class FileUploadCase implements IFileUploadCase {
         // 5. 删除 DB 会话行
         repository.deleteUploadByUploadId(uploadId);
         // 6. 响应
-        FileUploadCompleteResp resp = new FileUploadCompleteResp();
-        resp.setId(String.valueOf(fileId));
+        FileUploadCompleteResult resp = new FileUploadCompleteResult();
+        resp.setId(fileId);
         resp.setObjectKey(objectKey);
         resp.setSize(String.valueOf(info.size()));
         resp.setMerkleSha256(info.merkleSha256());
-        resp.setChunkCount(String.valueOf(info.chunkCount()));
+        resp.setChunkCount(info.chunkCount());
         resp.setUrl(storageManager.settings().assemblePublicUrl(objectKey));
         audit.setSummary("完成文件上传 " + row.getOriginalName());
         return resp;
@@ -602,6 +600,23 @@ public class FileUploadCase implements IFileUploadCase {
         return true;
     }
 
+    private void applySessionFields(UploadSession session, SysFileEntity target) {
+        target.setObjectKey(session.getKey());
+        target.setOriginalName(session.getOriginalName());
+        target.setContentType(session.getContentType());
+        target.setBizType(session.getBizType());
+        target.setBizId(session.getBizId());
+        target.setUpdatedBy(session.getUserId());
+    }
+
+    private SysFileEntity newSysFileFromSession(UploadSession session) {
+        SysFileEntity row = new SysFileEntity();
+        applySessionFields(session, row);
+        row.setCreatedBy(session.getUserId());
+        row.setUpdatedBy(session.getUserId());
+        return row;
+    }
+
     /**
      * 落库 / 更新 sys_file 元数据记录，返回记录 ID。
      */
@@ -612,7 +627,7 @@ public class FileUploadCase implements IFileUploadCase {
         SysFileEntity existing = repository.findSysByObjectKey(objectKey);
         StorageSettings settings = storageManager.settings();
         if (existing != null) {
-            fileUploadConvert.updateFromSession(session, existing);
+            applySessionFields(session, existing);
             existing.setObjectKey(objectKey);
             existing.setSizeBytes(totalSize);
             existing.setMerkleSha256(merkle);
@@ -624,7 +639,7 @@ public class FileUploadCase implements IFileUploadCase {
             return existing.getId();
         }
         // 2. 无存量则插入新记录（会话字段由转换器映射，其余补齐）
-        SysFileEntity row = fileUploadConvert.fromSession(session);
+        SysFileEntity row = newSysFileFromSession(session);
         row.setObjectKey(objectKey);
         row.setSizeBytes(totalSize);
         row.setMerkleSha256(merkle);
@@ -640,7 +655,7 @@ public class FileUploadCase implements IFileUploadCase {
      * 解析合并计划：分片有序文件列表 + 客户端声明的分片哈希。
      */
     private CompletePlan planComplete(
-            String uploadId, FileUploadCompleteReq req, UploadSession session) {
+            String uploadId, FileUploadCompleteParam req, UploadSession session) {
         // 1. 收集会话下已上传的正式分片（分片号 -> 文件，保持升序）
         Map<Long, Path> uploaded = new LinkedHashMap<>();
         for (Path part : listPartFiles(uploadId)) {
@@ -654,7 +669,7 @@ public class FileUploadCase implements IFileUploadCase {
         if (req.getParts() != null && !req.getParts().isEmpty()) {
             List<Path> ordered = new ArrayList<>(req.getParts().size());
             Set<Long> seen = new HashSet<>();
-            for (FileUploadCompletePart part : req.getParts()) {
+            for (FileUploadCompletePartParam part : req.getParts()) {
                 long number = domainService.parsePartNumber(part.getPartNumber(), session.getMaxParts());
                 if (!seen.add(number)) {
                     throw BizException.badRequest("parts 存在重复分片");

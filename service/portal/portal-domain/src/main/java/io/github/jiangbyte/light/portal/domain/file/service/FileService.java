@@ -4,7 +4,6 @@ import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.portal.domain.file.model.UploadSession;
 import io.github.jiangbyte.light.portal.domain.file.model.entity.BizFileUploadEntity;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.util.IdUtil;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -113,8 +112,8 @@ public class FileService implements IFileService {
     }
 
     @Override
-    public long parseBizId(String rawBizId) {
-        return StrUtil.isBlank(rawBizId) ? 0L : IdUtil.requireLong(rawBizId, "biz_id");
+    public long parseBizId(Long bizId) {
+        return bizId == null ? 0L : bizId;
     }
 
     @Override
@@ -140,6 +139,14 @@ public class FileService implements IFileService {
             throw BizException.badRequest("upload_id 不能为空");
         }
         return uploadId;
+    }
+
+    @Override
+    public long parsePartNumber(Long partNumber, long maxParts) {
+        if (partNumber == null) {
+            throw BizException.badRequest("part_number 无效");
+        }
+        return parsePartNumber(String.valueOf(partNumber), maxParts);
     }
 
     @Override

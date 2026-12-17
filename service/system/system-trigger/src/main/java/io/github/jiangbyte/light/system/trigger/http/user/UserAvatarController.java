@@ -2,7 +2,7 @@ package io.github.jiangbyte.light.system.trigger.http.user;
 
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.api.user.IUserAvatarApi;
-import io.github.jiangbyte.light.system.api.user.dto.UserAvatarUpdateReq;
+import io.github.jiangbyte.light.system.api.user.param.UserAvatarUpdateParam;
 import io.github.jiangbyte.light.system.cases.user.service.IUserAvatarCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +39,7 @@ public class UserAvatarController implements IUserAvatarApi {
      */
     @Override
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid UserAvatarUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid UserAvatarUpdateParam req) {
         userAvatarCase.update(req);
         return ApiResponse.ok();
     }

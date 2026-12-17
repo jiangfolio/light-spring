@@ -3,10 +3,10 @@ package io.github.jiangbyte.light.system.trigger.http.audit;
 import io.github.jiangbyte.light.types.page.PageResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.api.audit.IAuditMyApi;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditLoginItem;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditLoginMyPageQuery;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditOperItem;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditOperMyPageQuery;
+import io.github.jiangbyte.light.system.api.audit.result.AuditLoginResult;
+import io.github.jiangbyte.light.system.api.audit.param.AuditLoginMyPageParam;
+import io.github.jiangbyte.light.system.api.audit.result.AuditOperResult;
+import io.github.jiangbyte.light.system.api.audit.param.AuditOperMyPageParam;
 import io.github.jiangbyte.light.system.cases.audit.service.IAuditMyCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,7 +28,7 @@ public class AuditMyController implements IAuditMyApi {
      */
     @Override
     @GetMapping("/login/page")
-    public ApiResponse<PageResult<AuditLoginItem>> loginPage(AuditLoginMyPageQuery query) {
+    public ApiResponse<PageResult<AuditLoginResult>> loginPage(AuditLoginMyPageParam query) {
         return ApiResponse.ok(auditMyCase.loginPage(query));
     }
 
@@ -37,7 +37,7 @@ public class AuditMyController implements IAuditMyApi {
      */
     @Override
     @GetMapping("/oper/page")
-    public ApiResponse<PageResult<AuditOperItem>> operPage(AuditOperMyPageQuery query) {
+    public ApiResponse<PageResult<AuditOperResult>> operPage(AuditOperMyPageParam query) {
         return ApiResponse.ok(auditMyCase.operPage(query));
     }
 }

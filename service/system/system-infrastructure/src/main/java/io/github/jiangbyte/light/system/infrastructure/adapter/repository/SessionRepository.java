@@ -1,9 +1,9 @@
 package io.github.jiangbyte.light.system.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.github.jiangbyte.light.system.domain.session.adapter.repository.ISessionRepository;
 import io.github.jiangbyte.light.system.domain.session.model.entity.SessionUserEntity;
-import io.github.jiangbyte.light.system.infrastructure.convert.SessionPoConvert;
 import io.github.jiangbyte.light.system.infrastructure.dao.user.SysUserMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.user.po.SysUser;
 
@@ -26,12 +26,11 @@ public class SessionRepository implements ISessionRepository {
     private static final int CHUNK = 500;
 
     private final SysUserMapper userMapper;
-    private final SessionPoConvert convert;
 
     @Override
     public SessionUserEntity findById(long id) {
         SysUser po = userMapper.selectById(id);
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, SessionUserEntity.class);
     }
 
     @Override

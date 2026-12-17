@@ -4,7 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.api.file.IFileDownloadApi;
-import io.github.jiangbyte.light.system.api.file.dto.FileDownloadUrlResp;
+import io.github.jiangbyte.light.system.api.file.result.FileDownloadUrlResult;
 import io.github.jiangbyte.light.system.cases.file.service.IFileDownloadCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -43,7 +43,7 @@ public class FileDownloadController implements IFileDownloadApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_FILE_DOWNLOAD_URL, type = "system")
     @GetMapping("/file/download/url")
-    public ApiResponse<FileDownloadUrlResp> downloadUrl(
+    public ApiResponse<FileDownloadUrlResult> downloadUrl(
             @RequestParam(name = "id") String id, @RequestParam(name = "source") String source) {
         return ApiResponse.ok(fileDownloadCase.downloadUrl(id, source));
     }

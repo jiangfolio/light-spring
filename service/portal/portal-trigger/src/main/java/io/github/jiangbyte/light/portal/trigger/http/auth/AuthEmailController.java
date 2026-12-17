@@ -4,9 +4,9 @@ import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.portal.api.auth.IAuthEmailApi;
-import io.github.jiangbyte.light.portal.api.auth.dto.BindEmailConfirmReq;
-import io.github.jiangbyte.light.portal.api.auth.dto.BindEmailSendReq;
-import io.github.jiangbyte.light.portal.api.auth.dto.SendEmailCodeReq;
+import io.github.jiangbyte.light.portal.api.auth.param.BindEmailConfirmParam;
+import io.github.jiangbyte.light.portal.api.auth.param.BindEmailSendParam;
+import io.github.jiangbyte.light.portal.api.auth.param.SendEmailCodeParam;
 import io.github.jiangbyte.light.portal.cases.auth.service.IAuthEmailCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,7 +30,7 @@ public class AuthEmailController implements IAuthEmailApi {
     @SaIgnore
     @Override
     @PostMapping("/send/code")
-    public ApiResponse<Void> sendCode(@RequestBody SendEmailCodeReq req) {
+    public ApiResponse<Void> sendCode(@RequestBody SendEmailCodeParam req) {
         authEmailCase.sendLoginCode(req);
         return ApiResponse.ok();
     }
@@ -41,7 +41,7 @@ public class AuthEmailController implements IAuthEmailApi {
     @SaCheckLogin(type = "portal")
     @Override
     @PostMapping("/bind/send/code")
-    public ApiResponse<Void> bindSendCode(@RequestBody BindEmailSendReq req) {
+    public ApiResponse<Void> bindSendCode(@RequestBody BindEmailSendParam req) {
         authEmailCase.sendBindCode(req);
         return ApiResponse.ok();
     }
@@ -52,7 +52,7 @@ public class AuthEmailController implements IAuthEmailApi {
     @SaCheckLogin(type = "portal")
     @Override
     @PostMapping("/bind/confirm")
-    public ApiResponse<Void> bindConfirm(@RequestBody BindEmailConfirmReq req) {
+    public ApiResponse<Void> bindConfirm(@RequestBody BindEmailConfirmParam req) {
         authEmailCase.confirmBind(req);
         return ApiResponse.ok();
     }

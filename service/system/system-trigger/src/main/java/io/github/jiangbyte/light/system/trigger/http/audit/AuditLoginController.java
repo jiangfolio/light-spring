@@ -9,11 +9,12 @@ import io.github.jiangbyte.light.infrastructure.web.csv.CsvExporter;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.infrastructure.support.AuditSupport;
 import io.github.jiangbyte.light.system.infrastructure.support.ReauthSupport;
-import io.github.jiangbyte.light.system.cases.audit.convert.AuditLoginConvert;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.domain.audit.model.valobj.AuditResultNames;
 import io.github.jiangbyte.light.system.api.audit.IAuditLoginApi;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditLoginExportQuery;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditLoginItem;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditLoginPageQuery;
+import io.github.jiangbyte.light.system.api.audit.param.AuditLoginExportParam;
+import io.github.jiangbyte.light.system.api.audit.result.AuditLoginResult;
+import io.github.jiangbyte.light.system.api.audit.param.AuditLoginPageParam;
 import io.github.jiangbyte.light.system.domain.audit.model.entity.LoginLogEntity;
 import io.github.jiangbyte.light.system.cases.audit.service.IAuditLoginCase;
 import jakarta.servlet.http.HttpServletResponse;
@@ -36,7 +37,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuditLoginController implements IAuditLoginApi {
 
     private final IAuditLoginCase auditLoginCase;
-    private final AuditLoginConvert auditLoginConvert;
     private final CsvExporter csvExporter;
     private final ReauthSupport reauthSupport;
     private final AuditSupport auditSupport;
@@ -47,7 +47,7 @@ public class AuditLoginController implements IAuditLoginApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_AUDIT_LOGIN_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<AuditLoginItem>> page(AuditLoginPageQuery query) {
+    public ApiResponse<PageResult<AuditLoginResult>> page(AuditLoginPageParam query) {
         return ApiResponse.ok(auditLoginCase.page(query));
     }
 
@@ -57,7 +57,7 @@ public class AuditLoginController implements IAuditLoginApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_AUDIT_LOGIN_EXPORT, type = "system")
     @GetMapping("/export")
-    public void export(AuditLoginExportQuery query, HttpServletResponse response) throws IOException {
+    public void export(AuditLoginExportParam query, HttpServletResponse response) throws IOException {
         // 1. 二次确认票据（一次性）
         reauthSupport.require(CurrentUser.userId());
         // 2. 拉取有界导出行
@@ -65,15 +65,16 @@ public class AuditLoginController implements IAuditLoginApi {
         // 3. 组装 CSV（含结果名映射）
         List<List<String>> lines = new ArrayList<>(rows.size());
         for (LoginLogEntity row : rows) {
-            AuditLoginItem item = auditLoginConvert.toItem(row);
+            AuditLoginResult item = BeanUtil.toBean(row, AuditLoginResult.class);
+            item.setResultName(AuditResultNames.name(row.getResult()));
             lines.add(
                     List.of(
-                            item.getId(),
-                            item.getUserId(),
+                            String.valueOf(item.getId()),
+                            String.valueOf(item.getUserId()),
                             item.getUsername(),
                             item.getIp(),
                             item.getUserAgent(),
-                            item.getResult(),
+                            String.valueOf(item.getResult()),
                             item.getMessage(),
                             TimeUtil.format(item.getCreatedAt())));
         }

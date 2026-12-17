@@ -1,13 +1,13 @@
 package io.github.jiangbyte.light.system.cases.biz.user.service;
 
 import cn.hutool.core.util.StrUtil;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserCreateReq;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserDetailQuery;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserItem;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserPageQuery;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserUnlockReq;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserUpdateReq;
-import io.github.jiangbyte.light.system.cases.biz.user.convert.BizUserConvert;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserCreateParam;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserDetailParam;
+import io.github.jiangbyte.light.system.api.biz.user.result.BizUserResult;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserPageParam;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserUnlockParam;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserUpdateParam;
+import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.system.domain.biz.user.adapter.repository.IBizUserRepository;
 import io.github.jiangbyte.light.system.domain.biz.user.model.entity.BizUserEntity;
 import io.github.jiangbyte.light.system.domain.biz.user.service.IBizUserService;
@@ -15,11 +15,9 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IPasswordPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageQuery;
+import io.github.jiangbyte.light.types.page.PageParam;
 import io.github.jiangbyte.light.types.page.PageResult;
-import io.github.jiangbyte.light.types.response.IdResp;
-import io.github.jiangbyte.light.types.response.IdsReq;
-import io.github.jiangbyte.light.types.util.IdUtil;
+import io.github.jiangbyte.light.types.response.IdsParam;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -40,14 +38,13 @@ public class BizUserCase implements IBizUserCase {
     private final IPasswordPort passwordPort;
     private final ICurrentUserPort currentUser;
     private final IAuditPort audit;
-    private final BizUserConvert convert;
 
     /**
      * 创建门户用户：用户名唯一 + 密码策略，置强制改密。
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public IdResp create(BizUserCreateReq req) {
+    public void create(BizUserCreateParam req) {
         // 1. 校验用户名格式与唯一
         String username = req.getUsername().trim();
         domainService.validateUsername(username);
@@ -61,7 +58,7 @@ public class BizUserCase implements IBizUserCase {
         user.setUsername(username);
         user.setPasswordHash(passwordPort.hash(plain));
         user.setNickname(StrUtil.blankToDefault(req.getNickname(), ""));
-        user.setStatus(IdUtil.toInt(req.getStatus(), "status", 1));
+        user.setStatus(req.getStatus() == null ? 1 : req.getStatus());
         user.setFailCount(0);
         user.setPasswordChangedAt(LocalDateTime.now());
         user.setMustChangePassword(1);
@@ -69,7 +66,6 @@ public class BizUserCase implements IBizUserCase {
         user.setUpdatedBy(operator);
         long id = repository.save(user);
         audit.setSummary("创建门户用户「" + username + "」");
-        return IdResp.of(id);
     }
 
     /**
@@ -77,9 +73,9 @@ public class BizUserCase implements IBizUserCase {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void delete(IdsReq req) {
+    public void delete(IdsParam req) {
         // 1. 去重 + 上限 100 并校验存在性
-        List<Long> ids = IdUtil.parseIds(req.getIds(), Integer.MAX_VALUE);
+        List<Long> ids = req.getIds();
         if (ids.isEmpty()) {
             throw BizException.badRequest("缺少 ids");
         }
@@ -100,41 +96,40 @@ public class BizUserCase implements IBizUserCase {
      * 门户用户详情。
      */
     @Override
-    public BizUserItem detail(BizUserDetailQuery query) {
-        long id = IdUtil.requireLong(query.getId(), "id");
+    public BizUserResult detail(BizUserDetailParam query) {
+        long id = query.getId();
         BizUserEntity user = repository.findById(id);
         if (user == null) {
             throw BizException.of(404, "用户不存在");
         }
-        return convert.toItem(user);
+        return BeanUtil.toBean(user, BizUserResult.class);
     }
 
     /**
      * 门户用户分页列表。
      */
     @Override
-    public PageResult<BizUserItem> page(BizUserPageQuery query) {
+    public PageResult<BizUserResult> page(BizUserPageParam query) {
         // 1. 解析分页参数
-        PageQuery.ResolvedPage page = PageQuery.of(query.getPage(), query.getPage_size());
+        PageParam.ResolvedPage page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 解析过滤条件
         Integer status =
-                StrUtil.isBlank(query.getStatus()) ? null : IdUtil.toInt(query.getStatus(), "status", 1);
+                query.getStatus();
         PageResult<BizUserEntity> result =
                 repository.page(page.page(), page.pageSize(), query.getUsername(), status);
-        return PageResult.of(
-                result.getItems().stream().map(convert::toItem).toList(),
-                page.page(),
-                page.pageSize(),
-                Long.parseLong(result.getTotal()));
+        return result.withItems(
+                result.getItems().stream()
+                        .map(user -> BeanUtil.toBean(user, BizUserResult.class))
+                        .toList());
     }
 
     /**
      * 解锁门户用户：清失败计数与锁定时间。
      */
     @Override
-    public void unlock(BizUserUnlockReq req) {
+    public void unlock(BizUserUnlockParam req) {
         // 1. 存在性校验
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         BizUserEntity exist = repository.findById(id);
         if (exist == null) {
             throw BizException.of(404, "用户不存在");
@@ -149,9 +144,9 @@ public class BizUserCase implements IBizUserCase {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void update(BizUserUpdateReq req) {
+    public void update(BizUserUpdateParam req) {
         // 1. 存在性校验
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         BizUserEntity exist = repository.findById(id);
         if (exist == null) {
             throw BizException.of(404, "用户不存在");
@@ -167,7 +162,7 @@ public class BizUserCase implements IBizUserCase {
         }
         // 3. 主体字段更新（启用时清失败计数与锁定）
         Integer newStatus =
-                StrUtil.isBlank(req.getStatus()) ? null : IdUtil.toInt(req.getStatus(), "status", 1);
+                req.getStatus();
         String nickname = req.getNickname() == null ? null : StrUtil.trimToEmpty(req.getNickname());
         repository.updateProfile(id, nickname, newStatus, operator);
         // 4. 密码单独列级更新（清锁 + 强制改密）

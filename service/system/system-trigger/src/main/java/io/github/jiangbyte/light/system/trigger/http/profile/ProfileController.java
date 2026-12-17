@@ -1,8 +1,9 @@
 package io.github.jiangbyte.light.system.trigger.http.profile;
 
+import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.system.api.profile.IProfileApi;
-import io.github.jiangbyte.light.system.api.profile.dto.ProfileMeResp;
-import io.github.jiangbyte.light.system.api.profile.dto.ProfileUpdateReq;
+import io.github.jiangbyte.light.system.api.profile.result.ProfileMeResult;
+import io.github.jiangbyte.light.system.api.profile.param.ProfileUpdateParam;
 import io.github.jiangbyte.light.system.cases.profile.service.IProfileCase;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import jakarta.validation.Valid;
@@ -22,15 +23,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProfileController implements IProfileApi {
 
     private final IProfileCase profileCase;
-    private final ProfileConvert profileConvert;
 
     /**
      * 个人中心-当前用户信息。
      */
     @Override
     @GetMapping("/me")
-    public ApiResponse<ProfileMeResp> me() {
-        return ApiResponse.ok(profileConvert.toMe(profileCase.me()));
+    public ApiResponse<ProfileMeResult> me() {
+        return ApiResponse.ok(BeanUtil.toBean(profileCase.me(), ProfileMeResult.class));
     }
 
     /**
@@ -38,7 +38,7 @@ public class ProfileController implements IProfileApi {
      */
     @Override
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid ProfileUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid ProfileUpdateParam req) {
         profileCase.update(req.getNickname());
         return ApiResponse.ok();
     }

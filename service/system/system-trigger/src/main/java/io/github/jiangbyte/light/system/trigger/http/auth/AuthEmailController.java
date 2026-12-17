@@ -2,9 +2,9 @@ package io.github.jiangbyte.light.system.trigger.http.auth;
 
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.api.auth.IAuthEmailApi;
-import io.github.jiangbyte.light.system.api.auth.dto.BindEmailConfirmReq;
-import io.github.jiangbyte.light.system.api.auth.dto.BindEmailSendReq;
-import io.github.jiangbyte.light.system.api.auth.dto.SendEmailCodeReq;
+import io.github.jiangbyte.light.system.api.auth.param.BindEmailConfirmParam;
+import io.github.jiangbyte.light.system.api.auth.param.BindEmailSendParam;
+import io.github.jiangbyte.light.system.api.auth.param.SendEmailCodeParam;
 import io.github.jiangbyte.light.system.cases.auth.service.IAuthEmailCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +28,7 @@ public class AuthEmailController implements IAuthEmailApi {
      */
     @Override
     @PostMapping("/bind/confirm")
-    public ApiResponse<Void> bindConfirm(@RequestBody @Valid BindEmailConfirmReq req) {
+    public ApiResponse<Void> bindConfirm(@RequestBody @Valid BindEmailConfirmParam req) {
         authEmailCase.bindConfirm(req);
         return ApiResponse.ok();
     }
@@ -38,7 +38,7 @@ public class AuthEmailController implements IAuthEmailApi {
      */
     @Override
     @PostMapping("/bind/send/code")
-    public ApiResponse<Void> bindSendCode(@RequestBody @Valid BindEmailSendReq req) {
+    public ApiResponse<Void> bindSendCode(@RequestBody @Valid BindEmailSendParam req) {
         authEmailCase.sendBindCode(req);
         return ApiResponse.ok();
     }
@@ -48,7 +48,7 @@ public class AuthEmailController implements IAuthEmailApi {
      */
     @Override
     @PostMapping("/send/code")
-    public ApiResponse<Void> sendCode(@RequestBody @Valid SendEmailCodeReq req) {
+    public ApiResponse<Void> sendCode(@RequestBody @Valid SendEmailCodeParam req) {
         authEmailCase.sendLoginCode(req);
         return ApiResponse.ok();
     }

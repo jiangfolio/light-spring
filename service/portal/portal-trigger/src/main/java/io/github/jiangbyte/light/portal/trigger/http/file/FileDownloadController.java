@@ -4,7 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.portal.api.file.IFileDownloadApi;
-import io.github.jiangbyte.light.portal.api.file.dto.FileDownloadUrlResp;
+import io.github.jiangbyte.light.portal.api.file.result.FileDownloadUrlResult;
 import io.github.jiangbyte.light.portal.cases.file.service.IFileDownloadCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -44,7 +44,7 @@ public class FileDownloadController implements IFileDownloadApi {
     @Override
     @SaCheckLogin(type = "portal")
     @GetMapping("/file/download/url")
-    public ApiResponse<FileDownloadUrlResp> downloadUrl(@RequestParam(name = "id") String id) {
+    public ApiResponse<FileDownloadUrlResult> downloadUrl(@RequestParam(name = "id") String id) {
         return ApiResponse.ok(fileDownloadCase.downloadUrl(id));
     }
 

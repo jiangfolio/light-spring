@@ -1,12 +1,13 @@
 package io.github.jiangbyte.light.portal.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.portal.domain.auth.adapter.repository.IAuthRepository;
 import io.github.jiangbyte.light.portal.domain.auth.model.entity.AuthUserEntity;
 import io.github.jiangbyte.light.portal.domain.auth.model.entity.PasswordHistoryEntity;
-import io.github.jiangbyte.light.portal.infrastructure.convert.AuthPoConvert;
 import io.github.jiangbyte.light.portal.infrastructure.dao.biz.user.BizPasswordHistoryMapper;
 import io.github.jiangbyte.light.portal.infrastructure.dao.biz.user.BizUserMapper;
 import io.github.jiangbyte.light.portal.infrastructure.dao.biz.user.po.BizPasswordHistory;
@@ -28,11 +29,11 @@ public class AuthRepository implements IAuthRepository {
 
     private final BizUserMapper userMapper;
     private final BizPasswordHistoryMapper historyMapper;
-    private final AuthPoConvert convert;
 
     @Override
     public Optional<AuthUserEntity> findById(long id) {
-        return Optional.ofNullable(userMapper.selectById(id)).map(convert::toEntity);
+        return Optional.ofNullable(userMapper.selectById(id))
+                .map(row -> BeanUtil.toBean(row, AuthUserEntity.class));
     }
 
     @Override
@@ -44,19 +45,19 @@ public class AuthRepository implements IAuthRepository {
                 userMapper.selectOne(
                         new LambdaQueryWrapper<BizUser>()
                                 .eq(BizUser::getUsername, username.trim()));
-        return Optional.ofNullable(po).map(convert::toEntity);
+        return Optional.ofNullable(po).map(row -> BeanUtil.toBean(row, AuthUserEntity.class));
     }
 
     @Override
     public Optional<AuthUserEntity> findByEmail(String email) {
         BizUser po =
                 userMapper.selectOne(new LambdaQueryWrapper<BizUser>().eq(BizUser::getEmail, email));
-        return Optional.ofNullable(po).map(convert::toEntity);
+        return Optional.ofNullable(po).map(row -> BeanUtil.toBean(row, AuthUserEntity.class));
     }
 
     @Override
     public long register(AuthUserEntity user) {
-        BizUser po = convert.toPo(user);
+        BizUser po = BeanUtil.toBean(user, BizUser.class);
         userMapper.insert(po);
         return po.getId() == null ? 0L : po.getId();
     }
@@ -73,20 +74,35 @@ public class AuthRepository implements IAuthRepository {
     @Override
     public int incrementFailCountAndMaybeLock(
             long userId, int maxFail, LocalDateTime lockUntil) {
-        // 1. 单语句原子更新：MySQL SET 左到右赋值，IF 比较的是 +1 后的 fail_count
-        userMapper.update(
-                null,
-                new LambdaUpdateWrapper<BizUser>()
-                        .eq(BizUser::getId, userId)
-                        .setSql(
-                                "fail_count = IFNULL(fail_count, 0) + 1, locked_until = IF(fail_count >= {0}, {1},"
-                                        + " locked_until)",
-                                maxFail,
-                                lockUntil)
-                        .set(BizUser::getUpdatedAt, LocalDateTime.now()));
-        // 2. 回读失败次数（不影响锁定裁决，裁决已由 SQL 完成）
+        // 1. 有限次乐观重试：读当前 fail_count，按旧值条件回写，达阈同步写 locked_until
+        LocalDateTime now = LocalDateTime.now();
+        for (int attempt = 0; attempt < 3; attempt++) {
+            BizUser current = userMapper.selectById(userId);
+            if (current == null) {
+                return 0;
+            }
+            int oldFail = current.getFailCount() == null ? 0 : current.getFailCount();
+            int newFail = oldFail + 1;
+            LambdaUpdateWrapper<BizUser> update =
+                    new LambdaUpdateWrapper<BizUser>()
+                            .eq(BizUser::getId, userId)
+                            .set(BizUser::getFailCount, newFail)
+                            .set(BizUser::getUpdatedAt, now);
+            if (current.getFailCount() == null) {
+                update.isNull(BizUser::getFailCount);
+            } else {
+                update.eq(BizUser::getFailCount, current.getFailCount());
+            }
+            if (newFail >= maxFail) {
+                update.set(BizUser::getLockedUntil, lockUntil);
+            }
+            if (userMapper.update(null, update) > 0) {
+                return newFail;
+            }
+        }
+        // 2. 重试耗尽：回读当前失败次数
         BizUser latest = userMapper.selectById(userId);
-        return latest == null || latest.getFailCount() == null ? 1 : latest.getFailCount();
+        return latest == null || latest.getFailCount() == null ? 0 : latest.getFailCount();
     }
 
     @Override
@@ -103,11 +119,17 @@ public class AuthRepository implements IAuthRepository {
     @Override
     public boolean updatePassword(
             long userId, String expectedOldHash, String newHash, LocalDateTime now) {
+        // 1. 读当前认证代际，ORM 写入 next（禁止 setSql 自增）
+        BizUser current = userMapper.selectById(userId);
+        if (current == null) {
+            return false;
+        }
+        // 2. 期望旧哈希条件更新；同步递增 auth_version
         int rows =
                 userMapper.update(
                         null,
                         new LambdaUpdateWrapper<BizUser>()
-                                .setSql("auth_version = auth_version + 1")
+                                .set(BizUser::getAuthVersion, nextAuthVersion(current.getAuthVersion()))
                                 .set(BizUser::getPasswordHash, newHash)
                                 .set(BizUser::getPasswordChangedAt, now)
                                 .set(BizUser::getMustChangePassword, 0)
@@ -125,13 +147,14 @@ public class AuthRepository implements IAuthRepository {
             return List.of();
         }
         return historyMapper
-                .selectList(
+                .selectPage(
+                        new Page<>(1, limit, false),
                         new LambdaQueryWrapper<BizPasswordHistory>()
                                 .select(BizPasswordHistory::getPasswordHash)
                                 .eq(BizPasswordHistory::getUserId, userId)
                                 .orderByDesc(BizPasswordHistory::getCreatedAt)
-                                .orderByDesc(BizPasswordHistory::getId)
-                                .last("LIMIT " + limit))
+                                .orderByDesc(BizPasswordHistory::getId))
+                .getRecords()
                 .stream()
                 .map(BizPasswordHistory::getPasswordHash)
                 .toList();
@@ -143,7 +166,7 @@ public class AuthRepository implements IAuthRepository {
         history.setUserId(userId);
         history.setPasswordHash(passwordHash);
         history.setCreatedAt(createdAt);
-        historyMapper.insert(convert.toHistoryPo(history));
+        historyMapper.insert(BeanUtil.toBean(history, BizPasswordHistory.class));
     }
 
     @Override
@@ -152,12 +175,14 @@ public class AuthRepository implements IAuthRepository {
             return;
         }
         List<BizPasswordHistory> newest =
-                historyMapper.selectList(
-                        new LambdaQueryWrapper<BizPasswordHistory>()
-                                .select(BizPasswordHistory::getId)
-                                .eq(BizPasswordHistory::getUserId, userId)
-                                .orderByDesc(BizPasswordHistory::getId)
-                                .last("LIMIT " + keep));
+                historyMapper
+                        .selectPage(
+                                new Page<>(1, keep, false),
+                                new LambdaQueryWrapper<BizPasswordHistory>()
+                                        .select(BizPasswordHistory::getId)
+                                        .eq(BizPasswordHistory::getUserId, userId)
+                                        .orderByDesc(BizPasswordHistory::getId))
+                        .getRecords();
         if (newest.isEmpty()) {
             return;
         }
@@ -166,5 +191,10 @@ public class AuthRepository implements IAuthRepository {
                 new LambdaQueryWrapper<BizPasswordHistory>()
                         .eq(BizPasswordHistory::getUserId, userId)
                         .notIn(BizPasswordHistory::getId, keepIds));
+    }
+
+    /** 下一认证代际：当前值 +1。 */
+    private static long nextAuthVersion(Long current) {
+        return (current == null ? 0L : current) + 1L;
     }
 }

@@ -5,12 +5,12 @@ import io.github.jiangbyte.light.types.page.PageResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.api.session.ISessionManageApi;
-import io.github.jiangbyte.light.system.api.session.dto.SessionItem;
-import io.github.jiangbyte.light.system.api.session.dto.SessionKickReq;
-import io.github.jiangbyte.light.system.api.session.dto.SessionPageQuery;
-import io.github.jiangbyte.light.system.api.session.dto.SessionStatsResp;
-import io.github.jiangbyte.light.system.api.session.dto.SessionTokensQuery;
-import io.github.jiangbyte.light.system.api.session.dto.SessionTokensResp;
+import io.github.jiangbyte.light.system.api.session.result.SessionResult;
+import io.github.jiangbyte.light.system.api.session.param.SessionKickParam;
+import io.github.jiangbyte.light.system.api.session.param.SessionPageParam;
+import io.github.jiangbyte.light.system.api.session.result.SessionStatsResult;
+import io.github.jiangbyte.light.system.api.session.param.SessionTokensParam;
+import io.github.jiangbyte.light.system.api.session.result.SessionTokensResult;
 import io.github.jiangbyte.light.system.cases.session.service.ISessionManageCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +36,7 @@ public class SessionManageController implements ISessionManageApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_SESSION_KICK, type = "system")
     @PostMapping("/kick")
-    public ApiResponse<Void> kick(@RequestBody @Valid SessionKickReq req) {
+    public ApiResponse<Void> kick(@RequestBody @Valid SessionKickParam req) {
         sessionManageCase.kick(req);
         return ApiResponse.ok();
     }
@@ -47,7 +47,7 @@ public class SessionManageController implements ISessionManageApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_SESSION_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<SessionItem>> page(SessionPageQuery query) {
+    public ApiResponse<PageResult<SessionResult>> page(SessionPageParam query) {
         return ApiResponse.ok(sessionManageCase.page(query));
     }
 
@@ -57,7 +57,7 @@ public class SessionManageController implements ISessionManageApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_SESSION_STATS, type = "system")
     @GetMapping("/stats")
-    public ApiResponse<SessionStatsResp> stats() {
+    public ApiResponse<SessionStatsResult> stats() {
         return ApiResponse.ok(sessionManageCase.stats());
     }
 
@@ -67,7 +67,7 @@ public class SessionManageController implements ISessionManageApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_SESSION_TOKENS, type = "system")
     @GetMapping("/tokens")
-    public ApiResponse<SessionTokensResp> tokens(SessionTokensQuery query) {
+    public ApiResponse<SessionTokensResult> tokens(SessionTokensParam query) {
         return ApiResponse.ok(sessionManageCase.tokens(query));
     }
 }

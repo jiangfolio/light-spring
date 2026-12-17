@@ -1,9 +1,10 @@
 package io.github.jiangbyte.light.portal.trigger.http.dict;
 
 import cn.dev33.satoken.annotation.SaIgnore;
+import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.portal.api.dict.IDictPublicApi;
-import io.github.jiangbyte.light.portal.api.dict.dto.DictByCodeItem;
-import io.github.jiangbyte.light.portal.api.dict.dto.DictByCodeResp;
+import io.github.jiangbyte.light.portal.api.dict.result.DictByCodeItemResult;
+import io.github.jiangbyte.light.portal.api.dict.result.DictByCodeResult;
 import io.github.jiangbyte.light.portal.cases.dict.service.IDictPublicCase;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 
@@ -24,7 +25,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class DictPublicController implements IDictPublicApi {
 
     private final IDictPublicCase dictPublicCase;
-    private final DictPublicConvert dictPublicConvert;
 
     /**
      * GET /api/v1/dict/by/code：按编码查询字典选项（无需登录）。
@@ -32,12 +32,12 @@ public class DictPublicController implements IDictPublicApi {
     @Override
     @SaIgnore
     @GetMapping("/by/code")
-    public ApiResponse<DictByCodeResp> byCode(@RequestParam(name = "dict_code") String dictCode) {
-        List<DictByCodeItem> items =
+    public ApiResponse<DictByCodeResult> byCode(@RequestParam(name = "dict_code") String dictCode) {
+        List<DictByCodeItemResult> items =
                 dictPublicCase.listEnabledByCode(dictCode).stream()
-                        .map(dictPublicConvert::toItem)
+                        .map(row -> BeanUtil.toBean(row, DictByCodeItemResult.class))
                         .toList();
-        DictByCodeResp resp = new DictByCodeResp();
+        DictByCodeResult resp = new DictByCodeResult();
         resp.setItems(items);
         return ApiResponse.ok(resp);
     }

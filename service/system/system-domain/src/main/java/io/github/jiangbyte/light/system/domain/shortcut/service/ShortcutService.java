@@ -2,7 +2,7 @@ package io.github.jiangbyte.light.system.domain.shortcut.service;
 
 import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.system.domain.shortcut.adapter.repository.IShortcutRepository;
-import io.github.jiangbyte.light.system.domain.shortcut.model.valobj.ResourceNode;
+import io.github.jiangbyte.light.system.domain.shortcut.model.valobj.ResourceNodeResult;
 import io.github.jiangbyte.light.types.exception.BizException;
 
 import java.util.ArrayDeque;
@@ -36,8 +36,8 @@ public class ShortcutService implements IShortcutService {
     }
 
     @Override
-    public ResourceNode requireSelectableMenu(long resourceId) {
-        ResourceNode resource = repository.findResourceById(resourceId);
+    public ResourceNodeResult requireSelectableMenu(long resourceId) {
+        ResourceNodeResult resource = repository.findResourceById(resourceId);
         if (resource == null) {
             throw BizException.badRequest("资源不存在");
         }
@@ -73,8 +73,8 @@ public class ShortcutService implements IShortcutService {
     }
 
     @Override
-    public String resolveFullPath(Map<Long, ResourceNode> resources, long resourceId) {
-        ResourceNode cur = resources.get(resourceId);
+    public String resolveFullPath(Map<Long, ResourceNodeResult> resources, long resourceId) {
+        ResourceNodeResult cur = resources.get(resourceId);
         if (cur == null) {
             return "";
         }

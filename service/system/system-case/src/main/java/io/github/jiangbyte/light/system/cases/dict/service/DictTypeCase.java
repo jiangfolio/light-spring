@@ -19,29 +19,29 @@ public class DictTypeCase implements IDictTypeCase {
     private final IDictService dictService;
 
     @Override
-    public DictEntity createType(
-            String dictCode, String label, String sort, String status, String remark) {
-        return dictService.createType(dictCode, label, sort, status, remark);
+    public void createType(
+            String dictCode, String label, Integer sort, Integer status, String remark) {
+        dictService.createType(dictCode, label, sort, status, remark);
     }
 
     @Override
-    public void deleteTypes(List<String> ids) {
+    public void deleteTypes(List<Long> ids) {
         dictService.deleteTypes(ids);
     }
 
     @Override
-    public DictEntity getType(String id) {
+    public DictEntity getType(Long id) {
         return dictService.getType(id);
     }
 
     @Override
     public PageResult<DictEntity> pageTypes(
-            String page, String pageSize, String dictCode, String label, String status) {
+            Long page, Long pageSize, String dictCode, String label, Integer status) {
         return dictService.pageTypes(page, pageSize, dictCode, label, status);
     }
 
     @Override
-    public void updateType(String id, String label, String sort, String status, String remark) {
+    public void updateType(Long id, String label, Integer sort, Integer status, String remark) {
         dictService.updateType(id, label, sort, status, remark);
     }
 }

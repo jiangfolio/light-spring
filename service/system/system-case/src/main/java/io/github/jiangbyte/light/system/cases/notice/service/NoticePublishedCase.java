@@ -17,13 +17,13 @@ public class NoticePublishedCase implements INoticePublishedCase {
     private final INoticeService noticeService;
 
     @Override
-    public NoticeEntity publishedDetail(String id) {
+    public NoticeEntity publishedDetail(Long id) {
         return noticeService.publishedDetail(id);
     }
 
     @Override
     public PageResult<NoticeEntity> publishedPage(
-            String page, String pageSize, String side, String title, String type) {
+            Long page, Long pageSize, String side, String title, String type) {
         return noticeService.publishedPage(page, pageSize, side, title, type);
     }
 }

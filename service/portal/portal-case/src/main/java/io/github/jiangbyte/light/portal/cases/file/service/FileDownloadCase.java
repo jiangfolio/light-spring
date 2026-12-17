@@ -3,8 +3,7 @@ package io.github.jiangbyte.light.portal.cases.file.service;
 import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.types.exception.BizException;
 import io.github.jiangbyte.light.infrastructure.storage.StorageManager;
-import io.github.jiangbyte.light.types.util.IdUtil;
-import io.github.jiangbyte.light.portal.api.file.dto.FileDownloadUrlResp;
+import io.github.jiangbyte.light.portal.api.file.result.FileDownloadUrlResult;
 import io.github.jiangbyte.light.portal.domain.file.adapter.repository.IFileRepository;
 import io.github.jiangbyte.light.portal.domain.file.model.entity.BizFileEntity;
 import io.github.jiangbyte.light.portal.domain.shared.adapter.port.ICurrentUserPort;
@@ -133,9 +132,9 @@ public class FileDownloadCase implements IFileDownloadCase {
      * 按文件记录 ID 生成限时签名下载 URL（仅记录归属人可取）。
      */
     @Override
-    public FileDownloadUrlResp downloadUrl(String id) {
+    public FileDownloadUrlResult downloadUrl(String id) {
         // 1. 解析并校验文件记录 ID
-        long fileId = IdUtil.requireLong(id, "id");
+        long fileId = Long.parseLong(id);
         long userId = currentUser.userId();
         // 2. 查元数据记录，不存在按 404 处理
         BizFileEntity file = repository.findById(fileId);
@@ -147,7 +146,7 @@ public class FileDownloadCase implements IFileDownloadCase {
             throw BizException.forbidden("无权访问该文件");
         }
         // 4. S3：public 直链否则预签名 GET
-        FileDownloadUrlResp resp = new FileDownloadUrlResp();
+        FileDownloadUrlResult resp = new FileDownloadUrlResult();
         if (storageManager.isS3()) {
             if (storageManager.settings().isPublicAccess()) {
                 resp.setDownloadUrl(storageManager.settings().assemblePublicUrl(file.getObjectKey()));

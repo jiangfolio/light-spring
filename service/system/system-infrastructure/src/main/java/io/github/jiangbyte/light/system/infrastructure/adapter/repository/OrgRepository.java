@@ -1,11 +1,11 @@
 package io.github.jiangbyte.light.system.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.system.domain.org.adapter.repository.IOrgRepository;
 import io.github.jiangbyte.light.system.domain.org.model.entity.OrgEntity;
-import io.github.jiangbyte.light.system.infrastructure.convert.OrgPoConvert;
 import io.github.jiangbyte.light.system.infrastructure.dao.org.SysOrgMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.org.po.SysOrg;
 import io.github.jiangbyte.light.system.infrastructure.dao.user.SysUserMapper;
@@ -31,11 +31,10 @@ public class OrgRepository implements IOrgRepository {
 
     private final SysOrgMapper mapper;
     private final SysUserMapper userMapper;
-    private final OrgPoConvert convert;
 
     @Override
     public long save(OrgEntity org) {
-        SysOrg po = convert.toPo(org);
+        SysOrg po = BeanUtil.toBean(org, SysOrg.class);
         mapper.insert(po);
         return po.getId();
     }
@@ -43,14 +42,14 @@ public class OrgRepository implements IOrgRepository {
     @Override
     public OrgEntity findById(long id) {
         SysOrg po = mapper.selectById(id);
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, OrgEntity.class);
     }
 
     @Override
     public OrgEntity findByCode(String code) {
         SysOrg po =
                 mapper.selectOne(new LambdaQueryWrapper<SysOrg>().eq(SysOrg::getCode, code));
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, OrgEntity.class);
     }
 
     @Override
@@ -58,7 +57,7 @@ public class OrgRepository implements IOrgRepository {
         List<OrgEntity> result = new ArrayList<>();
         for (int i = 0; i < ids.size(); i += CHUNK) {
             mapper.selectByIds(ids.subList(i, Math.min(i + CHUNK, ids.size())))
-                    .forEach(po -> result.add(convert.toEntity(po)));
+                    .forEach(po -> result.add(BeanUtil.toBean(po, OrgEntity.class)));
         }
         return result;
     }
@@ -138,7 +137,7 @@ public class OrgRepository implements IOrgRepository {
                 .orderByDesc(SysOrg::getCreatedAt);
         Page<SysOrg> result = mapper.selectPage(new Page<>(page, pageSize), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(convert::toEntity).toList(),
+                result.getRecords().stream().map(po -> BeanUtil.toBean(po, OrgEntity.class)).toList(),
                 page,
                 pageSize,
                 result.getTotal());
@@ -159,11 +158,11 @@ public class OrgRepository implements IOrgRepository {
                 .eq(status != null, SysOrg::getStatus, status)
                 .orderByAsc(SysOrg::getSort)
                 .orderByDesc(SysOrg::getCreatedAt);
-        return mapper.selectList(wrapper).stream().map(convert::toEntity).toList();
+        return mapper.selectList(wrapper).stream().map(po -> BeanUtil.toBean(po, OrgEntity.class)).toList();
     }
 
     @Override
     public void updateById(OrgEntity patch) {
-        mapper.updateById(convert.toPo(patch));
+        mapper.updateById(BeanUtil.toBean(patch, SysOrg.class));
     }
 }

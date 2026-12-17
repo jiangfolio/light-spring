@@ -2,8 +2,8 @@ package io.github.jiangbyte.light.system.trigger.http.user;
 
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.api.user.IUserResourceApi;
-import io.github.jiangbyte.light.system.api.user.dto.UserResourcesQuery;
-import io.github.jiangbyte.light.system.api.user.dto.UserResourcesResp;
+import io.github.jiangbyte.light.system.api.user.param.UserResourcesParam;
+import io.github.jiangbyte.light.system.api.user.result.UserResourcesResult;
 import io.github.jiangbyte.light.system.cases.user.service.IUserResourceCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,7 +28,7 @@ public class UserResourceController implements IUserResourceApi {
      */
     @Override
     @GetMapping("/resources")
-    public ApiResponse<UserResourcesResp> resources(UserResourcesQuery query) {
+    public ApiResponse<UserResourcesResult> resources(UserResourcesParam query) {
         return ApiResponse.ok(userResourceCase.resources(query));
     }
 }

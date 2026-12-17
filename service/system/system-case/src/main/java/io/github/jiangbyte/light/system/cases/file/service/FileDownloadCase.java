@@ -3,7 +3,7 @@ package io.github.jiangbyte.light.system.cases.file.service;
 import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.infrastructure.storage.LocalObjectStorage;
 import io.github.jiangbyte.light.infrastructure.storage.StorageManager;
-import io.github.jiangbyte.light.system.api.file.dto.FileDownloadUrlResp;
+import io.github.jiangbyte.light.system.api.file.result.FileDownloadUrlResult;
 import io.github.jiangbyte.light.system.domain.file.adapter.repository.IFileRepository;
 import io.github.jiangbyte.light.system.domain.file.model.FileMeta;
 import io.github.jiangbyte.light.system.domain.file.model.entity.SysFileEntity;
@@ -57,10 +57,10 @@ public class FileDownloadCase implements IFileDownloadCase {
      * 按文件记录 ID 生成下载 URL：public 模式走公开直链，否则限时签名（S3 走预签名 GET）。
      */
     @Override
-    public FileDownloadUrlResp downloadUrl(String id, String source) {
+    public FileDownloadUrlResult downloadUrl(String id, String source) {
         // 1. 解析 object_key（source=sys|biz）
         String objectKey = fileManageCase.requireObjectKey(id, source);
-        FileDownloadUrlResp resp = new FileDownloadUrlResp();
+        FileDownloadUrlResult resp = new FileDownloadUrlResult();
         // 1.1 S3：public 直链否则 presign GET
         if (storageManager.isS3()) {
             if (storageManager.settings().isPublicAccess()) {

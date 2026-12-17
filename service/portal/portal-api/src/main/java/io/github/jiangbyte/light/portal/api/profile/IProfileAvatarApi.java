@@ -1,6 +1,6 @@
 package io.github.jiangbyte.light.portal.api.profile;
 
-import io.github.jiangbyte.light.portal.api.profile.dto.ProfileAvatarUpdateReq;
+import io.github.jiangbyte.light.portal.api.profile.param.ProfileAvatarUpdateParam;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -18,5 +18,5 @@ public interface IProfileAvatarApi {
     /**
      * 更新头像 object_key。
      */
-    ApiResponse<Void> update(ProfileAvatarUpdateReq req);
+    ApiResponse<Void> update(ProfileAvatarUpdateParam req);
 }

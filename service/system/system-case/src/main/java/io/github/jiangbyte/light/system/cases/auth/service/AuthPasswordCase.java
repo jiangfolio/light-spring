@@ -8,9 +8,9 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAppConfigPor
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditSupportPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICaptchaPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IOtpPort;
-import io.github.jiangbyte.light.system.api.auth.dto.ChangePasswordReq;
-import io.github.jiangbyte.light.system.api.auth.dto.ForgotResetReq;
-import io.github.jiangbyte.light.system.api.auth.dto.ForgotSendCodeReq;
+import io.github.jiangbyte.light.system.api.auth.param.ChangePasswordParam;
+import io.github.jiangbyte.light.system.api.auth.param.ForgotResetParam;
+import io.github.jiangbyte.light.system.api.auth.param.ForgotSendCodeParam;
 import io.github.jiangbyte.light.system.domain.auth.adapter.repository.IAuthRepository;
 import io.github.jiangbyte.light.system.domain.auth.model.entity.AuthUserEntity;
 import io.github.jiangbyte.light.system.domain.auth.service.IAuthService;
@@ -71,7 +71,7 @@ public class AuthPasswordCase implements IAuthPasswordCase {
      */
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public void change(ChangePasswordReq req) {
+    public void change(ChangePasswordParam req) {
         // 1. 解密并校验旧密码
         long userId = currentUser.userId();
         AuthUserEntity user = repository.findById(userId);
@@ -101,7 +101,7 @@ public class AuthPasswordCase implements IAuthPasswordCase {
      * 忘记密码-发送重置链接（公开）：不暴露邮箱是否注册。
      */
     @Override
-    public void forgotSendCode(ForgotSendCodeReq req) {
+    public void forgotSendCode(ForgotSendCodeParam req) {
         // 1. 校验图形验证码
         if (!captchaSupport.verify(req.getCaptchaId(), req.getCaptchaCode())) {
             throw BizException.badRequest("验证码错误");
@@ -148,7 +148,7 @@ public class AuthPasswordCase implements IAuthPasswordCase {
      */
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public void forgotReset(ForgotResetReq req) {
+    public void forgotReset(ForgotResetParam req) {
         // 1. 原子消费令牌，值为绑定邮箱
         String token = StrUtil.trimToEmpty(req.getToken());
         String key = RESET_KEY_PREFIX + token;

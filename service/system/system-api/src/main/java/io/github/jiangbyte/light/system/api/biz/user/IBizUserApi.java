@@ -1,15 +1,14 @@
 package io.github.jiangbyte.light.system.api.biz.user;
 
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserCreateReq;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserDetailQuery;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserItem;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserPageQuery;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserUnlockReq;
-import io.github.jiangbyte.light.system.api.biz.user.dto.BizUserUpdateReq;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserCreateParam;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserDetailParam;
+import io.github.jiangbyte.light.system.api.biz.user.result.BizUserResult;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserPageParam;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserUnlockParam;
+import io.github.jiangbyte.light.system.api.biz.user.param.BizUserUpdateParam;
 import io.github.jiangbyte.light.types.page.PageResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
-import io.github.jiangbyte.light.types.response.IdResp;
-import io.github.jiangbyte.light.types.response.IdsReq;
+import io.github.jiangbyte.light.types.response.IdsParam;
 
 /**
  * 门户用户管理 HTTP 契约。
@@ -19,30 +18,30 @@ public interface IBizUserApi {
     /**
      * 门户用户-创建。
      */
-    ApiResponse<IdResp> create(BizUserCreateReq req);
+    ApiResponse<Void> create(BizUserCreateParam req);
 
     /**
      * 门户用户-删除。
      */
-    ApiResponse<Void> delete(IdsReq req);
+    ApiResponse<Void> delete(IdsParam req);
 
     /**
      * 门户用户-详情。
      */
-    ApiResponse<BizUserItem> detail(BizUserDetailQuery query);
+    ApiResponse<BizUserResult> detail(BizUserDetailParam query);
 
     /**
      * 门户用户-分页列表。
      */
-    ApiResponse<PageResult<BizUserItem>> page(BizUserPageQuery query);
+    ApiResponse<PageResult<BizUserResult>> page(BizUserPageParam query);
 
     /**
      * 门户用户-解锁。
      */
-    ApiResponse<Void> unlock(BizUserUnlockReq req);
+    ApiResponse<Void> unlock(BizUserUnlockParam req);
 
     /**
      * 门户用户-更新。
      */
-    ApiResponse<Void> update(BizUserUpdateReq req);
+    ApiResponse<Void> update(BizUserUpdateParam req);
 }

@@ -1,12 +1,12 @@
 package io.github.jiangbyte.light.system.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.system.domain.notice.adapter.repository.INoticeRepository;
 import io.github.jiangbyte.light.system.domain.notice.model.entity.NoticeEntity;
-import io.github.jiangbyte.light.system.infrastructure.convert.NoticePoConvert;
 import io.github.jiangbyte.light.system.infrastructure.dao.notice.SysNoticeMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.notice.po.SysNotice;
 import io.github.jiangbyte.light.types.page.PageResult;
@@ -28,11 +28,10 @@ public class NoticeRepository implements INoticeRepository {
     private static final int CHUNK = 500;
 
     private final SysNoticeMapper mapper;
-    private final NoticePoConvert convert;
 
     @Override
     public long save(NoticeEntity notice) {
-        SysNotice po = convert.toPo(notice);
+        SysNotice po = BeanUtil.toBean(notice, SysNotice.class);
         mapper.insert(po);
         return po.getId();
     }
@@ -40,7 +39,7 @@ public class NoticeRepository implements INoticeRepository {
     @Override
     public NoticeEntity findById(long id) {
         SysNotice po = mapper.selectById(id);
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, NoticeEntity.class);
     }
 
     @Override
@@ -48,7 +47,7 @@ public class NoticeRepository implements INoticeRepository {
         List<NoticeEntity> result = new ArrayList<>();
         for (int i = 0; i < ids.size(); i += CHUNK) {
             mapper.selectByIds(ids.subList(i, Math.min(i + CHUNK, ids.size())))
-                    .forEach(po -> result.add(convert.toEntity(po)));
+                    .forEach(po -> result.add(BeanUtil.toBean(po, NoticeEntity.class)));
         }
         return result;
     }
@@ -94,7 +93,7 @@ public class NoticeRepository implements INoticeRepository {
             LambdaQueryWrapper<SysNotice> wrapper, long page, long pageSize) {
         Page<SysNotice> result = mapper.selectPage(new Page<>(page, pageSize), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(convert::toEntity).toList(),
+                result.getRecords().stream().map(po -> BeanUtil.toBean(po, NoticeEntity.class)).toList(),
                 page,
                 pageSize,
                 result.getTotal());

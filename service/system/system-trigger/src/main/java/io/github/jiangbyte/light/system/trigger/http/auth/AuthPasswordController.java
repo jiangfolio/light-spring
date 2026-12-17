@@ -2,9 +2,9 @@ package io.github.jiangbyte.light.system.trigger.http.auth;
 
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.api.auth.IAuthPasswordApi;
-import io.github.jiangbyte.light.system.api.auth.dto.ChangePasswordReq;
-import io.github.jiangbyte.light.system.api.auth.dto.ForgotResetReq;
-import io.github.jiangbyte.light.system.api.auth.dto.ForgotSendCodeReq;
+import io.github.jiangbyte.light.system.api.auth.param.ChangePasswordParam;
+import io.github.jiangbyte.light.system.api.auth.param.ForgotResetParam;
+import io.github.jiangbyte.light.system.api.auth.param.ForgotSendCodeParam;
 import io.github.jiangbyte.light.system.cases.auth.service.IAuthPasswordCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +28,7 @@ public class AuthPasswordController implements IAuthPasswordApi {
      */
     @Override
     @PostMapping("/change")
-    public ApiResponse<Void> change(@RequestBody @Valid ChangePasswordReq req) {
+    public ApiResponse<Void> change(@RequestBody @Valid ChangePasswordParam req) {
         authPasswordCase.change(req);
         return ApiResponse.ok();
     }
@@ -38,7 +38,7 @@ public class AuthPasswordController implements IAuthPasswordApi {
      */
     @Override
     @PostMapping("/forgot/reset")
-    public ApiResponse<Void> forgotReset(@RequestBody @Valid ForgotResetReq req) {
+    public ApiResponse<Void> forgotReset(@RequestBody @Valid ForgotResetParam req) {
         authPasswordCase.forgotReset(req);
         return ApiResponse.ok();
     }
@@ -48,7 +48,7 @@ public class AuthPasswordController implements IAuthPasswordApi {
      */
     @Override
     @PostMapping("/forgot/send/code")
-    public ApiResponse<Void> forgotSendCode(@RequestBody @Valid ForgotSendCodeReq req) {
+    public ApiResponse<Void> forgotSendCode(@RequestBody @Valid ForgotSendCodeParam req) {
         authPasswordCase.forgotSendCode(req);
         return ApiResponse.ok();
     }

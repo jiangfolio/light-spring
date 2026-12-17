@@ -3,16 +3,15 @@ package io.github.jiangbyte.light.system.trigger.http.user;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.types.page.PageResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
-import io.github.jiangbyte.light.types.response.IdResp;
-import io.github.jiangbyte.light.types.response.IdsReq;
+import io.github.jiangbyte.light.types.response.IdsParam;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.api.user.IUserApi;
-import io.github.jiangbyte.light.system.api.user.dto.UserCreateReq;
-import io.github.jiangbyte.light.system.api.user.dto.UserDetailQuery;
-import io.github.jiangbyte.light.system.api.user.dto.UserItem;
-import io.github.jiangbyte.light.system.api.user.dto.UserPageQuery;
-import io.github.jiangbyte.light.system.api.user.dto.UserUnlockReq;
-import io.github.jiangbyte.light.system.api.user.dto.UserUpdateReq;
+import io.github.jiangbyte.light.system.api.user.param.UserCreateParam;
+import io.github.jiangbyte.light.system.api.user.param.UserDetailParam;
+import io.github.jiangbyte.light.system.api.user.result.UserResult;
+import io.github.jiangbyte.light.system.api.user.param.UserPageParam;
+import io.github.jiangbyte.light.system.api.user.param.UserUnlockParam;
+import io.github.jiangbyte.light.system.api.user.param.UserUpdateParam;
 import io.github.jiangbyte.light.system.cases.user.service.IUserCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -38,8 +37,9 @@ public class UserController implements IUserApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_USER_CREATE, type = "system")
     @PostMapping("/create")
-    public ApiResponse<IdResp> create(@RequestBody @Valid UserCreateReq req) {
-        return ApiResponse.ok(userCase.create(req));
+    public ApiResponse<Void> create(@RequestBody @Valid UserCreateParam req) {
+        userCase.create(req);
+        return ApiResponse.ok();
     }
 
     /**
@@ -48,7 +48,7 @@ public class UserController implements IUserApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_USER_DELETE, type = "system")
     @PostMapping("/delete")
-    public ApiResponse<Void> delete(@RequestBody @Valid IdsReq req) {
+    public ApiResponse<Void> delete(@RequestBody @Valid IdsParam req) {
         userCase.delete(req);
         return ApiResponse.ok();
     }
@@ -59,7 +59,7 @@ public class UserController implements IUserApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_USER_DETAIL, type = "system")
     @GetMapping("/detail")
-    public ApiResponse<UserItem> detail(UserDetailQuery query) {
+    public ApiResponse<UserResult> detail(UserDetailParam query) {
         return ApiResponse.ok(userCase.detail(query));
     }
 
@@ -69,7 +69,7 @@ public class UserController implements IUserApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_USER_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<UserItem>> page(UserPageQuery query) {
+    public ApiResponse<PageResult<UserResult>> page(UserPageParam query) {
         return ApiResponse.ok(userCase.page(query));
     }
 
@@ -79,7 +79,7 @@ public class UserController implements IUserApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_USER_UNLOCK, type = "system")
     @PostMapping("/unlock")
-    public ApiResponse<Void> unlock(@RequestBody @Valid UserUnlockReq req) {
+    public ApiResponse<Void> unlock(@RequestBody @Valid UserUnlockParam req) {
         userCase.unlock(req);
         return ApiResponse.ok();
     }
@@ -90,7 +90,7 @@ public class UserController implements IUserApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_USER_UPDATE, type = "system")
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid UserUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid UserUpdateParam req) {
         userCase.update(req);
         return ApiResponse.ok();
     }

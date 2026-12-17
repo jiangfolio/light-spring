@@ -1,11 +1,11 @@
 package io.github.jiangbyte.light.system.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.system.domain.role.adapter.repository.IRoleRepository;
 import io.github.jiangbyte.light.system.domain.role.model.entity.RoleEntity;
-import io.github.jiangbyte.light.system.infrastructure.convert.RolePoConvert;
 import io.github.jiangbyte.light.system.infrastructure.dao.org.SysOrgMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.org.po.SysOrg;
 import io.github.jiangbyte.light.system.infrastructure.dao.resource.SysResourceMapper;
@@ -46,11 +46,10 @@ public class RoleRepository implements IRoleRepository {
     private final RelUserRoleMapper userRoleMapper;
     private final SysOrgMapper orgMapper;
     private final SysResourceMapper resourceMapper;
-    private final RolePoConvert convert;
 
     @Override
     public long save(RoleEntity role) {
-        SysRole po = convert.toPo(role);
+        SysRole po = BeanUtil.toBean(role, SysRole.class);
         roleMapper.insert(po);
         return po.getId();
     }
@@ -58,7 +57,7 @@ public class RoleRepository implements IRoleRepository {
     @Override
     public RoleEntity findById(long id) {
         SysRole po = roleMapper.selectById(id);
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, RoleEntity.class);
     }
 
     @Override
@@ -67,7 +66,7 @@ public class RoleRepository implements IRoleRepository {
         for (int i = 0; i < ids.size(); i += CHUNK) {
             roleMapper
                     .selectByIds(ids.subList(i, Math.min(i + CHUNK, ids.size())))
-                    .forEach(po -> result.add(convert.toEntity(po)));
+                    .forEach(po -> result.add(BeanUtil.toBean(po, RoleEntity.class)));
         }
         return result;
     }
@@ -76,7 +75,7 @@ public class RoleRepository implements IRoleRepository {
     public RoleEntity findByCode(String code) {
         SysRole po =
                 roleMapper.selectOne(new LambdaQueryWrapper<SysRole>().eq(SysRole::getCode, code));
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, RoleEntity.class);
     }
 
     @Override
@@ -90,7 +89,7 @@ public class RoleRepository implements IRoleRepository {
                         .orderByDesc(SysRole::getId);
         Page<SysRole> result = roleMapper.selectPage(new Page<>(page, pageSize), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(convert::toEntity).toList(),
+                result.getRecords().stream().map(po -> BeanUtil.toBean(po, RoleEntity.class)).toList(),
                 page,
                 pageSize,
                 result.getTotal());
@@ -98,7 +97,7 @@ public class RoleRepository implements IRoleRepository {
 
     @Override
     public void updateById(RoleEntity patch) {
-        roleMapper.updateById(convert.toPo(patch));
+        roleMapper.updateById(BeanUtil.toBean(patch, SysRole.class));
     }
 
     @Override

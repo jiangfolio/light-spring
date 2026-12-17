@@ -1,13 +1,14 @@
 package io.github.jiangbyte.light.system.cases.config.service;
 
 import cn.hutool.core.util.StrUtil;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigDetailQuery;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigItem;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigPageQuery;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigPublicItem;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigPublicResp;
-import io.github.jiangbyte.light.system.api.config.dto.ConfigUpdateReq;
-import io.github.jiangbyte.light.system.cases.config.convert.ConfigConvert;
+import io.github.jiangbyte.light.system.api.config.param.ConfigDetailParam;
+import io.github.jiangbyte.light.system.api.config.result.ConfigResult;
+import io.github.jiangbyte.light.system.api.config.param.ConfigPageParam;
+import io.github.jiangbyte.light.system.api.config.result.ConfigPublicItemResult;
+import io.github.jiangbyte.light.system.api.config.result.ConfigPublicResult;
+import io.github.jiangbyte.light.system.api.config.param.ConfigUpdateParam;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.domain.config.model.valobj.ConfigMasking;
 import io.github.jiangbyte.light.system.domain.config.adapter.repository.IConfigRepository;
 import io.github.jiangbyte.light.system.domain.config.model.entity.ConfigEntity;
 import io.github.jiangbyte.light.system.domain.config.service.IConfigService;
@@ -17,9 +18,8 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAppConfigPor
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IConfigValidationPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IReauthPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageQuery;
+import io.github.jiangbyte.light.types.page.PageParam;
 import io.github.jiangbyte.light.types.page.PageResult;
-import io.github.jiangbyte.light.types.util.IdUtil;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -42,7 +42,6 @@ public class ConfigManageCase implements IConfigManageCase {
     private final IConfigService domainService;
     private final IAppConfigPort appConfig;
     private final IReauthPort reauthSupport;
-    private final ConfigConvert configConvert;
     private final IConfigValidationPort configValidator;
     private final ICurrentUserPort currentUser;
     private final IAuditPort audit;
@@ -51,11 +50,11 @@ public class ConfigManageCase implements IConfigManageCase {
      * 配置详情（id / config_key 至少一个，id 优先）。
      */
     @Override
-    public ConfigItem detail(ConfigDetailQuery query) {
+    public ConfigResult detail(ConfigDetailParam query) {
         // 1. 入参：id 或 config_key 至少一个
         ConfigEntity row = null;
-        if (StrUtil.isNotBlank(query.getId())) {
-            row = repository.findById(IdUtil.requireLong(query.getId(), "id"));
+        if (query.getId() != null) {
+            row = repository.findById(query.getId());
         } else if (StrUtil.isNotBlank(query.getConfig_key())) {
             row = repository.findByKey(query.getConfig_key().trim());
         } else {
@@ -68,14 +67,14 @@ public class ConfigManageCase implements IConfigManageCase {
         if (domainService.isSecurityGroup(row.getGroupName())) {
             throw BizException.forbidden("安全配置请使用专用接口");
         }
-        return configConvert.toItem(row);
+        return toConfigItem(row);
     }
 
     /**
      * 通用配置分页：默认排除已有专属管理页的分组（安全组 + storage）； group_name 仅允许点名 storage 等非安全分组。
      */
     @Override
-    public PageResult<ConfigItem> page(ConfigPageQuery query) {
+    public PageResult<ConfigResult> page(ConfigPageParam query) {
         // 1. group_name 合法性：安全分组不允许在通用页查看
         String group = StrUtil.blankToDefault(query.getGroup_name(), "").trim();
         if (!group.isEmpty() && domainService.isSecurityGroup(group)) {
@@ -85,12 +84,9 @@ public class ConfigManageCase implements IConfigManageCase {
             throw BizException.forbidden("不支持的配置分组");
         }
         // 2. 解析分页参数
-        PageQuery.ResolvedPage page = PageQuery.of(query.getPage(), query.getPage_size());
+        PageParam.ResolvedPage page = PageParam.of(query.getPage(), query.getPage_size());
         // 3. 组装过滤：点名分组时按组过滤；否则排除全部受管分组
-        Integer status =
-                StrUtil.isBlank(query.getStatus())
-                        ? null
-                        : IdUtil.toInt(query.getStatus(), "status", 1);
+        Integer status = query.getStatus();
         PageResult<ConfigEntity> result;
         if (!group.isEmpty()) {
             result =
@@ -111,28 +107,24 @@ public class ConfigManageCase implements IConfigManageCase {
                             query.getConfig_key(),
                             status);
         }
-        return PageResult.of(
-                result.getItems().stream().map(configConvert::toItem).toList(),
-                page.page(),
-                page.pageSize(),
-                Long.parseLong(result.getTotal()));
+        return result.withItems(result.getItems().stream().map(this::toConfigItem).toList());
     }
 
     /**
      * 公开配置白名单（无鉴权端点，仅返回硬编码白名单键）。
      */
     @Override
-    public ConfigPublicResp publicConfigs() {
+    public ConfigPublicResult publicConfigs() {
         // 1. 仅按代码白名单批量取启用项，禁止猜 key 扩大暴露面
         var rows = appConfig.listByKeys(domainService.publicKeys());
-        List<ConfigPublicItem> items =
+        List<ConfigPublicItemResult> items =
                 domainService.publicKeys().stream()
                         .filter(rows::containsKey)
                         .map(rows::get)
-                        .map(configConvert::toPublicItem)
+                        .map(v -> BeanUtil.toBean(v, ConfigPublicItemResult.class))
                         .toList();
         // 2. 组装响应（不含 id / remark / 审计字段）
-        ConfigPublicResp resp = new ConfigPublicResp();
+        ConfigPublicResult resp = new ConfigPublicResult();
         resp.setItems(items);
         return resp;
     }
@@ -142,7 +134,7 @@ public class ConfigManageCase implements IConfigManageCase {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void update(ConfigUpdateReq req) {
+    public void update(ConfigUpdateParam req) {
         long operator = currentUser.userId();
         // 1. 收集键值（去重、trim），禁止隐式创建
         LinkedHashMap<String, String> valueByKey = new LinkedHashMap<>();
@@ -212,5 +204,13 @@ public class ConfigManageCase implements IConfigManageCase {
         }
         appConfig.invalidate();
         audit.setSummary("批量更新配置 " + toSave.size() + " 项");
+    }
+
+    private ConfigResult toConfigItem(ConfigEntity row) {
+        ConfigResult item = BeanUtil.toBean(row, ConfigResult.class);
+        if (ConfigMasking.isSecretConfigKey(row.getConfigKey())) {
+            item.setConfigValue(ConfigMasking.maskTail(item.getConfigValue(), 4));
+        }
+        return item;
     }
 }

@@ -1,14 +1,14 @@
 package io.github.jiangbyte.light.system.api.file;
 
-import io.github.jiangbyte.light.system.api.file.dto.FilePutPartResp;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadAbortReq;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadCompleteReq;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadCompleteResp;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadInitReq;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadInitResp;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadPartUrlReq;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadPartUrlResp;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadPartsResp;
+import io.github.jiangbyte.light.system.api.file.result.FilePutPartResult;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadAbortParam;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadCompleteParam;
+import io.github.jiangbyte.light.system.api.file.result.FileUploadCompleteResult;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadInitParam;
+import io.github.jiangbyte.light.system.api.file.result.FileUploadInitResult;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadPartUrlParam;
+import io.github.jiangbyte.light.system.api.file.result.FileUploadPartUrlResult;
+import io.github.jiangbyte.light.system.api.file.result.FileUploadPartsResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 
 /**
@@ -19,31 +19,31 @@ public interface IFileUploadApi {
     /**
      * POST /api/v1/file/upload/init
      */
-    ApiResponse<FileUploadInitResp> init(FileUploadInitReq req);
+    ApiResponse<FileUploadInitResult> init(FileUploadInitParam req);
 
     /**
      * POST /api/v1/file/upload/abort
      */
-    ApiResponse<Void> abort(FileUploadAbortReq req);
+    ApiResponse<Void> abort(FileUploadAbortParam req);
 
     /**
      * POST /api/v1/file/upload/complete
      */
-    ApiResponse<FileUploadCompleteResp> complete(FileUploadCompleteReq req);
+    ApiResponse<FileUploadCompleteResult> complete(FileUploadCompleteParam req);
 
     /**
      * PUT /api/v1/file/upload/part
      */
-    ApiResponse<FilePutPartResp> putPart(
+    ApiResponse<FilePutPartResult> putPart(
             String objectKey, String uploadId, String partNumber, byte[] body);
 
     /**
      * POST /api/v1/file/upload/part/url
      */
-    ApiResponse<FileUploadPartUrlResp> partUrl(FileUploadPartUrlReq req);
+    ApiResponse<FileUploadPartUrlResult> partUrl(FileUploadPartUrlParam req);
 
     /**
      * GET /api/v1/file/upload/parts
      */
-    ApiResponse<FileUploadPartsResp> parts(String objectKey, String uploadId);
+    ApiResponse<FileUploadPartsResult> parts(String objectKey, String uploadId);
 }

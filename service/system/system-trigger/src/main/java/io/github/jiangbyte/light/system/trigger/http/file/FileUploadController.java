@@ -4,15 +4,15 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.api.file.IFileUploadApi;
-import io.github.jiangbyte.light.system.api.file.dto.FilePutPartResp;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadAbortReq;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadCompleteReq;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadCompleteResp;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadInitReq;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadInitResp;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadPartUrlReq;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadPartUrlResp;
-import io.github.jiangbyte.light.system.api.file.dto.FileUploadPartsResp;
+import io.github.jiangbyte.light.system.api.file.result.FilePutPartResult;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadAbortParam;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadCompleteParam;
+import io.github.jiangbyte.light.system.api.file.result.FileUploadCompleteResult;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadInitParam;
+import io.github.jiangbyte.light.system.api.file.result.FileUploadInitResult;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadPartUrlParam;
+import io.github.jiangbyte.light.system.api.file.result.FileUploadPartUrlResult;
+import io.github.jiangbyte.light.system.api.file.result.FileUploadPartsResult;
 import io.github.jiangbyte.light.system.cases.file.service.IFileUploadCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,14 +36,14 @@ public class FileUploadController implements IFileUploadApi {
     @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
     @Override
     @PostMapping("/init")
-    public ApiResponse<FileUploadInitResp> init(@RequestBody FileUploadInitReq req) {
+    public ApiResponse<FileUploadInitResult> init(@RequestBody FileUploadInitParam req) {
         return ApiResponse.ok(fileUploadCase.init(req));
     }
 
     @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
     @Override
     @PostMapping("/abort")
-    public ApiResponse<Void> abort(@RequestBody FileUploadAbortReq req) {
+    public ApiResponse<Void> abort(@RequestBody FileUploadAbortParam req) {
         fileUploadCase.abort(req);
         return ApiResponse.ok();
     }
@@ -51,14 +51,14 @@ public class FileUploadController implements IFileUploadApi {
     @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
     @Override
     @PostMapping("/complete")
-    public ApiResponse<FileUploadCompleteResp> complete(@RequestBody FileUploadCompleteReq req) {
+    public ApiResponse<FileUploadCompleteResult> complete(@RequestBody FileUploadCompleteParam req) {
         return ApiResponse.ok(fileUploadCase.complete(req));
     }
 
     @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
     @Override
     @PutMapping("/part")
-    public ApiResponse<FilePutPartResp> putPart(
+    public ApiResponse<FilePutPartResult> putPart(
             @RequestParam(name = "object_key") String objectKey,
             @RequestParam(name = "upload_id") String uploadId,
             @RequestParam(name = "part_number") String partNumber,
@@ -69,14 +69,14 @@ public class FileUploadController implements IFileUploadApi {
     @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
     @Override
     @PostMapping("/part/url")
-    public ApiResponse<FileUploadPartUrlResp> partUrl(@RequestBody FileUploadPartUrlReq req) {
+    public ApiResponse<FileUploadPartUrlResult> partUrl(@RequestBody FileUploadPartUrlParam req) {
         return ApiResponse.ok(fileUploadCase.partUrl(req));
     }
 
     @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
     @Override
     @GetMapping("/parts")
-    public ApiResponse<FileUploadPartsResp> parts(
+    public ApiResponse<FileUploadPartsResult> parts(
             @RequestParam(name = "object_key") String objectKey,
             @RequestParam(name = "upload_id") String uploadId) {
         return ApiResponse.ok(fileUploadCase.listParts(objectKey, uploadId));

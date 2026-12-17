@@ -19,40 +19,40 @@ public class DictItemCase implements IDictItemCase {
     private final IDictService dictService;
 
     @Override
-    public DictEntity createItem(
-            String parentId,
+    public void createItem(
+            Long parentId,
             String label,
             String value,
-            String sort,
-            String status,
+            Integer sort,
+            Integer status,
             String remark) {
-        return dictService.createItem(parentId, label, value, sort, status, remark);
+        dictService.createItem(parentId, label, value, sort, status, remark);
     }
 
     @Override
-    public void deleteItems(List<String> ids) {
+    public void deleteItems(List<Long> ids) {
         dictService.deleteItems(ids);
     }
 
     @Override
-    public DictEntity getItem(String id) {
+    public DictEntity getItem(Long id) {
         return dictService.getItem(id);
     }
 
     @Override
     public PageResult<DictEntity> pageItems(
-            String page,
-            String pageSize,
-            String parentId,
+            Long page,
+            Long pageSize,
+            Long parentId,
             String label,
             String value,
-            String status) {
+            Integer status) {
         return dictService.pageItems(page, pageSize, parentId, label, value, status);
     }
 
     @Override
     public void updateItem(
-            String id, String label, String value, String sort, String status, String remark) {
+            Long id, String label, String value, Integer sort, Integer status, String remark) {
         dictService.updateItem(id, label, value, sort, status, remark);
     }
 }

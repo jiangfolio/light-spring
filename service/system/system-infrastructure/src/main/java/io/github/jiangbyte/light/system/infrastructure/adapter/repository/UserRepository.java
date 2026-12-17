@@ -1,5 +1,6 @@
 package io.github.jiangbyte.light.system.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -11,9 +12,6 @@ import io.github.jiangbyte.light.system.domain.user.model.entity.RoleEntity;
 import io.github.jiangbyte.light.system.domain.user.model.entity.UserEntity;
 import io.github.jiangbyte.light.system.domain.user.model.entity.UserFileMeta;
 import io.github.jiangbyte.light.system.domain.user.model.entity.UserRoleRelEntity;
-import io.github.jiangbyte.light.system.infrastructure.convert.UserPasswordHistoryPoConvert;
-import io.github.jiangbyte.light.system.infrastructure.convert.UserPoConvert;
-import io.github.jiangbyte.light.system.infrastructure.convert.UserRoleRelPoConvert;
 import io.github.jiangbyte.light.system.infrastructure.dao.file.SysFileMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.file.po.SysFile;
 import io.github.jiangbyte.light.system.infrastructure.dao.org.SysOrgMapper;
@@ -65,13 +63,10 @@ public class UserRepository implements IUserRepository {
     private final SysOrgMapper orgMapper;
     private final SysFileMapper fileMapper;
 
-    private final UserPoConvert convert;
-    private final UserRoleRelPoConvert roleRelConvert;
-    private final UserPasswordHistoryPoConvert historyConvert;
 
     @Override
     public long save(UserEntity user) {
-        SysUser po = convert.toPo(user);
+        SysUser po = BeanUtil.toBean(user, SysUser.class);
         userMapper.insert(po);
         return po.getId();
     }
@@ -79,7 +74,7 @@ public class UserRepository implements IUserRepository {
     @Override
     public UserEntity findById(long id) {
         SysUser po = userMapper.selectById(id);
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, UserEntity.class);
     }
 
     @Override
@@ -87,7 +82,7 @@ public class UserRepository implements IUserRepository {
         SysUser po =
                 userMapper.selectOne(
                         new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username));
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, UserEntity.class);
     }
 
     @Override
@@ -95,7 +90,7 @@ public class UserRepository implements IUserRepository {
         List<UserEntity> result = new ArrayList<>();
         for (int i = 0; i < ids.size(); i += CHUNK) {
             List<Long> chunk = ids.subList(i, Math.min(i + CHUNK, ids.size()));
-            userMapper.selectByIds(chunk).forEach(po -> result.add(convert.toEntity(po)));
+            userMapper.selectByIds(chunk).forEach(po -> result.add(BeanUtil.toBean(po, UserEntity.class)));
         }
         return result;
     }
@@ -125,7 +120,7 @@ public class UserRepository implements IUserRepository {
                 .orderByDesc(SysUser::getCreatedAt);
         Page<SysUser> result = userMapper.selectPage(new Page<>(page, pageSize), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(convert::toEntity).toList(),
+                result.getRecords().stream().map(po -> BeanUtil.toBean(po, UserEntity.class)).toList(),
                 page,
                 pageSize,
                 result.getTotal());
@@ -157,7 +152,11 @@ public class UserRepository implements IUserRepository {
             if (status == 1) {
                 update.set(SysUser::getFailCount, 0).set(SysUser::getLockedUntil, null);
             } else {
-                update.setSql("auth_version = auth_version + 1");
+                SysUser current = userMapper.selectById(id);
+                if (current != null) {
+                    update.set(
+                            SysUser::getAuthVersion, nextAuthVersion(current.getAuthVersion()));
+                }
             }
         }
         userMapper.update(null, update);
@@ -165,11 +164,17 @@ public class UserRepository implements IUserRepository {
 
     @Override
     public void updatePassword(long id, String passwordHash, long operator) {
+        // 1. 读当前认证代际，ORM 写入 next（禁止 setSql 自增）
+        SysUser current = userMapper.selectById(id);
+        if (current == null) {
+            return;
+        }
+        // 2. 改密并递增代际、强制下次改密、清空锁定
         userMapper.update(
                 null,
                 new LambdaUpdateWrapper<SysUser>()
                         .eq(SysUser::getId, id)
-                        .setSql("auth_version = auth_version + 1")
+                        .set(SysUser::getAuthVersion, nextAuthVersion(current.getAuthVersion()))
                         .set(SysUser::getPasswordHash, passwordHash)
                         .set(SysUser::getPasswordChangedAt, LocalDateTime.now())
                         .set(SysUser::getMustChangePassword, 1)
@@ -214,12 +219,13 @@ public class UserRepository implements IUserRepository {
             return List.of();
         }
         return historyMapper
-                .selectList(
+                .selectPage(
+                        new Page<>(1, limit, false),
                         new LambdaQueryWrapper<SysPasswordHistory>()
                                 .select(SysPasswordHistory::getPasswordHash)
                                 .eq(SysPasswordHistory::getUserId, userId)
-                                .orderByDesc(SysPasswordHistory::getId)
-                                .last("LIMIT " + limit))
+                                .orderByDesc(SysPasswordHistory::getId))
+                .getRecords()
                 .stream()
                 .map(SysPasswordHistory::getPasswordHash)
                 .toList();
@@ -230,7 +236,7 @@ public class UserRepository implements IUserRepository {
         PasswordHistoryEntity history = new PasswordHistoryEntity();
         history.setUserId(userId);
         history.setPasswordHash(passwordHash);
-        historyMapper.insert(historyConvert.toPo(history));
+        historyMapper.insert(BeanUtil.toBean(history, SysPasswordHistory.class));
     }
 
     @Override
@@ -239,12 +245,14 @@ public class UserRepository implements IUserRepository {
             return;
         }
         List<SysPasswordHistory> newest =
-                historyMapper.selectList(
-                        new LambdaQueryWrapper<SysPasswordHistory>()
-                                .select(SysPasswordHistory::getId)
-                                .eq(SysPasswordHistory::getUserId, userId)
-                                .orderByDesc(SysPasswordHistory::getId)
-                                .last("LIMIT " + keep));
+                historyMapper
+                        .selectPage(
+                                new Page<>(1, keep, false),
+                                new LambdaQueryWrapper<SysPasswordHistory>()
+                                        .select(SysPasswordHistory::getId)
+                                        .eq(SysPasswordHistory::getUserId, userId)
+                                        .orderByDesc(SysPasswordHistory::getId))
+                        .getRecords();
         if (newest.isEmpty()) {
             return;
         }
@@ -268,7 +276,7 @@ public class UserRepository implements IUserRepository {
                             new LambdaQueryWrapper<RelUserRole>()
                                     .select(RelUserRole::getUserId, RelUserRole::getRoleId)
                                     .in(RelUserRole::getUserId, chunk))
-                    .forEach(po -> result.add(roleRelConvert.toEntity(po)));
+                    .forEach(po -> result.add(BeanUtil.toBean(po, UserRoleRelEntity.class)));
         }
         return result;
     }
@@ -308,7 +316,7 @@ public class UserRepository implements IUserRepository {
         rel.setUserId(userId);
         rel.setRoleId(roleId);
         rel.setCreatedBy(operator);
-        userRoleMapper.insert(roleRelConvert.toPo(rel));
+        userRoleMapper.insert(BeanUtil.toBean(rel, RelUserRole.class));
     }
 
     @Override
@@ -339,7 +347,7 @@ public class UserRepository implements IUserRepository {
         List<RoleEntity> result = new ArrayList<>();
         for (int i = 0; i < roleIds.size(); i += CHUNK) {
             List<Long> chunk = roleIds.subList(i, Math.min(i + CHUNK, roleIds.size()));
-            roleMapper.selectByIds(chunk).forEach(po -> result.add(convert.toRoleEntity(po)));
+            roleMapper.selectByIds(chunk).forEach(po -> result.add(BeanUtil.toBean(po, RoleEntity.class)));
         }
         return result;
     }
@@ -410,7 +418,7 @@ public class UserRepository implements IUserRepository {
                                     .eq(SysResource::getStatus, 1)
                                     .orderByAsc(SysResource::getSort)
                                     .orderByAsc(SysResource::getId))
-                    .forEach(po -> result.add(convert.toResourceEntity(po)));
+                    .forEach(po -> result.add(BeanUtil.toBean(po, ResourceEntity.class)));
         }
         return result;
     }
@@ -445,7 +453,7 @@ public class UserRepository implements IUserRepository {
                         .forEach(
                                 po -> {
                                     if (resources.putIfAbsent(
-                                                    po.getId(), convert.toResourceEntity(po))
+                                                    po.getId(), BeanUtil.toBean(po, ResourceEntity.class))
                                             == null) {
                                         visited.add(po.getId());
                                         if (po.getParentId() != null
@@ -471,9 +479,7 @@ public class UserRepository implements IUserRepository {
     public UserFileMeta findFileMetaByKey(String objectKey) {
         SysFile po =
                 fileMapper.selectOne(
-                        new LambdaQueryWrapper<SysFile>()
-                                .eq(SysFile::getObjectKey, objectKey)
-                                .last("LIMIT 1"));
+                        new LambdaQueryWrapper<SysFile>().eq(SysFile::getObjectKey, objectKey));
         if (po == null) {
             return null;
         }
@@ -490,5 +496,10 @@ public class UserRepository implements IUserRepository {
     @Override
     public void deleteFileMetaById(long id) {
         fileMapper.deleteById(id);
+    }
+
+    /** 下一认证代际：当前值 +1。 */
+    private static long nextAuthVersion(Long current) {
+        return (current == null ? 0L : current) + 1L;
     }
 }

@@ -1,11 +1,11 @@
 package io.github.jiangbyte.light.system.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.system.domain.dict.adapter.repository.IDictRepository;
 import io.github.jiangbyte.light.system.domain.dict.model.entity.DictEntity;
-import io.github.jiangbyte.light.system.infrastructure.convert.DictPoConvert;
 import io.github.jiangbyte.light.system.infrastructure.dao.dict.SysDictMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.dict.po.SysDict;
 import io.github.jiangbyte.light.types.page.PageResult;
@@ -26,12 +26,11 @@ public class DictRepository implements IDictRepository {
     private static final int CHUNK = 500;
 
     private final SysDictMapper mapper;
-    private final DictPoConvert convert;
 
     @Override
     public DictEntity findById(long id) {
         SysDict po = mapper.selectById(id);
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, DictEntity.class);
     }
 
     @Override
@@ -39,21 +38,21 @@ public class DictRepository implements IDictRepository {
         List<DictEntity> result = new ArrayList<>();
         for (int i = 0; i < ids.size(); i += CHUNK) {
             mapper.selectByIds(ids.subList(i, Math.min(i + CHUNK, ids.size())))
-                    .forEach(po -> result.add(convert.toEntity(po)));
+                    .forEach(po -> result.add(BeanUtil.toBean(po, DictEntity.class)));
         }
         return result;
     }
 
     @Override
     public void insert(DictEntity dict) {
-        SysDict po = convert.toPo(dict);
+        SysDict po = BeanUtil.toBean(dict, SysDict.class);
         mapper.insert(po);
         dict.setId(po.getId());
     }
 
     @Override
     public void updateById(DictEntity patch) {
-        mapper.updateById(convert.toPo(patch));
+        mapper.updateById(BeanUtil.toBean(patch, SysDict.class));
     }
 
     @Override
@@ -70,7 +69,7 @@ public class DictRepository implements IDictRepository {
                         new LambdaQueryWrapper<SysDict>()
                                 .eq(SysDict::getDictCode, dictCode)
                                 .eq(SysDict::getParentId, 0));
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, DictEntity.class);
     }
 
     @Override
@@ -80,7 +79,7 @@ public class DictRepository implements IDictRepository {
                         new LambdaQueryWrapper<SysDict>()
                                 .eq(SysDict::getDictCode, dictCode)
                                 .eq(SysDict::getValue, value));
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, DictEntity.class);
     }
 
     @Override
@@ -100,7 +99,7 @@ public class DictRepository implements IDictRepository {
                                 .orderByAsc(SysDict::getSort)
                                 .orderByAsc(SysDict::getCreatedAt))
                 .stream()
-                .map(convert::toEntity)
+                .map(po -> BeanUtil.toBean(po, DictEntity.class))
                 .toList();
     }
 
@@ -136,7 +135,7 @@ public class DictRepository implements IDictRepository {
             LambdaQueryWrapper<SysDict> wrapper, long page, long pageSize) {
         Page<SysDict> result = mapper.selectPage(new Page<>(page, pageSize), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(convert::toEntity).toList(),
+                result.getRecords().stream().map(po -> BeanUtil.toBean(po, DictEntity.class)).toList(),
                 page,
                 pageSize,
                 result.getTotal());

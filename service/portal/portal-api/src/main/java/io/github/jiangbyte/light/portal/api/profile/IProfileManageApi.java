@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.portal.api.profile;
 
-import io.github.jiangbyte.light.portal.api.profile.dto.MeResp;
-import io.github.jiangbyte.light.portal.api.profile.dto.ProfileUpdateReq;
+import io.github.jiangbyte.light.portal.api.profile.result.MeResult;
+import io.github.jiangbyte.light.portal.api.profile.param.ProfileUpdateParam;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 
 /**
@@ -12,10 +12,10 @@ public interface IProfileManageApi {
     /**
      * 当前用户信息。
      */
-    ApiResponse<MeResp> me();
+    ApiResponse<MeResult> me();
 
     /**
      * 更新昵称。
      */
-    ApiResponse<Void> update(ProfileUpdateReq req);
+    ApiResponse<Void> update(ProfileUpdateParam req);
 }

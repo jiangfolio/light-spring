@@ -7,21 +7,20 @@ import io.github.jiangbyte.light.system.domain.session.model.entity.SessionUserE
 import io.github.jiangbyte.light.system.domain.session.service.ISessionService;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageQuery;
+import io.github.jiangbyte.light.types.page.PageParam;
 import io.github.jiangbyte.light.types.page.PageResult;
-import io.github.jiangbyte.light.types.util.IdUtil;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAdminSessionMetaStorePort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IDataScopePort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IReauthPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ISessionRegistryPort;
-import io.github.jiangbyte.light.system.api.session.dto.SessionItem;
-import io.github.jiangbyte.light.system.api.session.dto.SessionKickReq;
-import io.github.jiangbyte.light.system.api.session.dto.SessionPageQuery;
-import io.github.jiangbyte.light.system.api.session.dto.SessionStatsResp;
-import io.github.jiangbyte.light.system.api.session.dto.SessionTokenItem;
-import io.github.jiangbyte.light.system.api.session.dto.SessionTokensQuery;
-import io.github.jiangbyte.light.system.api.session.dto.SessionTokensResp;
+import io.github.jiangbyte.light.system.api.session.result.SessionResult;
+import io.github.jiangbyte.light.system.api.session.param.SessionKickParam;
+import io.github.jiangbyte.light.system.api.session.param.SessionPageParam;
+import io.github.jiangbyte.light.system.api.session.result.SessionStatsResult;
+import io.github.jiangbyte.light.system.api.session.result.SessionTokenResult;
+import io.github.jiangbyte.light.system.api.session.param.SessionTokensParam;
+import io.github.jiangbyte.light.system.api.session.result.SessionTokensResult;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -50,14 +49,14 @@ public class SessionManageCase implements ISessionManageCase {
      * 在线用户聚合分页（realm 必填；username 模糊；admin 非全局受数据范围约束）。
      */
     @Override
-    public PageResult<SessionItem> page(SessionPageQuery query) {
+    public PageResult<SessionResult> page(SessionPageParam query) {
         // 1. realm 校验：缺省或非法直接业务错误；biz 端额外要求门户用户分页权限（对齐 gozero）
         String realm = sessionService.requireRealm(query.getRealm());
         if (sessionService.requiresPortalPermission(realm)
                 && !SaTokenKits.SYSTEM.hasPermission(Perm.BIZ_USER_PAGE)) {
             throw BizException.forbidden("无门户会话管理权限");
         }
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         long offset = (page.page() - 1) * page.pageSize();
         String kw = StrUtil.trimToEmpty(query.getUsername());
         // 2. 判定是否需先按数据范围过滤：仅 admin 非全局需要（biz/全局走 Redis ZSET 分页）
@@ -72,7 +71,7 @@ public class SessionManageCase implements ISessionManageCase {
         if (zsetPage) {
             // 3a. ZSET 分页（无关键字走 ZREVRANGE，有关键字先过滤再切页）
             ISessionRegistryPort.OnlinePage res = registry.pageOnlineUsers(realm, offset, page.pageSize(), kw);
-            List<SessionItem> items = res.items().stream().map(a -> toSessionItem(a, realm)).toList();
+            List<SessionResult> items = res.items().stream().map(a -> toSessionItem(a, realm)).toList();
             return PageResult.of(items, page.page(), page.pageSize(), res.total());
         }
         // 3b. admin 非全局：全量聚合 → 关键字 + 数据范围过滤 → 排序 → 切页
@@ -82,7 +81,7 @@ public class SessionManageCase implements ISessionManageCase {
         long total = visible.size();
         int from = (int) Math.min(offset, total);
         int to = (int) Math.min(from + page.pageSize(), total);
-        List<SessionItem> items =
+        List<SessionResult> items =
                 visible.subList(from, to).stream().map(a -> toSessionItem(a, realm)).toList();
         return PageResult.of(items, page.page(), page.pageSize(), total);
     }
@@ -121,7 +120,7 @@ public class SessionManageCase implements ISessionManageCase {
      * 会话统计：两端在线/签发计数与占比。
      */
     @Override
-    public SessionStatsResp stats() {
+    public SessionStatsResult stats() {
         // 1. 分别统计两端在线与签发
         long adminOnline = registry.countOnline(ISessionRegistryPort.REALM_ADMIN);
         long bizOnline = registry.countOnline(ISessionRegistryPort.REALM_BIZ);
@@ -135,7 +134,7 @@ public class SessionManageCase implements ISessionManageCase {
         // 2. 占比（按在线 token）
         long adminPct = onlineTotal > 0 ? adminOnline * 100 / onlineTotal : 0;
         // 3. 组装响应
-        SessionStatsResp resp = new SessionStatsResp();
+        SessionStatsResult resp = new SessionStatsResult();
         resp.setOnlineTotal(String.valueOf(onlineTotal));
         resp.setIssuedTotal(String.valueOf(issuedTotal));
         resp.setIssued1h(String.valueOf(issued1h));
@@ -150,18 +149,18 @@ public class SessionManageCase implements ISessionManageCase {
      * 某用户在线 Token 列表（句柄为 SHA-256，不回传明文）。
      */
     @Override
-    public SessionTokensResp tokens(SessionTokensQuery query) {
+    public SessionTokensResult tokens(SessionTokensParam query) {
         // 1. 校验 realm 与目标用户；biz 须门户用户分页权限，admin 目标须在数据范围内
         String realm = sessionService.requireRealm(query.getRealm());
-        long userId = IdUtil.requireLong(query.getUser_id(), "user_id");
+        long userId = query.getUser_id();
         assertSessionTargetAccess(realm, userId);
         // 2. 过滤该用户条目并脱敏展示
-        List<SessionTokenItem> items = new ArrayList<>();
+        List<SessionTokenResult> items = new ArrayList<>();
         for (ISessionRegistryPort.TokenEntry entry : registry.listOnline(realm)) {
             if (entry.userId() != userId) {
                 continue;
             }
-            SessionTokenItem item = new SessionTokenItem();
+            SessionTokenResult item = new SessionTokenResult();
             item.setId(entry.handle());
             item.setMasked(registry.maskToken(entry.token()));
             item.setIp(entry.ip());
@@ -169,7 +168,7 @@ public class SessionManageCase implements ISessionManageCase {
             item.setLoginAt(registry.formatLoginAt(entry.loginAt()));
             items.add(item);
         }
-        SessionTokensResp resp = new SessionTokensResp();
+        SessionTokensResult resp = new SessionTokensResult();
         resp.setItems(items);
         return resp;
     }
@@ -178,12 +177,12 @@ public class SessionManageCase implements ISessionManageCase {
      * 踢出会话：需二次确认；admin 端同时注销 Sa-Token。
      */
     @Override
-    public void kick(SessionKickReq req) {
+    public void kick(SessionKickParam req) {
         // 1. 二次确认票据（一次性）
         long operator = currentUser.userId();
         reauthSupport.require(operator);
         String realm = sessionService.requireRealm(req.getRealm());
-        long userId = IdUtil.requireLong(req.getUserId(), "user_id");
+        long userId = req.getUserId();
         // 2. 保护：内置账号与本人不可踢
         sessionService.assertKickable(operator, userId);
         // 2.5 会话目标访问校验：biz 须门户用户分页权限；admin 目标须在数据范围内
@@ -230,9 +229,9 @@ public class SessionManageCase implements ISessionManageCase {
         return System.currentTimeMillis() / 1000;
     }
 
-    private SessionItem toSessionItem(ISessionRegistryPort.OnlineAgg agg, String realm) {
-        SessionItem item = new SessionItem();
-        item.setUserId(String.valueOf(agg.userId()));
+    private SessionResult toSessionItem(ISessionRegistryPort.OnlineAgg agg, String realm) {
+        SessionResult item = new SessionResult();
+        item.setUserId(agg.userId());
         item.setUsername(agg.username());
         item.setNickname(agg.nickname());
         item.setIp(agg.ip());

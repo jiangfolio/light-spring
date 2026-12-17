@@ -1,19 +1,18 @@
 package io.github.jiangbyte.light.system.cases.audit.service;
 
-import io.github.jiangbyte.light.system.cases.audit.convert.AuditLoginConvert;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditLoginExportQuery;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditLoginItem;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditLoginMyPageQuery;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditLoginPageQuery;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.api.audit.param.AuditLoginExportParam;
+import io.github.jiangbyte.light.system.api.audit.param.AuditLoginMyPageParam;
+import io.github.jiangbyte.light.system.api.audit.param.AuditLoginPageParam;
+import io.github.jiangbyte.light.system.api.audit.result.AuditLoginResult;
 import io.github.jiangbyte.light.system.domain.audit.adapter.repository.IAuditRepository;
 import io.github.jiangbyte.light.system.domain.audit.model.entity.LoginLogEntity;
+import io.github.jiangbyte.light.system.domain.audit.model.valobj.AuditResultNames;
 import io.github.jiangbyte.light.system.domain.audit.service.IAuditService;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
-import io.github.jiangbyte.light.types.page.PageQuery;
+import io.github.jiangbyte.light.types.page.PageParam;
 import io.github.jiangbyte.light.types.page.PageResult;
-
 import java.util.List;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -24,67 +23,49 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AuditLoginCase implements IAuditLoginCase {
 
-    /**
-     * 导出单次拉取上限（有界，超大导出需按时间/键集切片）。
-     */
     static final int EXPORT_LIMIT = 50000;
 
     private final IAuditRepository repository;
     private final IAuditService domain;
     private final ICurrentUserPort currentUser;
-    private final AuditLoginConvert auditLoginConvert;
 
-    /**
-     * 登录日志分页（用户名 / 结果过滤）。
-     */
     @Override
-    public PageResult<AuditLoginItem> page(AuditLoginPageQuery query) {
-        // 1. 解析分页参数
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
-        // 2. 查询并转换
+    public PageResult<AuditLoginResult> page(AuditLoginPageParam query) {
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         PageResult<LoginLogEntity> result =
                 repository.pageLogin(
-                        page.page(),
-                        page.pageSize(),
-                        query.getUsername(),
-                        query.getResult());
-        return PageResult.of(
-                result.getItems().stream().map(auditLoginConvert::toItem).toList(),
-                page.page(),
-                page.pageSize(),
-                Long.parseLong(result.getTotal()));
+                        page.page(), page.pageSize(), query.getUsername(), intFilter(query.getResult()));
+        return result.withItems(result.getItems().stream().map(this::toItem).toList());
     }
 
-    /**
-     * 我的登录日志分页（按 user_id 过滤：用户名可改、ID 不可变，对齐 gozero）。
-     */
     @Override
-    public PageResult<AuditLoginItem> myPage(AuditLoginMyPageQuery query) {
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
+    public PageResult<AuditLoginResult> myPage(AuditLoginMyPageParam query) {
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         PageResult<LoginLogEntity> result =
                 repository.pageLoginByUser(
-                        page.page(), page.pageSize(), currentUser.userId(), query.getResult());
-        return PageResult.of(
-                result.getItems().stream().map(auditLoginConvert::toItem).toList(),
-                page.page(),
-                page.pageSize(),
-                Long.parseLong(result.getTotal()));
+                        page.page(), page.pageSize(), currentUser.userId(), intFilter(query.getResult()));
+        return result.withItems(result.getItems().stream().map(this::toItem).toList());
     }
 
-    /**
-     * 按导出条件拉取行（时间半开区间 [from, to) 必填，有界上限）。
-     */
     @Override
-    public List<LoginLogEntity> exportRows(AuditLoginExportQuery query) {
-        // 1. 导出时间窗校验
+    public List<LoginLogEntity> exportRows(AuditLoginExportParam query) {
         IAuditService.ExportWindow window =
                 domain.resolveExportWindow(query.getCreated_from(), query.getCreated_to());
-        // 2. 按 id 倒序导出并施加有界上限
         return repository.exportLogin(
                 query.getUsername(),
-                query.getResult(),
+                intFilter(query.getResult()),
                 window.begin(),
                 window.end(),
                 EXPORT_LIMIT);
+    }
+
+    private static String intFilter(Integer value) {
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private AuditLoginResult toItem(LoginLogEntity row) {
+        AuditLoginResult item = BeanUtil.toBean(row, AuditLoginResult.class);
+        item.setResultName(AuditResultNames.name(row.getResult()));
+        return item;
     }
 }

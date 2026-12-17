@@ -7,15 +7,16 @@ import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.infrastructure.auth.SaTokenKits;
 import io.github.jiangbyte.light.infrastructure.security.crypto.Sm2PasswordCipher;
-import io.github.jiangbyte.light.portal.api.auth.dto.CaptchaResp;
-import io.github.jiangbyte.light.portal.api.auth.dto.LoginReq;
-import io.github.jiangbyte.light.portal.api.auth.dto.LoginResp;
-import io.github.jiangbyte.light.portal.api.auth.dto.PublicKeyResp;
-import io.github.jiangbyte.light.portal.api.auth.dto.ReauthReq;
-import io.github.jiangbyte.light.portal.api.auth.dto.ReauthResp;
-import io.github.jiangbyte.light.portal.api.auth.dto.RegisterReq;
+import io.github.jiangbyte.light.portal.api.auth.result.CaptchaResult;
+import io.github.jiangbyte.light.portal.api.auth.param.LoginParam;
+import io.github.jiangbyte.light.portal.api.auth.result.LoginResult;
+import io.github.jiangbyte.light.portal.api.auth.result.LoginUserResult;
+import io.github.jiangbyte.light.portal.api.auth.result.PublicKeyResult;
+import io.github.jiangbyte.light.portal.api.auth.param.ReauthParam;
+import io.github.jiangbyte.light.portal.api.auth.result.ReauthResult;
+import io.github.jiangbyte.light.portal.api.auth.param.RegisterParam;
 import io.github.jiangbyte.light.portal.cases.audit.service.AuditLoginLogWriter;
-import io.github.jiangbyte.light.portal.cases.auth.convert.AuthUserConvert;
+import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.portal.domain.auth.adapter.repository.IAuthRepository;
 import io.github.jiangbyte.light.portal.domain.auth.model.entity.AuthUserEntity;
 import io.github.jiangbyte.light.portal.domain.audit.model.entity.LoginLogEntity;
@@ -79,14 +80,13 @@ public class AuthSessionCase implements IAuthSessionCase {
     private final Sm2PasswordCipher sm2PasswordCipher;
     private final StringRedisTemplate stringRedisTemplate;
     private final ICaptchaVerifierPort captchaVerifier;
-    private final AuthUserConvert authUserConvert;
     private final AuditLoginLogWriter auditLoginLogWriter;
 
     /**
      * 生成图形验证码。
      */
     @Override
-    public CaptchaResp captcha() {
+    public CaptchaResult captcha() {
         // 1. 位数与 TTL 取配置（对齐 gozero captcha.length / captcha.ttl_seconds）
         int length = Math.min(Math.max(appConfig.getInt("captcha.length", 4), 4), 8);
         long ttl = Math.min(Math.max(appConfig.getInt("captcha.ttl_seconds", 120), 30), 600);
@@ -100,7 +100,7 @@ public class AuthSessionCase implements IAuthSessionCase {
                         captcha.getCode(),
                         java.time.Duration.ofSeconds(ttl));
         // 3. 组装响应（data URI 形态，前端可直接作为图片源）
-        CaptchaResp resp = new CaptchaResp();
+        CaptchaResult resp = new CaptchaResult();
         resp.setCaptchaId(id);
         // 裸 base64 返回（对齐 gozero；前端自行补 data: 前缀）
         resp.setCaptchaImage(captcha.getImageBase64());
@@ -111,8 +111,8 @@ public class AuthSessionCase implements IAuthSessionCase {
      * 返回 SM2 公钥。
      */
     @Override
-    public PublicKeyResp publicKey() {
-        PublicKeyResp resp = new PublicKeyResp();
+    public PublicKeyResult publicKey() {
+        PublicKeyResult resp = new PublicKeyResult();
         resp.setPublicKey(sm2PasswordCipher.publicKeyHex());
         return resp;
     }
@@ -121,7 +121,7 @@ public class AuthSessionCase implements IAuthSessionCase {
      * 自助注册：验证码 + 用户名 / 密码策略校验后创建门户用户。
      */
     @Override
-    public void register(RegisterReq req) {
+    public void register(RegisterParam req) {
         // 1. 图形验证码必校验（一次性，防机器注册）
         captchaVerifier.require(req.getCaptchaId(), req.getCaptchaCode());
         // 2. 用户名规则：3~32 位字母数字下划线
@@ -169,7 +169,7 @@ public class AuthSessionCase implements IAuthSessionCase {
      * 登录：按 login_type 分发账密 / 邮箱验证码两种方式。
      */
     @Override
-    public LoginResp login(LoginReq req) {
+    public LoginResult login(LoginParam req) {
         // 1. 缺省按账密登录，按类型 switch 分发
         String loginType =
                 StrUtil.blankToDefault(StrUtil.trimToEmpty(req.getLoginType()), LOGIN_PASSWORD);
@@ -183,7 +183,7 @@ public class AuthSessionCase implements IAuthSessionCase {
     /**
      * 账密登录：失败计数 + 锁定保护，成功发放 token。
      */
-    private LoginResp loginByPassword(LoginReq req) {
+    private LoginResult loginByPassword(LoginParam req) {
         String username = StrUtil.blankToDefault(req.getUsername(), "");
         // 1. 图形验证码必校验（一次性，防爆破）
         try {
@@ -219,7 +219,7 @@ public class AuthSessionCase implements IAuthSessionCase {
     /**
      * 邮箱验证码登录：一次性消费 OTP，不存在邮箱与错误验证码返回同文案（防枚举）。
      */
-    private LoginResp loginByEmailOtp(LoginReq req) {
+    private LoginResult loginByEmailOtp(LoginParam req) {
         // 1. 图形验证码必校验（与账密登录一致）
         try {
             captchaVerifier.require(req.getCaptchaId(), req.getCaptchaCode());
@@ -289,7 +289,7 @@ public class AuthSessionCase implements IAuthSessionCase {
      * 敏感操作二次确认：校验密码后签发 5 分钟短期 ticket。
      */
     @Override
-    public ReauthResp reauth(ReauthReq req) {
+    public ReauthResult reauth(ReauthParam req) {
         // 1. 必须已登录且用户仍存在
         long userId = currentUser.userId();
         AuthUserEntity user =
@@ -304,7 +304,7 @@ public class AuthSessionCase implements IAuthSessionCase {
         stringRedisTemplate
                 .opsForValue()
                 .set(REAUTH_KEY_PREFIX + ticket, String.valueOf(userId), REAUTH_TTL);
-        ReauthResp resp = new ReauthResp();
+        ReauthResult resp = new ReauthResult();
         resp.setReauthTicket(ticket);
         return resp;
     }
@@ -378,7 +378,7 @@ public class AuthSessionCase implements IAuthSessionCase {
     /**
      * 组装登录成功响应（发放 token 与用户信息）。
      */
-    private LoginResp buildLoginResp(AuthUserEntity user) {
+    private LoginResult buildLoginResp(AuthUserEntity user) {
         // 1. 发放会话 token，并写入会话环境快照（供中间件做 IP/UA 绑定校验）
         SaTokenKits.PORTAL.login(user.getId());
         cn.dev33.satoken.session.SaSession tokenSession = SaTokenKits.PORTAL.getTokenSession();
@@ -387,10 +387,12 @@ public class AuthSessionCase implements IAuthSessionCase {
         // 认证代际快照（改密/停用/跨服务变更后旧 token 失效）
         tokenSession.set("authVersion", domainService.authVersion(user));
         // 2. 强制改密标记按 "1"/"0" 输出（与门户前端约定一致）
-        LoginResp resp = new LoginResp();
+        LoginResult resp = new LoginResult();
         resp.setToken(SaTokenKits.PORTAL.getTokenValue());
-        resp.setMustChangePassword(domainService.mustChangePassword(user) ? "1" : "0");
-        resp.setUser(authUserConvert.toLoginUser(user));
+        resp.setMustChangePassword(domainService.mustChangePassword(user) ? 1 : 0);
+        LoginUserResult loginUser = BeanUtil.toBean(user, LoginUserResult.class);
+        loginUser.setEmail(user.getEmail() == null ? "" : user.getEmail());
+        resp.setUser(loginUser);
         return resp;
     }
 }

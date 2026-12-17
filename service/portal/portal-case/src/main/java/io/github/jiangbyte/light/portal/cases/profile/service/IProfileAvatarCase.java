@@ -1,6 +1,6 @@
 package io.github.jiangbyte.light.portal.cases.profile.service;
 
-import io.github.jiangbyte.light.portal.api.profile.dto.ProfileAvatarUpdateReq;
+import io.github.jiangbyte.light.portal.api.profile.param.ProfileAvatarUpdateParam;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 
@@ -17,5 +17,5 @@ public interface IProfileAvatarCase {
     /**
      * 更新当前用户头像 object_key。
      */
-    void update(ProfileAvatarUpdateReq req);
+    void update(ProfileAvatarUpdateParam req);
 }

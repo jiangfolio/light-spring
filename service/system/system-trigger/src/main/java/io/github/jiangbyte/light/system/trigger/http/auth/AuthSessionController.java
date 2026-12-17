@@ -2,12 +2,12 @@ package io.github.jiangbyte.light.system.trigger.http.auth;
 
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.api.auth.IAuthSessionApi;
-import io.github.jiangbyte.light.system.api.auth.dto.CaptchaResp;
-import io.github.jiangbyte.light.system.api.auth.dto.LoginReq;
-import io.github.jiangbyte.light.system.api.auth.dto.LoginResp;
-import io.github.jiangbyte.light.system.api.auth.dto.PublicKeyResp;
-import io.github.jiangbyte.light.system.api.auth.dto.ReauthReq;
-import io.github.jiangbyte.light.system.api.auth.dto.ReauthResp;
+import io.github.jiangbyte.light.system.api.auth.result.CaptchaResult;
+import io.github.jiangbyte.light.system.api.auth.param.LoginParam;
+import io.github.jiangbyte.light.system.api.auth.result.LoginResult;
+import io.github.jiangbyte.light.system.api.auth.result.PublicKeyResult;
+import io.github.jiangbyte.light.system.api.auth.param.ReauthParam;
+import io.github.jiangbyte.light.system.api.auth.result.ReauthResult;
 import io.github.jiangbyte.light.system.cases.auth.service.IAuthSessionCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +32,7 @@ public class AuthSessionController implements IAuthSessionApi {
      */
     @Override
     @GetMapping("/captcha")
-    public ApiResponse<CaptchaResp> captcha() {
+    public ApiResponse<CaptchaResult> captcha() {
         return ApiResponse.ok(authSessionCase.captcha());
     }
 
@@ -41,7 +41,7 @@ public class AuthSessionController implements IAuthSessionApi {
      */
     @Override
     @PostMapping("/login")
-    public ApiResponse<LoginResp> login(@RequestBody @Valid LoginReq req) {
+    public ApiResponse<LoginResult> login(@RequestBody @Valid LoginParam req) {
         return ApiResponse.ok(authSessionCase.login(req));
     }
 
@@ -60,7 +60,7 @@ public class AuthSessionController implements IAuthSessionApi {
      */
     @Override
     @GetMapping("/public/key")
-    public ApiResponse<PublicKeyResp> publicKey() {
+    public ApiResponse<PublicKeyResult> publicKey() {
         return ApiResponse.ok(authSessionCase.publicKey());
     }
 
@@ -69,7 +69,7 @@ public class AuthSessionController implements IAuthSessionApi {
      */
     @Override
     @PostMapping("/reauth")
-    public ApiResponse<ReauthResp> reauth(@RequestBody @Valid ReauthReq req) {
+    public ApiResponse<ReauthResult> reauth(@RequestBody @Valid ReauthParam req) {
         return ApiResponse.ok(authSessionCase.reauth(req));
     }
 }

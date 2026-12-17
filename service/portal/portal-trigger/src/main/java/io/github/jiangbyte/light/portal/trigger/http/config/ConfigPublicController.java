@@ -1,9 +1,10 @@
 package io.github.jiangbyte.light.portal.trigger.http.config;
 
 import cn.dev33.satoken.annotation.SaIgnore;
+import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.portal.api.config.IConfigPublicApi;
-import io.github.jiangbyte.light.portal.api.config.dto.ConfigPublicItem;
-import io.github.jiangbyte.light.portal.api.config.dto.ConfigPublicResp;
+import io.github.jiangbyte.light.portal.api.config.result.ConfigPublicItemResult;
+import io.github.jiangbyte.light.portal.api.config.result.ConfigPublicResult;
 import io.github.jiangbyte.light.portal.cases.config.service.IConfigPublicCase;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 
@@ -23,7 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class ConfigPublicController implements IConfigPublicApi {
 
     private final IConfigPublicCase configPublicCase;
-    private final ConfigPublicConvert configPublicConvert;
 
     /**
      * GET /api/v1/config/public：公开配置（无需登录）。
@@ -31,10 +31,12 @@ public class ConfigPublicController implements IConfigPublicApi {
     @Override
     @SaIgnore
     @GetMapping("/public")
-    public ApiResponse<ConfigPublicResp> publicConfigs() {
-        List<ConfigPublicItem> items =
-                configPublicCase.listPublic().stream().map(configPublicConvert::toItem).toList();
-        ConfigPublicResp resp = new ConfigPublicResp();
+    public ApiResponse<ConfigPublicResult> publicConfigs() {
+        List<ConfigPublicItemResult> items =
+                configPublicCase.listPublic().stream()
+                        .map(row -> BeanUtil.toBean(row, ConfigPublicItemResult.class))
+                        .toList();
+        ConfigPublicResult resp = new ConfigPublicResult();
         resp.setItems(items);
         return ApiResponse.ok(resp);
     }

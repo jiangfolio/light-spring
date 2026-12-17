@@ -3,6 +3,7 @@ package io.github.jiangbyte.light.system.infrastructure.support;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SmUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.infrastructure.security.audit.AuditHash;
 import io.github.jiangbyte.light.infrastructure.auth.CurrentUser;
 import io.github.jiangbyte.light.types.util.TimeUtil;
@@ -51,8 +52,8 @@ public class AuditSupport {
             transaction()
                     .executeWithoutResult(
                             status -> {
-                                // 1. 锁链尾取上一行哈希，串行化并发写，避免共享 prev_hash 断链
-                                String prevHash = lastRowHash(true, true);
+                                // 1. 事务内取链尾上一行哈希，串行化并发写，避免共享 prev_hash 断链
+                                String prevHash = lastRowHash(true);
                                 // 2. 组装行并计算 V2 长度前缀哈希
                                 LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS);
                                 SysLoginLog row = new SysLoginLog();
@@ -92,8 +93,8 @@ public class AuditSupport {
             transaction()
                     .executeWithoutResult(
                             status -> {
-                                // 1. 锁链尾取上一行哈希
-                                String prevHash = lastRowHash(false, true);
+                                // 1. 事务内取链尾上一行哈希
+                                String prevHash = lastRowHash(false);
                                 // 2. 组装行并计算 V2 哈希
                                 LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS);
                                 SysOperLog row = new SysOperLog();
@@ -139,10 +140,12 @@ public class AuditSupport {
             List<String> expectHashes = new ArrayList<>();
             if (loginTable) {
                 List<SysLoginLog> rows =
-                        loginLogMapper.selectList(
-                                new LambdaQueryWrapper<SysLoginLog>()
-                                        .orderByDesc(SysLoginLog::getId)
-                                        .last("LIMIT " + limit));
+                        loginLogMapper
+                                .selectPage(
+                                        new Page<>(1, limit, false),
+                                        new LambdaQueryWrapper<SysLoginLog>()
+                                                .orderByDesc(SysLoginLog::getId))
+                                .getRecords();
                 Collections.reverse(rows);
                 for (SysLoginLog row : rows) {
                     ids.add(row.getId());
@@ -152,10 +155,12 @@ public class AuditSupport {
                 }
             } else {
                 List<SysOperLog> rows =
-                        operLogMapper.selectList(
-                                new LambdaQueryWrapper<SysOperLog>()
-                                        .orderByDesc(SysOperLog::getId)
-                                        .last("LIMIT " + limit));
+                        operLogMapper
+                                .selectPage(
+                                        new Page<>(1, limit, false),
+                                        new LambdaQueryWrapper<SysOperLog>()
+                                                .orderByDesc(SysOperLog::getId))
+                                .getRecords();
                 Collections.reverse(rows);
                 for (SysOperLog row : rows) {
                     ids.add(row.getId());
@@ -203,26 +208,23 @@ public class AuditSupport {
     }
 
     /**
-     * 取链上最新一行的 row_hash；空表返回空串。forUpdate=true 时锁链尾串行化写入。
+     * 取链上最新一行的 row_hash；空表返回空串（由外层事务保证写入串行，不再拼接 FOR UPDATE）。
      */
-    private String lastRowHash(boolean loginTable, boolean forUpdate) {
-        String tail = forUpdate ? "LIMIT 1 FOR UPDATE" : "LIMIT 1";
+    private String lastRowHash(boolean loginTable) {
         if (loginTable) {
-            List<SysLoginLog> rows =
-                    loginLogMapper.selectList(
+            SysLoginLog row =
+                    loginLogMapper.selectOne(
                             new LambdaQueryWrapper<SysLoginLog>()
                                     .select(SysLoginLog::getRowHash)
-                                    .orderByDesc(SysLoginLog::getId)
-                                    .last(tail));
-            return rows.isEmpty() ? "" : StrUtil.blankToDefault(rows.getFirst().getRowHash(), "");
+                                    .orderByDesc(SysLoginLog::getId));
+            return row == null ? "" : StrUtil.blankToDefault(row.getRowHash(), "");
         }
-        List<SysOperLog> rows =
-                operLogMapper.selectList(
+        SysOperLog row =
+                operLogMapper.selectOne(
                         new LambdaQueryWrapper<SysOperLog>()
                                 .select(SysOperLog::getRowHash)
-                                .orderByDesc(SysOperLog::getId)
-                                .last(tail));
-        return rows.isEmpty() ? "" : StrUtil.blankToDefault(rows.getFirst().getRowHash(), "");
+                                .orderByDesc(SysOperLog::getId));
+        return row == null ? "" : StrUtil.blankToDefault(row.getRowHash(), "");
     }
 
     /**

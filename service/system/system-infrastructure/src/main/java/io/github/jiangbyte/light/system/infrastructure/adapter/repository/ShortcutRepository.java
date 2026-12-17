@@ -1,10 +1,12 @@
 package io.github.jiangbyte.light.system.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.system.domain.shortcut.adapter.repository.IShortcutRepository;
 import io.github.jiangbyte.light.system.domain.shortcut.model.entity.ShortcutEntity;
-import io.github.jiangbyte.light.system.domain.shortcut.model.valobj.ResourceNode;
-import io.github.jiangbyte.light.system.infrastructure.convert.ShortcutPoConvert;
+import io.github.jiangbyte.light.system.domain.shortcut.model.valobj.ResourceNodeResult;
 import io.github.jiangbyte.light.system.infrastructure.dao.resource.SysResourceMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.resource.po.SysResource;
 import io.github.jiangbyte.light.system.infrastructure.dao.role.RelRoleResourceMapper;
@@ -41,11 +43,10 @@ public class ShortcutRepository implements IShortcutRepository {
     private final RelUserRoleMapper userRoleMapper;
     private final RelRoleResourceMapper roleResourceMapper;
     private final SysRoleMapper roleMapper;
-    private final ShortcutPoConvert convert;
 
     @Override
     public long save(ShortcutEntity shortcut) {
-        SysShortcut po = convert.toPo(shortcut);
+        SysShortcut po = BeanUtil.toBean(shortcut, SysShortcut.class);
         shortcutMapper.insert(po);
         return po.getId();
     }
@@ -53,25 +54,26 @@ public class ShortcutRepository implements IShortcutRepository {
     @Override
     public ShortcutEntity findById(long id) {
         SysShortcut po = shortcutMapper.selectById(id);
-        return po == null ? null : convert.toEntity(po);
+        return po == null ? null : BeanUtil.toBean(po, ShortcutEntity.class);
     }
 
     @Override
     public void updateById(ShortcutEntity patch) {
-        shortcutMapper.updateById(convert.toPo(patch));
+        shortcutMapper.updateById(BeanUtil.toBean(patch, SysShortcut.class));
     }
 
     @Override
     public List<ShortcutEntity> listByUser(long userId, int limit) {
         return shortcutMapper
-                .selectList(
+                .selectPage(
+                        new Page<>(1, limit, false),
                         new LambdaQueryWrapper<SysShortcut>()
                                 .eq(SysShortcut::getUserId, userId)
                                 .orderByAsc(SysShortcut::getSort)
-                                .orderByAsc(SysShortcut::getCreatedAt)
-                                .last("LIMIT " + limit))
+                                .orderByAsc(SysShortcut::getCreatedAt))
+                .getRecords()
                 .stream()
-                .map(convert::toEntity)
+                .map(po -> BeanUtil.toBean(po, ShortcutEntity.class))
                 .toList();
     }
 
@@ -105,21 +107,21 @@ public class ShortcutRepository implements IShortcutRepository {
     }
 
     @Override
-    public ResourceNode findResourceById(long id) {
+    public ResourceNodeResult findResourceById(long id) {
         SysResource po = resourceMapper.selectById(id);
-        return po == null ? null : convert.toResourceNode(po);
+        return po == null ? null : BeanUtil.toBean(po, ResourceNodeResult.class);
     }
 
     @Override
-    public Map<Long, ResourceNode> loadResourceClosure(List<Long> seedIds) {
-        Map<Long, ResourceNode> resMap = new HashMap<>();
+    public Map<Long, ResourceNodeResult> loadResourceClosure(List<Long> seedIds) {
+        Map<Long, ResourceNodeResult> resMap = new HashMap<>();
         List<Long> pending = new ArrayList<>(new LinkedHashSet<>(seedIds));
         while (!pending.isEmpty()) {
             List<Long> next = new ArrayList<>();
             for (int i = 0; i < pending.size(); i += CHUNK) {
                 List<Long> chunk = pending.subList(i, Math.min(i + CHUNK, pending.size()));
                 for (SysResource row : resourceMapper.selectByIds(chunk)) {
-                    ResourceNode node = convert.toResourceNode(row);
+                    ResourceNodeResult node = BeanUtil.toBean(row, ResourceNodeResult.class);
                     if (resMap.putIfAbsent(node.getId(), node) == null
                             && node.getParentId() != null
                             && node.getParentId() > 0

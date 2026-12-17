@@ -1,9 +1,10 @@
 package io.github.jiangbyte.light.portal.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.github.jiangbyte.light.portal.domain.dict.adapter.repository.IDictRepository;
 import io.github.jiangbyte.light.portal.domain.dict.model.entity.DictEntity;
-import io.github.jiangbyte.light.portal.infrastructure.convert.DictPoConvert;
 import io.github.jiangbyte.light.portal.infrastructure.dao.dict.SysDictMapper;
 import io.github.jiangbyte.light.portal.infrastructure.dao.dict.po.SysDict;
 
@@ -20,7 +21,6 @@ import org.springframework.stereotype.Repository;
 public class DictRepository implements IDictRepository {
 
     private final SysDictMapper mapper;
-    private final DictPoConvert convert;
 
     @Override
     public List<DictEntity> listEnabledItemsByCode(String dictCode) {
@@ -33,7 +33,7 @@ public class DictRepository implements IDictRepository {
                                 .orderByAsc(SysDict::getSort)
                                 .orderByAsc(SysDict::getCreatedAt))
                 .stream()
-                .map(convert::toEntity)
+                .map(po -> BeanUtil.toBean(po, DictEntity.class))
                 .toList();
     }
 }

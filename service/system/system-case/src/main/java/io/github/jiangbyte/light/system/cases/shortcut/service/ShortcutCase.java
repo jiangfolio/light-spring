@@ -1,21 +1,20 @@
 package io.github.jiangbyte.light.system.cases.shortcut.service;
 
 import cn.hutool.core.util.StrUtil;
-import io.github.jiangbyte.light.system.api.shortcut.dto.ShortcutCreateReq;
-import io.github.jiangbyte.light.system.api.shortcut.dto.ShortcutItem;
-import io.github.jiangbyte.light.system.api.shortcut.dto.ShortcutListResp;
-import io.github.jiangbyte.light.system.api.shortcut.dto.ShortcutUpdateReq;
-import io.github.jiangbyte.light.system.cases.shortcut.convert.ShortcutConvert;
+import io.github.jiangbyte.light.system.api.shortcut.param.ShortcutCreateParam;
+import io.github.jiangbyte.light.system.api.shortcut.result.ShortcutResult;
+import io.github.jiangbyte.light.system.api.shortcut.result.ShortcutListResult;
+import io.github.jiangbyte.light.system.api.shortcut.param.ShortcutUpdateParam;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.api.shortcut.result.ShortcutResult;
 import io.github.jiangbyte.light.system.domain.shortcut.adapter.repository.IShortcutRepository;
 import io.github.jiangbyte.light.system.domain.shortcut.model.entity.ShortcutEntity;
-import io.github.jiangbyte.light.system.domain.shortcut.model.valobj.ResourceNode;
+import io.github.jiangbyte.light.system.domain.shortcut.model.valobj.ResourceNodeResult;
 import io.github.jiangbyte.light.system.domain.shortcut.service.IShortcutService;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.response.IdResp;
-import io.github.jiangbyte.light.types.response.IdsReq;
-import io.github.jiangbyte.light.types.util.IdUtil;
+import io.github.jiangbyte.light.types.response.IdsParam;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -40,7 +39,6 @@ public class ShortcutCase implements IShortcutCase {
 
     private final IShortcutRepository repository;
     private final IShortcutService domainService;
-    private final ShortcutConvert shortcutConvert;
     private final IAuditPort audit;
     private final ICurrentUserPort currentUser;
 
@@ -48,14 +46,14 @@ public class ShortcutCase implements IShortcutCase {
      * 创建快捷入口：资源须为启用菜单且在本人资源树内，上限/去重。
      */
     @Override
-    public IdResp create(ShortcutCreateReq req) {
+    public void create(ShortcutCreateParam req) {
         long operator = currentUser.userId();
         // 1. 解析资源并校验存在、类型、启用状态
-        long resourceId = IdUtil.toLong(req.getResourceId(), "resource_id", 0);
+        long resourceId = req.getResourceId() == null ? 0L : req.getResourceId();
         if (resourceId == 0) {
             throw BizException.badRequest("请选择菜单资源");
         }
-        ResourceNode res = domainService.requireSelectableMenu(resourceId);
+        ResourceNodeResult res = domainService.requireSelectableMenu(resourceId);
         // 2. 资源须在当前用户资源树内（防钉无权限项）
         domainService.requireOwnership(operator, resourceId);
         // 3. 上限与去重
@@ -64,21 +62,20 @@ public class ShortcutCase implements IShortcutCase {
         ShortcutEntity shortcut = new ShortcutEntity();
         shortcut.setUserId(operator);
         shortcut.setResourceId(resourceId);
-        shortcut.setSort(IdUtil.toInt(req.getSort(), "sort", 0));
+        shortcut.setSort(req.getSort() == null ? 0 : req.getSort());
         shortcut.setCreatedBy(operator);
         shortcut.setUpdatedBy(operator);
         long id = repository.save(shortcut);
         audit.setSummary("添加快捷入口「" + StrUtil.blankToDefault(res.getName(), "") + "」");
-        return IdResp.of(id);
     }
 
     /**
      * 删除快捷入口（仅本人记录；去重、上限 30）。
      */
     @Override
-    public void delete(IdsReq req) {
+    public void delete(IdsParam req) {
         // 1. 去重 + 上限校验（对齐 gozero：超过 30 直接拒绝，不静默截断）
-        List<Long> ids = IdUtil.parseIds(req.getIds(), Integer.MAX_VALUE);
+        List<Long> ids = req.getIds();
         List<Long> distinct = new ArrayList<>(new LinkedHashSet<>(ids));
         if (distinct.isEmpty()) {
             throw BizException.badRequest("请选择要删除的快捷入口");
@@ -95,23 +92,26 @@ public class ShortcutCase implements IShortcutCase {
      * 当前用户快捷入口列表（有界 ≤8；标题/路径/图标由资源现算，路径拼祖先）。
      */
     @Override
-    public ShortcutListResp list() {
+    public ShortcutListResult list() {
         long userId = currentUser.userId();
         // 1. 取本人快捷入口（sort 升序、创建升序），上限 MAX_PER_USER
         List<ShortcutEntity> shortcuts = repository.listByUser(userId, domainService.maxPerUser());
-        ShortcutListResp resp = new ShortcutListResp();
+        ShortcutListResult resp = new ShortcutListResult();
         if (shortcuts.isEmpty()) {
             resp.setItems(new ArrayList<>());
             return resp;
         }
         // 2. 批量加载资源及祖先闭包（禁止 N+1）
         List<Long> resourceIds = shortcuts.stream().map(ShortcutEntity::getResourceId).toList();
-        Map<Long, ResourceNode> resMap = repository.loadResourceClosure(resourceIds);
+        Map<Long, ResourceNodeResult> resMap = repository.loadResourceClosure(resourceIds);
         // 3. 组装（资源被删的保留占位，不静默丢行）；path 由祖先闭包拼完整路由
-        List<ShortcutItem> items = new ArrayList<>(shortcuts.size());
+        List<ShortcutResult> items = new ArrayList<>(shortcuts.size());
         for (ShortcutEntity shortcut : shortcuts) {
-            ResourceNode res = resMap.get(shortcut.getResourceId());
-            ShortcutItem item = shortcutConvert.toItem(shortcut, res);
+            ResourceNodeResult res = resMap.get(shortcut.getResourceId());
+            ShortcutResult item = BeanUtil.toBean(shortcut, ShortcutResult.class);
+            item.setTitle(res == null ? "" : StrUtil.blankToDefault(res.getName(), ""));
+            item.setPath(res == null ? "" : res.getPath());
+            item.setIcon(res == null ? "" : res.getIcon());
             if (res != null) {
                 item.setPath(domainService.resolveFullPath(resMap, res.getId()));
             }
@@ -126,10 +126,10 @@ public class ShortcutCase implements IShortcutCase {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void update(ShortcutUpdateReq req) {
+    public void update(ShortcutUpdateParam req) {
         long userId = currentUser.userId();
         // 1. 校验记录存在；他人记录 → 403
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         ShortcutEntity exist = repository.findById(id);
         if (exist == null) {
             throw BizException.of(404, "快捷入口不存在");
@@ -140,12 +140,12 @@ public class ShortcutCase implements IShortcutCase {
         String title = "";
         // 2. 可选更换资源：类型/启用/归属/唯一 全面校验
         Long newResourceId = null;
-        if (StrUtil.isNotBlank(req.getResourceId())) {
-            long resourceId = IdUtil.toLong(req.getResourceId(), "resource_id", 0);
+        if (req.getResourceId() != null) {
+            long resourceId = req.getResourceId();
             if (resourceId == 0) {
                 throw BizException.badRequest("资源不存在");
             }
-            ResourceNode res = domainService.requireSelectableMenu(resourceId);
+            ResourceNodeResult res = domainService.requireSelectableMenu(resourceId);
             if (resourceId != exist.getResourceId()) {
                 domainService.requireOwnership(userId, resourceId);
                 domainService.requireNotDuplicate(userId, resourceId);
@@ -157,11 +157,11 @@ public class ShortcutCase implements IShortcutCase {
         ShortcutEntity patch = new ShortcutEntity();
         patch.setId(id);
         patch.setResourceId(newResourceId);
-        patch.setSort(StrUtil.isBlank(req.getSort()) ? null : IdUtil.toInt(req.getSort(), "sort", 0));
+        patch.setSort(req.getSort());
         patch.setUpdatedBy(userId);
         repository.updateById(patch);
         if (title.isEmpty()) {
-            ResourceNode current =
+            ResourceNodeResult current =
                     repository.findResourceById(
                             patch.getResourceId() == null
                                     ? exist.getResourceId()

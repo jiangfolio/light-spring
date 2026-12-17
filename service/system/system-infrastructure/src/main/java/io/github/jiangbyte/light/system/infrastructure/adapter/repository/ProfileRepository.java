@@ -1,9 +1,9 @@
 package io.github.jiangbyte.light.system.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.system.domain.profile.adapter.repository.IProfileRepository;
 import io.github.jiangbyte.light.system.domain.profile.model.entity.ProfileEntity;
-import io.github.jiangbyte.light.system.infrastructure.convert.ProfilePoConvert;
 import io.github.jiangbyte.light.system.infrastructure.dao.org.SysOrgMapper;
 import io.github.jiangbyte.light.system.infrastructure.dao.org.po.SysOrg;
 import io.github.jiangbyte.light.system.infrastructure.dao.user.SysUserMapper;
@@ -21,7 +21,6 @@ public class ProfileRepository implements IProfileRepository {
 
     private final SysUserMapper userMapper;
     private final SysOrgMapper orgMapper;
-    private final ProfilePoConvert convert;
 
     @Override
     public ProfileEntity findById(long id) {
@@ -29,7 +28,7 @@ public class ProfileRepository implements IProfileRepository {
         if (po == null) {
             return null;
         }
-        ProfileEntity entity = convert.toEntity(po);
+        ProfileEntity entity = BeanUtil.toBean(po, ProfileEntity.class);
         entity.setOrgName(resolveOrgName(entity.getOrgId()));
         return entity;
     }

@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.cases.audit.service;
 
-import io.github.jiangbyte.light.system.api.audit.dto.AuditIntegrityCheckQuery;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditIntegrityCheckResp;
+import io.github.jiangbyte.light.system.api.audit.param.AuditIntegrityCheckParam;
+import io.github.jiangbyte.light.system.api.audit.result.AuditIntegrityCheckResult;
 import io.github.jiangbyte.light.system.domain.audit.adapter.repository.IAuditRepository;
 import io.github.jiangbyte.light.system.domain.audit.service.IAuditService;
 import lombok.RequiredArgsConstructor;
@@ -21,14 +21,14 @@ public class AuditIntegrityCase implements IAuditIntegrityCase {
      * 抽检两张审计表近期哈希链。
      */
     @Override
-    public AuditIntegrityCheckResp check(AuditIntegrityCheckQuery query) {
+    public AuditIntegrityCheckResult check(AuditIntegrityCheckParam query) {
         // 1. 解析抽检条数（默认 200，上限 2000）
         int limit = domain.resolveIntegrityLimit(query.getLimit());
         // 2. 分别抽检登录与操作日志链
         IAuditService.IntegrityResult loginResult = checkLogin(limit);
         IAuditService.IntegrityResult operResult = checkOper(limit);
         // 3. 汇总结果（查询失败不得报完整）
-        AuditIntegrityCheckResp resp = new AuditIntegrityCheckResp();
+        AuditIntegrityCheckResult resp = new AuditIntegrityCheckResult();
         resp.setLoginOk(loginResult.ok() ? "1" : "0");
         resp.setOperOk(operResult.ok() ? "1" : "0");
         resp.setLoginChecked(String.valueOf(loginResult.checked()));

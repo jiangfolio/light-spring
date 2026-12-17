@@ -1,12 +1,11 @@
 package io.github.jiangbyte.light.system.trigger.http.shortcut;
 
 import io.github.jiangbyte.light.types.response.ApiResponse;
-import io.github.jiangbyte.light.types.response.IdResp;
-import io.github.jiangbyte.light.types.response.IdsReq;
+import io.github.jiangbyte.light.types.response.IdsParam;
 import io.github.jiangbyte.light.system.api.shortcut.IShortcutApi;
-import io.github.jiangbyte.light.system.api.shortcut.dto.ShortcutCreateReq;
-import io.github.jiangbyte.light.system.api.shortcut.dto.ShortcutListResp;
-import io.github.jiangbyte.light.system.api.shortcut.dto.ShortcutUpdateReq;
+import io.github.jiangbyte.light.system.api.shortcut.param.ShortcutCreateParam;
+import io.github.jiangbyte.light.system.api.shortcut.result.ShortcutListResult;
+import io.github.jiangbyte.light.system.api.shortcut.param.ShortcutUpdateParam;
 import io.github.jiangbyte.light.system.cases.shortcut.service.IShortcutCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -31,8 +30,9 @@ public class ShortcutController implements IShortcutApi {
      */
     @Override
     @PostMapping("/create")
-    public ApiResponse<IdResp> create(@RequestBody @Valid ShortcutCreateReq req) {
-        return ApiResponse.ok(shortcutCase.create(req));
+    public ApiResponse<Void> create(@RequestBody @Valid ShortcutCreateParam req) {
+        shortcutCase.create(req);
+        return ApiResponse.ok();
     }
 
     /**
@@ -40,7 +40,7 @@ public class ShortcutController implements IShortcutApi {
      */
     @Override
     @PostMapping("/delete")
-    public ApiResponse<Void> delete(@RequestBody @Valid IdsReq req) {
+    public ApiResponse<Void> delete(@RequestBody @Valid IdsParam req) {
         shortcutCase.delete(req);
         return ApiResponse.ok();
     }
@@ -50,7 +50,7 @@ public class ShortcutController implements IShortcutApi {
      */
     @Override
     @GetMapping("/list")
-    public ApiResponse<ShortcutListResp> list() {
+    public ApiResponse<ShortcutListResult> list() {
         return ApiResponse.ok(shortcutCase.list());
     }
 
@@ -59,7 +59,7 @@ public class ShortcutController implements IShortcutApi {
      */
     @Override
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid ShortcutUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid ShortcutUpdateParam req) {
         shortcutCase.update(req);
         return ApiResponse.ok();
     }

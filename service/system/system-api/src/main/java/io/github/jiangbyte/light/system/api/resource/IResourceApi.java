@@ -1,18 +1,17 @@
 package io.github.jiangbyte.light.system.api.resource;
 
-import io.github.jiangbyte.light.system.api.resource.dto.ResourceCreateReq;
-import io.github.jiangbyte.light.system.api.resource.dto.ResourceDetailQuery;
-import io.github.jiangbyte.light.system.api.resource.dto.ResourceItem;
-import io.github.jiangbyte.light.system.api.resource.dto.ResourceListQuery;
-import io.github.jiangbyte.light.system.api.resource.dto.ResourceNode;
-import io.github.jiangbyte.light.system.api.resource.dto.ResourcePageQuery;
-import io.github.jiangbyte.light.system.api.resource.dto.ResourceTreeQuery;
-import io.github.jiangbyte.light.system.api.resource.dto.ResourceUpdateReq;
+import io.github.jiangbyte.light.system.api.resource.param.ResourceCreateParam;
+import io.github.jiangbyte.light.system.api.resource.param.ResourceDetailParam;
+import io.github.jiangbyte.light.system.api.resource.result.ResourceResult;
+import io.github.jiangbyte.light.system.api.resource.param.ResourceListParam;
+import io.github.jiangbyte.light.system.api.resource.result.ResourceNodeResult;
+import io.github.jiangbyte.light.system.api.resource.param.ResourcePageParam;
+import io.github.jiangbyte.light.system.api.resource.param.ResourceTreeParam;
+import io.github.jiangbyte.light.system.api.resource.param.ResourceUpdateParam;
 import io.github.jiangbyte.light.types.page.PageResult;
 import io.github.jiangbyte.light.types.response.ApiResponse;
-import io.github.jiangbyte.light.types.response.IdResp;
-import io.github.jiangbyte.light.types.response.IdsReq;
-import io.github.jiangbyte.light.types.response.ItemsResp;
+import io.github.jiangbyte.light.types.response.IdsParam;
+import io.github.jiangbyte.light.types.response.ItemsResult;
 
 /**
  * 资源管理 HTTP 契约。
@@ -22,35 +21,35 @@ public interface IResourceApi {
     /**
      * 资源-创建。
      */
-    ApiResponse<IdResp> create(ResourceCreateReq req);
+    ApiResponse<Void> create(ResourceCreateParam req);
 
     /**
      * 资源-删除。
      */
-    ApiResponse<Void> delete(IdsReq req);
+    ApiResponse<Void> delete(IdsParam req);
 
     /**
      * 资源-详情。
      */
-    ApiResponse<ResourceItem> detail(ResourceDetailQuery query);
+    ApiResponse<ResourceResult> detail(ResourceDetailParam query);
 
     /**
      * 资源-列表（data.items，对齐 gozero）。
      */
-    ApiResponse<ItemsResp<ResourceItem>> list(ResourceListQuery query);
+    ApiResponse<ItemsResult<ResourceResult>> list(ResourceListParam query);
 
     /**
      * 资源-分页列表。
      */
-    ApiResponse<PageResult<ResourceItem>> page(ResourcePageQuery query);
+    ApiResponse<PageResult<ResourceResult>> page(ResourcePageParam query);
 
     /**
      * 资源-树形列表（data.items，对齐 gozero ResourceTreeResp）。
      */
-    ApiResponse<ItemsResp<ResourceNode>> tree(ResourceTreeQuery query);
+    ApiResponse<ItemsResult<ResourceNodeResult>> tree(ResourceTreeParam query);
 
     /**
      * 资源-更新。
      */
-    ApiResponse<Void> update(ResourceUpdateReq req);
+    ApiResponse<Void> update(ResourceUpdateParam req);
 }

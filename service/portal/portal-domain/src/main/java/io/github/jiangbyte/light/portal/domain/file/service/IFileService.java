@@ -22,7 +22,7 @@ public interface IFileService {
     String normalizeBizType(String bizType);
 
     /** 业务关联 ID：空白回落 0，否则按非负 long 解析。 */
-    long parseBizId(String rawBizId);
+    long parseBizId(Long bizId);
 
     /** 校验并返回业务对象 key（非空、非隐藏前缀、无路径穿越）。 */
     String requireKey(String key);
@@ -31,6 +31,8 @@ public interface IFileService {
     String requireUploadId(String uploadId);
 
     /** 解析并校验分片号：必须为 [1, maxParts] 内的整数。 */
+    long parsePartNumber(Long partNumber, long maxParts);
+
     long parsePartNumber(String partNumber, long maxParts);
 
     /** 分片内容非空。 */

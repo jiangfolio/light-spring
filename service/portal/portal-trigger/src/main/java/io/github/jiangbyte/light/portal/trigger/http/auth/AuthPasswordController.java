@@ -4,9 +4,9 @@ import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.portal.api.auth.IAuthPasswordApi;
-import io.github.jiangbyte.light.portal.api.auth.dto.ChangePasswordReq;
-import io.github.jiangbyte.light.portal.api.auth.dto.ForgotResetReq;
-import io.github.jiangbyte.light.portal.api.auth.dto.ForgotSendCodeReq;
+import io.github.jiangbyte.light.portal.api.auth.param.ChangePasswordParam;
+import io.github.jiangbyte.light.portal.api.auth.param.ForgotResetParam;
+import io.github.jiangbyte.light.portal.api.auth.param.ForgotSendCodeParam;
 import io.github.jiangbyte.light.portal.cases.auth.service.IAuthPasswordCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,7 +30,7 @@ public class AuthPasswordController implements IAuthPasswordApi {
     @SaCheckLogin(type = "portal")
     @Override
     @PostMapping("/change")
-    public ApiResponse<Void> change(@RequestBody ChangePasswordReq req) {
+    public ApiResponse<Void> change(@RequestBody ChangePasswordParam req) {
         authPasswordCase.change(req);
         return ApiResponse.ok();
     }
@@ -41,7 +41,7 @@ public class AuthPasswordController implements IAuthPasswordApi {
     @SaIgnore
     @Override
     @PostMapping("/forgot/send/code")
-    public ApiResponse<Void> forgotSendCode(@RequestBody ForgotSendCodeReq req) {
+    public ApiResponse<Void> forgotSendCode(@RequestBody ForgotSendCodeParam req) {
         authPasswordCase.forgotSendCode(req);
         return ApiResponse.ok();
     }
@@ -52,7 +52,7 @@ public class AuthPasswordController implements IAuthPasswordApi {
     @SaIgnore
     @Override
     @PostMapping("/forgot/reset")
-    public ApiResponse<Void> forgotReset(@RequestBody ForgotResetReq req) {
+    public ApiResponse<Void> forgotReset(@RequestBody ForgotResetParam req) {
         authPasswordCase.forgotReset(req);
         return ApiResponse.ok();
     }

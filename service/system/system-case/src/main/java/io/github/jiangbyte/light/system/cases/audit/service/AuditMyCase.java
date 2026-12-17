@@ -1,9 +1,9 @@
 package io.github.jiangbyte.light.system.cases.audit.service;
 
-import io.github.jiangbyte.light.system.api.audit.dto.AuditLoginItem;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditLoginMyPageQuery;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditOperItem;
-import io.github.jiangbyte.light.system.api.audit.dto.AuditOperMyPageQuery;
+import io.github.jiangbyte.light.system.api.audit.result.AuditLoginResult;
+import io.github.jiangbyte.light.system.api.audit.param.AuditLoginMyPageParam;
+import io.github.jiangbyte.light.system.api.audit.result.AuditOperResult;
+import io.github.jiangbyte.light.system.api.audit.param.AuditOperMyPageParam;
 import io.github.jiangbyte.light.types.page.PageResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,7 +22,7 @@ public class AuditMyCase implements IAuditMyCase {
      * 我的登录日志分页。
      */
     @Override
-    public PageResult<AuditLoginItem> loginPage(AuditLoginMyPageQuery query) {
+    public PageResult<AuditLoginResult> loginPage(AuditLoginMyPageParam query) {
         return auditLoginCase.myPage(query);
     }
 
@@ -30,7 +30,7 @@ public class AuditMyCase implements IAuditMyCase {
      * 我的操作日志分页。
      */
     @Override
-    public PageResult<AuditOperItem> operPage(AuditOperMyPageQuery query) {
+    public PageResult<AuditOperResult> operPage(AuditOperMyPageParam query) {
         return auditOperCase.myPage(query);
     }
 }

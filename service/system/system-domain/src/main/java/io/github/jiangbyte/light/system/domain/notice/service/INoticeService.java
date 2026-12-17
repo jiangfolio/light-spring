@@ -22,38 +22,38 @@ public interface INoticeService {
 
     /** 创建公告（草稿态），返回新公告 ID。 */
     long create(
-            String title, String content, String type, String side, String sort, String remark);
+            String title, String content, String type, String side, Integer sort, String remark);
 
     /** 删除公告（去重、单次上限 100）。 */
-    void delete(List<String> ids);
+    void delete(List<Long> ids);
 
     /** 公告详情（缺失 404）。 */
-    NoticeEntity detail(String id);
+    NoticeEntity detail(Long id);
 
     /** 管理端公告分页（全状态；side 缺省 admin）。 */
     PageResult<NoticeEntity> page(
-            String page,
-            String pageSize,
+            Long page,
+            Long pageSize,
             String side,
             String title,
             String type,
-            String status);
+            Integer status);
 
     /** 更新公告（null 不覆盖；状态流转补/清发布时间）。 */
     void update(
-            String id,
+            Long id,
             String title,
             String content,
             String type,
-            String status,
+            Integer status,
             String side,
-            String sort,
+            Integer sort,
             String remark);
 
     /** 已发布公告详情（非已发布按不存在处理；屏蔽操作人 ID）。 */
-    NoticeEntity publishedDetail(String id);
+    NoticeEntity publishedDetail(Long id);
 
     /** 已发布公告分页（固定 status=1；屏蔽操作人 ID）。 */
     PageResult<NoticeEntity> publishedPage(
-            String page, String pageSize, String side, String title, String type);
+            Long page, Long pageSize, String side, String title, String type);
 }

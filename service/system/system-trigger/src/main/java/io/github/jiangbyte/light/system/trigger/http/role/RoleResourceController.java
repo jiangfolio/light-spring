@@ -4,7 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.types.response.ApiResponse;
 import io.github.jiangbyte.light.system.types.perm.Perm;
 import io.github.jiangbyte.light.system.api.role.IRoleResourceApi;
-import io.github.jiangbyte.light.system.api.role.dto.RoleBindResourcesReq;
+import io.github.jiangbyte.light.system.api.role.param.RoleBindResourcesParam;
 import io.github.jiangbyte.light.system.cases.role.service.IRoleResourceCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +29,7 @@ public class RoleResourceController implements IRoleResourceApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_ROLE_BIND_RESOURCES, type = "system")
     @PostMapping("/bind")
-    public ApiResponse<Void> bind(@RequestBody @Valid RoleBindResourcesReq req) {
+    public ApiResponse<Void> bind(@RequestBody @Valid RoleBindResourcesParam req) {
         roleResourceCase.bind(req);
         return ApiResponse.ok();
     }
@@ -40,7 +40,7 @@ public class RoleResourceController implements IRoleResourceApi {
     @Override
     @SaCheckPermission(value = Perm.SYSTEM_ROLE_UNBIND_RESOURCES, type = "system")
     @PostMapping("/unbind")
-    public ApiResponse<Void> unbind(@RequestBody @Valid RoleBindResourcesReq req) {
+    public ApiResponse<Void> unbind(@RequestBody @Valid RoleBindResourcesParam req) {
         roleResourceCase.unbind(req);
         return ApiResponse.ok();
     }

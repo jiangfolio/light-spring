@@ -1,10 +1,11 @@
 package io.github.jiangbyte.light.portal.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.github.jiangbyte.light.portal.domain.profile.adapter.repository.IProfileRepository;
 import io.github.jiangbyte.light.portal.domain.profile.model.entity.ProfileAvatarFileEntity;
 import io.github.jiangbyte.light.portal.domain.profile.model.entity.ProfileEntity;
-import io.github.jiangbyte.light.portal.infrastructure.convert.ProfilePoConvert;
 import io.github.jiangbyte.light.portal.infrastructure.dao.biz.user.BizUserMapper;
 import io.github.jiangbyte.light.portal.infrastructure.dao.biz.user.po.BizUser;
 import io.github.jiangbyte.light.portal.infrastructure.dao.file.BizFileMapper;
@@ -25,21 +26,18 @@ public class ProfileRepository implements IProfileRepository {
 
     private final BizUserMapper bizUserMapper;
     private final BizFileMapper bizFileMapper;
-    private final ProfilePoConvert convert;
 
     @Override
     public Optional<ProfileEntity> findById(long userId) {
-        return Optional.ofNullable(bizUserMapper.selectById(userId)).map(convert::toEntity);
+        return Optional.ofNullable(bizUserMapper.selectById(userId)).map(po -> BeanUtil.toBean(po, ProfileEntity.class));
     }
 
     @Override
     public Optional<ProfileAvatarFileEntity> findAvatarFileByObjectKey(String objectKey) {
         BizFile row =
                 bizFileMapper.selectOne(
-                        new LambdaQueryWrapper<BizFile>()
-                                .eq(BizFile::getObjectKey, objectKey)
-                                .last("LIMIT 1"));
-        return Optional.ofNullable(row).map(convert::toAvatarFileEntity);
+                        new LambdaQueryWrapper<BizFile>().eq(BizFile::getObjectKey, objectKey));
+        return Optional.ofNullable(row).map(po -> BeanUtil.toBean(po, ProfileAvatarFileEntity.class));
     }
 
     @Override

@@ -11,30 +11,30 @@ import java.util.List;
 public interface IDictItemCase {
 
     /** 创建字典项。 */
-    DictEntity createItem(
-            String parentId,
+    void createItem(
+            Long parentId,
             String label,
             String value,
-            String sort,
-            String status,
+            Integer sort,
+            Integer status,
             String remark);
 
     /** 删除字典项。 */
-    void deleteItems(List<String> ids);
+    void deleteItems(List<Long> ids);
 
     /** 字典项详情。 */
-    DictEntity getItem(String id);
+    DictEntity getItem(Long id);
 
     /** 字典项分页列表。 */
     PageResult<DictEntity> pageItems(
-            String page,
-            String pageSize,
-            String parentId,
+            Long page,
+            Long pageSize,
+            Long parentId,
             String label,
             String value,
-            String status);
+            Integer status);
 
     /** 更新字典项。 */
     void updateItem(
-            String id, String label, String value, String sort, String status, String remark);
+            Long id, String label, String value, Integer sort, Integer status, String remark);
 }

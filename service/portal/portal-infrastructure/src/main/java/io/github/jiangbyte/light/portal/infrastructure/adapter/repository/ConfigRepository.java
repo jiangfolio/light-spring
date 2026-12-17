@@ -1,9 +1,10 @@
 package io.github.jiangbyte.light.portal.infrastructure.adapter.repository;
 
+import cn.hutool.core.bean.BeanUtil;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.github.jiangbyte.light.portal.domain.config.adapter.repository.IConfigRepository;
 import io.github.jiangbyte.light.portal.domain.config.model.entity.ConfigEntity;
-import io.github.jiangbyte.light.portal.infrastructure.convert.ConfigPoConvert;
 import io.github.jiangbyte.light.portal.infrastructure.dao.config.SysConfigMapper;
 import io.github.jiangbyte.light.portal.infrastructure.dao.config.po.SysConfig;
 
@@ -21,7 +22,6 @@ import org.springframework.stereotype.Repository;
 public class ConfigRepository implements IConfigRepository {
 
     private final SysConfigMapper mapper;
-    private final ConfigPoConvert convert;
 
     @Override
     public List<ConfigEntity> listEnabled(Collection<String> keys) {
@@ -34,7 +34,7 @@ public class ConfigRepository implements IConfigRepository {
                                 .in(SysConfig::getConfigKey, keys)
                                 .eq(SysConfig::getStatus, 1))
                 .stream()
-                .map(convert::toEntity)
+                .map(po -> BeanUtil.toBean(po, ConfigEntity.class))
                 .toList();
     }
 }

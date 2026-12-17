@@ -9,9 +9,9 @@ import io.github.jiangbyte.light.types.page.PageResult;
 public interface INoticePublishedCase {
 
     /** 已发布公告详情。 */
-    NoticeEntity publishedDetail(String id);
+    NoticeEntity publishedDetail(Long id);
 
     /** 已发布公告分页。 */
     PageResult<NoticeEntity> publishedPage(
-            String page, String pageSize, String side, String title, String type);
+            Long page, Long pageSize, String side, String title, String type);
 }

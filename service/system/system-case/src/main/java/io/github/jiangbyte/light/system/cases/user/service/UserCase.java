@@ -2,13 +2,14 @@ package io.github.jiangbyte.light.system.cases.user.service;
 
 import cn.hutool.core.util.StrUtil;
 import io.github.jiangbyte.light.infrastructure.auth.SaTokenKits;
-import io.github.jiangbyte.light.system.api.user.dto.UserCreateReq;
-import io.github.jiangbyte.light.system.api.user.dto.UserDetailQuery;
-import io.github.jiangbyte.light.system.api.user.dto.UserItem;
-import io.github.jiangbyte.light.system.api.user.dto.UserPageQuery;
-import io.github.jiangbyte.light.system.api.user.dto.UserUnlockReq;
-import io.github.jiangbyte.light.system.api.user.dto.UserUpdateReq;
-import io.github.jiangbyte.light.system.cases.user.convert.UserConvert;
+import io.github.jiangbyte.light.system.api.user.param.UserCreateParam;
+import io.github.jiangbyte.light.system.api.user.param.UserDetailParam;
+import io.github.jiangbyte.light.system.api.user.result.UserResult;
+import io.github.jiangbyte.light.system.api.user.param.UserPageParam;
+import io.github.jiangbyte.light.system.api.user.param.UserUnlockParam;
+import io.github.jiangbyte.light.system.api.user.param.UserUpdateParam;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.api.resource.result.ResourceNodeResult;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IAuditPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ICurrentUserPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IPasswordPort;
@@ -21,11 +22,9 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IProtectPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IReauthPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.ISessionRegistryPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageQuery;
+import io.github.jiangbyte.light.types.page.PageParam;
 import io.github.jiangbyte.light.types.page.PageResult;
-import io.github.jiangbyte.light.types.response.IdResp;
-import io.github.jiangbyte.light.types.response.IdsReq;
-import io.github.jiangbyte.light.types.util.IdUtil;
+import io.github.jiangbyte.light.types.response.IdsParam;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -54,16 +53,15 @@ public class UserCase implements IUserCase {
     private final ISessionRegistryPort sessionRegistry;
     private final IDataScopePort dataScopeSupport;
     private final IProtectPort protectSupport;
-    private final UserConvert userConvert;
 
     /**
      * 创建用户：组织 / 用户名 / 密码三重校验，置强制改密。
      */
     @Override
-    public IdResp create(UserCreateReq req) {
+    public void create(UserCreateParam req) {
         long operator = currentUser.userId();
         // 1. 校验所属组织存在，且在操作者数据范围内（SelfOnly 需操作者自身组织）
-        long orgId = IdUtil.requireLong(req.getOrgId(), "org_id");
+        long orgId = req.getOrgId();
         if (!repository.orgExists(orgId)) {
             throw BizException.badRequest("所属组织不存在");
         }
@@ -82,7 +80,7 @@ public class UserCase implements IUserCase {
         user.setUsername(username);
         user.setPasswordHash(passwordPort.hash(plain));
         user.setNickname(StrUtil.blankToDefault(req.getNickname(), ""));
-        user.setStatus(IdUtil.toInt(req.getStatus(), "status", 1));
+        user.setStatus(req.getStatus() == null ? 1 : req.getStatus());
         user.setFailCount(0);
         user.setPasswordChangedAt(LocalDateTime.now());
         user.setMustChangePassword(1);
@@ -91,7 +89,6 @@ public class UserCase implements IUserCase {
         long id = repository.save(user);
         domainService.checkAndRecordPasswordHistory(id, null, plain);
         audit.setSummary("创建用户「" + username + "」");
-        return IdResp.of(id);
     }
 
     /**
@@ -99,12 +96,12 @@ public class UserCase implements IUserCase {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void delete(IdsReq req) {
+    public void delete(IdsParam req) {
         // 1. 二次确认票据（一次性）
         long operator = currentUser.userId();
         reauthSupport.require(operator);
         // 2. 解析 ID（去重、上限 100）并全量校验存在性
-        List<Long> ids = IdUtil.parseIds(req.getIds(), Integer.MAX_VALUE);
+        List<Long> ids = req.getIds();
         if (ids.isEmpty()) {
             throw BizException.badRequest("缺少 ids");
         }
@@ -138,23 +135,25 @@ public class UserCase implements IUserCase {
      * 用户详情（含角色 ID 列表）。
      */
     @Override
-    public UserItem detail(UserDetailQuery query) {
-        long id = IdUtil.requireLong(query.getId(), "id");
+    public UserResult detail(UserDetailParam query) {
+        long id = query.getId();
         UserEntity user = repository.findById(id);
         if (user == null) {
             throw BizException.of(404, "用户不存在");
         }
         assertUserInScope(user);
-        return userConvert.toItem(user, roleIdsOfUsers(List.of(id)).getOrDefault(id, List.of()));
+        UserResult item = BeanUtil.toBean(user, UserResult.class);
+        item.setRoleIds(roleIdsOfUsers(List.of(id)).getOrDefault(id, List.of()));
+        return item;
     }
 
     /**
      * 用户分页列表（角色批量补齐，避免 N+1）。
      */
     @Override
-    public PageResult<UserItem> page(UserPageQuery query) {
+    public PageResult<UserResult> page(UserPageParam query) {
         // 1. 解析分页参数
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 组装过滤条件
         long operator = currentUser.userId();
         IDataScopePort.DataScopeResult scope = dataScopeSupport.resolve(operator);
@@ -178,40 +177,32 @@ public class UserCase implements IUserCase {
                         page.page(),
                         page.pageSize(),
                         query.getUsername(),
-                        StrUtil.isBlank(query.getOrg_id())
-                                ? null
-                                : IdUtil.toLong(query.getOrg_id(), "org_id", 0),
-                        StrUtil.isBlank(query.getStatus())
-                                ? null
-                                : IdUtil.toInt(query.getStatus(), "status", 1),
+                        query.getOrg_id(),
+                        query.getStatus(),
                         onlyUserId,
                         visibleOrgIds);
         List<UserEntity> records = result.getItems();
         List<Long> userIds = records.stream().map(UserEntity::getId).toList();
         Map<Long, List<Long>> roleMap = roleIdsOfUsers(userIds);
-        return PageResult.of(
+        return result.withItems(
                 records.stream()
                         .map(
                                 user ->
-                                        userConvert.toItem(
-                                                user,
-                                                roleMap.getOrDefault(user.getId(), List.of())))
-                        .toList(),
-                page.page(),
-                page.pageSize(),
-                Long.parseLong(result.getTotal()));
+                                        toUserResult(
+                                                user, roleMap.getOrDefault(user.getId(), List.of())))
+                        .toList());
     }
 
     /**
      * 解锁用户：清失败计数与锁定时间（显式置 NULL）。
      */
     @Override
-    public void unlock(UserUnlockReq req) {
+    public void unlock(UserUnlockParam req) {
         // 1. 二次确认
         long operator = currentUser.userId();
         reauthSupport.require(operator);
         // 2. 存在性 + 数据范围 + 保护账号
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         UserEntity exist = repository.findById(id);
         if (exist == null) {
             throw BizException.of(404, "用户不存在");
@@ -228,10 +219,10 @@ public class UserCase implements IUserCase {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void update(UserUpdateReq req) {
+    public void update(UserUpdateParam req) {
         long operator = currentUser.userId();
         // 1. 存在性 + 数据范围 + 保护账号
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         UserEntity exist = repository.findById(id);
         if (exist == null) {
             throw BizException.of(404, "用户不存在");
@@ -240,8 +231,8 @@ public class UserCase implements IUserCase {
         protectSupport.assertCanMutateUser(operator, id, false);
         // 2. 调整组织时校验存在且在范围内（SelfOnly 用操作者自身组织）
         Long newOrgId = null;
-        if (StrUtil.isNotBlank(req.getOrgId())) {
-            newOrgId = IdUtil.requireLong(req.getOrgId(), "org_id");
+        if (req.getOrgId() != null) {
+            newOrgId = req.getOrgId();
             if (!repository.orgExists(newOrgId)) {
                 throw BizException.badRequest("所属组织不存在");
             }
@@ -259,7 +250,7 @@ public class UserCase implements IUserCase {
         }
         // 4. 主体字段更新（LambdaUpdateWrapper 支持显式清锁定/计数）
         Integer newStatus =
-                StrUtil.isBlank(req.getStatus()) ? null : IdUtil.toInt(req.getStatus(), "status", 1);
+                req.getStatus();
         domainService.updateProfile(id, newOrgId, req.getNickname(), newStatus, operator);
         // 5. 密码列级更新（清锁 + 强制改密），随后踢掉全部会话
         if (newHash != null) {
@@ -271,6 +262,12 @@ public class UserCase implements IUserCase {
             kickSessions(id);
         }
         audit.setSummary("更新用户「" + StrUtil.blankToDefault(exist.getUsername(), "") + "」");
+    }
+
+    private UserResult toUserResult(UserEntity user, List<Long> roleIds) {
+        UserResult item = BeanUtil.toBean(user, UserResult.class);
+        item.setRoleIds(roleIds);
+        return item;
     }
 
     /**

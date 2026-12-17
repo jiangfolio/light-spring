@@ -1,12 +1,12 @@
 package io.github.jiangbyte.light.system.cases.role.service;
 
 import cn.hutool.core.util.StrUtil;
-import io.github.jiangbyte.light.system.api.role.dto.RoleCreateReq;
-import io.github.jiangbyte.light.system.api.role.dto.RoleDetailQuery;
-import io.github.jiangbyte.light.system.api.role.dto.RoleItem;
-import io.github.jiangbyte.light.system.api.role.dto.RolePageQuery;
-import io.github.jiangbyte.light.system.api.role.dto.RoleUpdateReq;
-import io.github.jiangbyte.light.system.cases.role.convert.RoleConvert;
+import io.github.jiangbyte.light.system.api.role.param.RoleCreateParam;
+import io.github.jiangbyte.light.system.api.role.param.RoleDetailParam;
+import io.github.jiangbyte.light.system.api.role.result.RoleResult;
+import io.github.jiangbyte.light.system.api.role.param.RolePageParam;
+import io.github.jiangbyte.light.system.api.role.param.RoleUpdateParam;
+import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.system.domain.role.adapter.repository.IRoleRepository;
 import io.github.jiangbyte.light.system.domain.role.model.entity.RoleEntity;
 import io.github.jiangbyte.light.system.domain.role.service.IRoleService;
@@ -16,11 +16,9 @@ import io.github.jiangbyte.light.system.domain.shared.adapter.port.IProtectPort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IRbacCachePort;
 import io.github.jiangbyte.light.system.domain.shared.adapter.port.IReauthPort;
 import io.github.jiangbyte.light.types.exception.BizException;
-import io.github.jiangbyte.light.types.page.PageQuery;
+import io.github.jiangbyte.light.types.page.PageParam;
 import io.github.jiangbyte.light.types.page.PageResult;
-import io.github.jiangbyte.light.types.response.IdResp;
-import io.github.jiangbyte.light.types.response.IdsReq;
-import io.github.jiangbyte.light.types.util.IdUtil;
+import io.github.jiangbyte.light.types.response.IdsParam;
 
 import java.util.List;
 import java.util.Map;
@@ -42,7 +40,6 @@ public class RoleCase implements IRoleCase {
     private final IDataScopePort dataScopeSupport;
     private final IProtectPort protectSupport;
     private final IReauthPort reauthSupport;
-    private final RoleConvert roleConvert;
     private final IRbacCachePort rbacCache;
 
     /**
@@ -50,11 +47,11 @@ public class RoleCase implements IRoleCase {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public IdResp create(RoleCreateReq req) {
+    public void create(RoleCreateParam req) {
         // 1. 校验角色编码唯一
         domainService.assertCodeFree(req.getCode(), null);
         // 2. 校验数据范围 + 操作者天花板（不可授比自身更宽的范围）
-        int dataScope = IdUtil.toInt(req.getDataScope(), "data_scope", 5);
+        int dataScope = req.getDataScope() == null ? 5 : req.getDataScope();
         domainService.assertDataScope(dataScope);
         assertCanGrantDataScope(dataScope);
         long operator = currentUser.userId();
@@ -66,7 +63,7 @@ public class RoleCase implements IRoleCase {
         role.setCode(req.getCode().trim());
         role.setDataScope(dataScope);
         role.setRemark(StrUtil.blankToDefault(req.getRemark(), ""));
-        role.setStatus(IdUtil.toInt(req.getStatus(), "status", 1));
+        role.setStatus(req.getStatus() == null ? 1 : req.getStatus());
         role.setCreatedBy(operator);
         role.setUpdatedBy(operator);
         long id = repository.save(role);
@@ -74,7 +71,6 @@ public class RoleCase implements IRoleCase {
         if (domainService.isCustomScope(dataScope)) {
             saveOrgs(id, req.getOrgIds(), operator);
         }
-        return IdResp.of(id);
     }
 
     /**
@@ -82,12 +78,12 @@ public class RoleCase implements IRoleCase {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void delete(IdsReq req) {
+    public void delete(IdsParam req) {
         // 1. 二次确认票据（一次性）
         long operatorId = currentUser.userId();
         reauthSupport.require(operatorId);
         // 2. 解析并校验存在性
-        List<Long> ids = IdUtil.parseIds(req.getIds(), 1000);
+        List<Long> ids = req.getIds();
         if (ids.isEmpty()) {
             throw BizException.badRequest("缺少 ids");
         }
@@ -111,9 +107,9 @@ public class RoleCase implements IRoleCase {
      * 角色详情（含部门与资源 ID 列表）。
      */
     @Override
-    public RoleItem detail(RoleDetailQuery query) {
+    public RoleResult detail(RoleDetailParam query) {
         // 1. 取角色
-        long id = IdUtil.requireLong(query.getId(), "id");
+        long id = query.getId();
         RoleEntity role = repository.findById(id);
         if (role == null) {
             throw BizException.badRequest("角色不存在");
@@ -123,38 +119,32 @@ public class RoleCase implements IRoleCase {
                 repository.findOrgIdsByRoleIds(List.of(id)).getOrDefault(id, List.of());
         List<Long> resourceIds =
                 repository.findResourceIdsByRoleIds(List.of(id)).getOrDefault(id, List.of());
-        return roleConvert.toItem(role, orgIds, resourceIds);
+        return toRoleResult(role, orgIds, resourceIds);
     }
 
     /**
      * 角色分页列表（关联批量补齐）。
      */
     @Override
-    public PageResult<RoleItem> page(RolePageQuery query) {
+    public PageResult<RoleResult> page(RolePageParam query) {
         // 1. 解析分页参数与过滤条件
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
-        Integer status =
-                StrUtil.isBlank(query.getStatus())
-                        ? null
-                        : IdUtil.toInt(query.getStatus(), "status", 1);
+        var page = PageParam.of(query.getPage(), query.getPage_size());
+        Integer status = query.getStatus();
         PageResult<RoleEntity> result =
                 repository.page(page.page(), page.pageSize(), query.getName(), query.getCode(), status);
         // 2. 批量补齐部门与资源绑定
         List<Long> roleIds = result.getItems().stream().map(RoleEntity::getId).toList();
         Map<Long, List<Long>> orgMap = repository.findOrgIdsByRoleIds(roleIds);
         Map<Long, List<Long>> resourceMap = repository.findResourceIdsByRoleIds(roleIds);
-        return PageResult.of(
+        return result.withItems(
                 result.getItems().stream()
                         .map(
                                 role ->
-                                        roleConvert.toItem(
+                                        toRoleResult(
                                                 role,
                                                 orgMap.getOrDefault(role.getId(), List.of()),
                                                 resourceMap.getOrDefault(role.getId(), List.of())))
-                        .toList(),
-                page.page(),
-                page.pageSize(),
-                Long.parseLong(result.getTotal()));
+                        .toList());
     }
 
     /**
@@ -162,9 +152,9 @@ public class RoleCase implements IRoleCase {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void update(RoleUpdateReq req) {
+    public void update(RoleUpdateParam req) {
         // 1. 存在性校验
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         RoleEntity current = repository.findById(id);
         if (current == null) {
             throw BizException.badRequest("角色不存在");
@@ -178,9 +168,9 @@ public class RoleCase implements IRoleCase {
             domainService.assertCodeFree(req.getCode(), id);
         }
         // 3. 数据范围合法性 + 天花板
-        int dataScope = IdUtil.toInt(req.getDataScope(), "data_scope", 0);
+        int dataScope = req.getDataScope() == null ? 0 : req.getDataScope();
         boolean scopeChanged = false;
-        if (StrUtil.isNotBlank(req.getDataScope())) {
+        if (req.getDataScope() != null) {
             domainService.assertDataScope(dataScope);
             assertCanGrantDataScope(dataScope);
             scopeChanged = current.getDataScope() == null || current.getDataScope() != dataScope;
@@ -189,10 +179,7 @@ public class RoleCase implements IRoleCase {
             assertCanGrantDataScope(current.getDataScope() == null ? 0 : current.getDataScope());
         }
         boolean replaceOrgs = req.getOrgIds() != null || scopeChanged;
-        Integer newStatus =
-                StrUtil.isBlank(req.getStatus())
-                        ? null
-                        : IdUtil.toInt(req.getStatus(), "status", 1);
+        Integer newStatus = req.getStatus();
         boolean enabling =
                 newStatus != null
                         && newStatus == 1
@@ -215,14 +202,13 @@ public class RoleCase implements IRoleCase {
         patch.setId(id);
         patch.setName(StrUtil.blankToDefault(req.getName(), null));
         patch.setCode(StrUtil.blankToDefault(req.getCode(), null));
-        patch.setDataScope(StrUtil.isBlank(req.getDataScope()) ? null : dataScope);
+        patch.setDataScope(req.getDataScope() == null ? null : dataScope);
         patch.setRemark(StrUtil.blankToDefault(req.getRemark(), null));
         patch.setStatus(newStatus);
         patch.setUpdatedBy(operatorId);
         repository.updateById(patch);
         // 6. 部门绑定联动：范围!=4 清空；范围=4 且传入 org_ids 时全量替换
-        Integer finalScope =
-                StrUtil.isNotBlank(req.getDataScope()) ? dataScope : current.getDataScope();
+        Integer finalScope = req.getDataScope() != null ? dataScope : current.getDataScope();
         // 6.1 指定部门校验：传入新组织须存在且在范围；未传则校验已绑组织仍在范围
         if (domainService.isCustomScope(finalScope)) {
             if (req.getOrgIds() != null) {
@@ -248,26 +234,33 @@ public class RoleCase implements IRoleCase {
     /**
      * 落指定部门绑定（范围=4 时）。
      */
-    private void saveOrgs(long roleId, List<String> orgIds, long operator) {
+    private void saveOrgs(long roleId, List<Long> orgIds, long operator) {
         // 1. 仅数据范围=4 需要部门绑定
         if (orgIds == null || orgIds.isEmpty()) {
             return;
         }
         // 2. 逐条插入（去重后规模有限）
-        repository.replaceOrgBindings(roleId, IdUtil.parseIds(orgIds, 1000), operator);
+        repository.replaceOrgBindings(roleId, orgIds, operator);
     }
 
     /**
      * 全量替换指定部门绑定（先清后插）。
      */
-    private void replaceOrgs(long roleId, List<String> orgIds, long operator) {
-        repository.replaceOrgBindings(roleId, IdUtil.parseIds(orgIds, 1000), operator);
+    private void replaceOrgs(long roleId, List<Long> orgIds, long operator) {
+        repository.replaceOrgBindings(roleId, orgIds, operator);
     }
 
     /**
      * 数据范围天花板（对齐 gozero privceil.AssertCanGrantDataScope）：授予档位不得宽于操作者。 1本人 &lt; 2本部门 &lt; 3本部门及以下
      * &lt; 4指定部门 &lt; 5全局。
      */
+    private RoleResult toRoleResult(RoleEntity role, List<Long> orgIds, List<Long> resourceIds) {
+        RoleResult item = BeanUtil.toBean(role, RoleResult.class);
+        item.setOrgIds(orgIds);
+        item.setResourceIds(resourceIds);
+        return item;
+    }
+
     private void assertCanGrantDataScope(int grant) {
         long operatorId = currentUser.userId();
         if (protectSupport.operatorIsSuper(operatorId)) {
@@ -280,14 +273,11 @@ public class RoleCase implements IRoleCase {
     /**
      * 指定部门存在性 + 不超操作者范围（对齐 goAssertGrantOrgsExist + AssertCanGrantScopeOrgs）。
      */
-    private void assertGrantOrgs(long operatorId, int dataScope, List<String> orgIds) {
+    private void assertGrantOrgs(long operatorId, int dataScope, List<Long> orgIds) {
         if (dataScope != IDataScopePort.SCOPE_CUSTOM || orgIds == null || orgIds.isEmpty()) {
             return;
         }
-        List<Long> ids = IdUtil.parseIds(orgIds, 1000);
-        if (ids.isEmpty()) {
-            return;
-        }
+        List<Long> ids = orgIds;
         if (repository.countExistingOrgs(ids) != ids.size()) {
             throw BizException.badRequest("指定部门不存在");
         }
