@@ -2,8 +2,8 @@ package io.github.jiangbyte.light.portal.modular.profile.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.portal.modular.profile.dto.MeResp;
-import io.github.jiangbyte.light.portal.modular.profile.dto.ProfileUpdateReq;
+import io.github.jiangbyte.light.portal.modular.profile.result.MeResult;
+import io.github.jiangbyte.light.portal.modular.profile.param.ProfileUpdateParam;
 import io.github.jiangbyte.light.portal.modular.profile.service.ProfileManageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,7 +27,7 @@ public class ProfileManageController {
      * GET /api/v1/profile/me：当前用户信息。
      */
     @GetMapping("/me")
-    public ApiResponse<MeResp> me() {
+    public ApiResponse<MeResult> me() {
         return ApiResponse.ok(profileManageService.me());
     }
 
@@ -35,7 +35,7 @@ public class ProfileManageController {
      * POST /api/v1/profile/update：更新昵称。
      */
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody ProfileUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody ProfileUpdateParam req) {
         profileManageService.update(req);
         return ApiResponse.ok();
     }

@@ -9,12 +9,11 @@ import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.common.storage.FileTypeValidator;
 import io.github.jiangbyte.light.common.storage.ObjectKeys;
 import io.github.jiangbyte.light.common.storage.StorageManager;
-import io.github.jiangbyte.light.common.util.IdUtil;
 import io.github.jiangbyte.light.portal.modular.biz.user.entity.BizUser;
 import io.github.jiangbyte.light.portal.modular.biz.user.mapper.BizUserMapper;
 import io.github.jiangbyte.light.portal.modular.file.entity.BizFile;
 import io.github.jiangbyte.light.portal.modular.file.mapper.BizFileMapper;
-import io.github.jiangbyte.light.portal.modular.profile.dto.ProfileAvatarUpdateReq;
+import io.github.jiangbyte.light.portal.modular.profile.param.ProfileAvatarUpdateParam;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -53,9 +52,9 @@ public class ProfileAvatarService {
     /**
      * 读取用户头像二进制流（内联展示，无需登录；非法 key / 缺失一律 404「头像不存在」）。
      */
-    public ResponseEntity<Resource> get(String id) {
+    public ResponseEntity<Resource> get(Long id) {
         // 1. 解析并校验用户 ID
-        long userId = IdUtil.requireLong(id, "id");
+        long userId = id;
         BizUser user = bizUserMapper.selectById(userId);
         if (user == null || StrUtil.isBlank(user.getAvatar())) {
             throw BizException.of(404, "头像不存在");
@@ -73,7 +72,7 @@ public class ProfileAvatarService {
         // 3. 元数据须为 avatar；非法统一 404
         BizFile meta =
                 bizFileMapper.selectOne(
-                        new LambdaQueryWrapper<BizFile>().eq(BizFile::getObjectKey, avatarKey).last("LIMIT 1"));
+                        new LambdaQueryWrapper<BizFile>().eq(BizFile::getObjectKey, avatarKey));
         if (meta == null || !"avatar".equals(StrUtil.trimToEmpty(meta.getBizType()))) {
             throw BizException.of(404, "头像不存在");
         }
@@ -120,7 +119,7 @@ public class ProfileAvatarService {
     /**
      * 更新当前用户头像 object_key（本人上传且 biz_type=avatar，biz/ 前缀）。
      */
-    public void update(ProfileAvatarUpdateReq req) {
+    public void update(ProfileAvatarUpdateParam req) {
         // 1. 规范化 key 并强制 biz/ 前缀
         String avatarKey;
         try {
@@ -135,7 +134,7 @@ public class ProfileAvatarService {
         // 2. 校验文件归属：本人上传、biz_type=avatar、安全图片类型
         BizFile fileRow =
                 bizFileMapper.selectOne(
-                        new LambdaQueryWrapper<BizFile>().eq(BizFile::getObjectKey, avatarKey).last("LIMIT 1"));
+                        new LambdaQueryWrapper<BizFile>().eq(BizFile::getObjectKey, avatarKey));
         if (fileRow == null) {
             throw BizException.badRequest("头像文件不存在，请先上传");
         }
@@ -176,7 +175,7 @@ public class ProfileAvatarService {
                     bizFileMapper.selectOne(
                             new LambdaQueryWrapper<BizFile>()
                                     .eq(BizFile::getObjectKey, objectKey)
-                                    .last("LIMIT 1"));
+                                    );
             try {
                 if (storageManager.isS3()) {
                     storageManager.s3().delete(objectKey);

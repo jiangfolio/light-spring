@@ -3,13 +3,13 @@ package io.github.jiangbyte.light.portal.modular.auth.controller;
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.portal.modular.auth.dto.CaptchaResp;
-import io.github.jiangbyte.light.portal.modular.auth.dto.LoginReq;
-import io.github.jiangbyte.light.portal.modular.auth.dto.LoginResp;
-import io.github.jiangbyte.light.portal.modular.auth.dto.PublicKeyResp;
-import io.github.jiangbyte.light.portal.modular.auth.dto.ReauthReq;
-import io.github.jiangbyte.light.portal.modular.auth.dto.ReauthResp;
-import io.github.jiangbyte.light.portal.modular.auth.dto.RegisterReq;
+import io.github.jiangbyte.light.portal.modular.auth.result.CaptchaResult;
+import io.github.jiangbyte.light.portal.modular.auth.param.LoginParam;
+import io.github.jiangbyte.light.portal.modular.auth.result.LoginResult;
+import io.github.jiangbyte.light.portal.modular.auth.result.PublicKeyResult;
+import io.github.jiangbyte.light.portal.modular.auth.param.ReauthParam;
+import io.github.jiangbyte.light.portal.modular.auth.result.ReauthResult;
+import io.github.jiangbyte.light.portal.modular.auth.param.RegisterParam;
 import io.github.jiangbyte.light.portal.modular.auth.service.AuthSessionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,7 +33,7 @@ public class AuthSessionController {
      */
     @SaIgnore
     @GetMapping("/captcha")
-    public ApiResponse<CaptchaResp> captcha() {
+    public ApiResponse<CaptchaResult> captcha() {
         return ApiResponse.ok(authSessionService.captcha());
     }
 
@@ -42,7 +42,7 @@ public class AuthSessionController {
      */
     @SaIgnore
     @PostMapping("/login")
-    public ApiResponse<LoginResp> login(@RequestBody LoginReq req) {
+    public ApiResponse<LoginResult> login(@RequestBody LoginParam req) {
         return ApiResponse.ok(authSessionService.login(req));
     }
 
@@ -51,7 +51,7 @@ public class AuthSessionController {
      */
     @SaIgnore
     @PostMapping("/register")
-    public ApiResponse<Void> register(@RequestBody RegisterReq req) {
+    public ApiResponse<Void> register(@RequestBody RegisterParam req) {
         authSessionService.register(req);
         return ApiResponse.ok();
     }
@@ -71,7 +71,7 @@ public class AuthSessionController {
      */
     @SaIgnore
     @GetMapping("/public/key")
-    public ApiResponse<PublicKeyResp> publicKey() {
+    public ApiResponse<PublicKeyResult> publicKey() {
         return ApiResponse.ok(authSessionService.publicKey());
     }
 
@@ -80,7 +80,7 @@ public class AuthSessionController {
      */
     @SaCheckLogin(type = "portal")
     @PostMapping("/reauth")
-    public ApiResponse<ReauthResp> reauth(@RequestBody ReauthReq req) {
+    public ApiResponse<ReauthResult> reauth(@RequestBody ReauthParam req) {
         return ApiResponse.ok(authSessionService.reauth(req));
     }
 }

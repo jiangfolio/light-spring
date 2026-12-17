@@ -6,9 +6,9 @@ import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.system.modular.org.entity.SysOrg;
 import io.github.jiangbyte.light.system.modular.org.mapper.SysOrgMapper;
-import io.github.jiangbyte.light.system.modular.profile.convert.ProfileConvert;
-import io.github.jiangbyte.light.system.modular.profile.dto.ProfileMeResp;
-import io.github.jiangbyte.light.system.modular.profile.dto.ProfileUpdateReq;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.modular.profile.result.ProfileMeResult;
+import io.github.jiangbyte.light.system.modular.profile.param.ProfileUpdateParam;
 import io.github.jiangbyte.light.system.modular.user.entity.SysUser;
 import io.github.jiangbyte.light.system.modular.user.mapper.SysUserMapper;
 import lombok.RequiredArgsConstructor;
@@ -23,12 +23,10 @@ public class ProfileService {
 
     private final SysUserMapper userMapper;
     private final SysOrgMapper orgMapper;
-    private final ProfileConvert profileConvert;
-
     /**
      * 当前用户信息（含组织名）。
      */
-    public ProfileMeResp me() {
+    public ProfileMeResult me() {
         // 1. 取当前用户（缺失 404，对齐 gozero）
         SysUser user = userMapper.selectById(CurrentUser.userId());
         if (user == null) {
@@ -40,8 +38,8 @@ public class ProfileService {
             SysOrg org = orgMapper.selectById(user.getOrgId());
             orgName = org == null ? "" : StrUtil.blankToDefault(org.getName(), "");
         }
-        // 3. MapStruct 组装出站字段，再补组织名
-        ProfileMeResp resp = profileConvert.toMe(user);
+        // 3. 拷贝用户出站字段，再补组织名
+        ProfileMeResult resp = BeanUtil.toBean(user, ProfileMeResult.class);
         resp.setOrgName(orgName);
         return resp;
     }
@@ -49,7 +47,7 @@ public class ProfileService {
     /**
      * 更新当前用户昵称：去空白、非空、上限 64 码点、未变化短路。
      */
-    public void update(ProfileUpdateReq req) {
+    public void update(ProfileUpdateParam req) {
         // 1. 归一化与校验（码点计数，避免 emoji 被按 UTF-16 误判）
         String nickname = StrUtil.trimToEmpty(req == null ? null : req.getNickname());
         if (nickname.isEmpty()) {

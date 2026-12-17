@@ -1,25 +1,25 @@
 package io.github.jiangbyte.light.system.modular.org.service;
 
+import java.util.Objects;
+
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageQuery;
+import io.github.jiangbyte.light.common.page.PageParam;
 import io.github.jiangbyte.light.common.page.PageResult;
-import io.github.jiangbyte.light.common.response.IdResp;
-import io.github.jiangbyte.light.common.response.IdsReq;
-import io.github.jiangbyte.light.common.util.IdUtil;
+import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.support.DataScopeSupport;
-import io.github.jiangbyte.light.system.modular.org.convert.OrgConvert;
-import io.github.jiangbyte.light.system.modular.org.dto.OrgCreateReq;
-import io.github.jiangbyte.light.system.modular.org.dto.OrgDetailQuery;
-import io.github.jiangbyte.light.system.modular.org.dto.OrgItem;
-import io.github.jiangbyte.light.system.modular.org.dto.OrgNode;
-import io.github.jiangbyte.light.system.modular.org.dto.OrgPageQuery;
-import io.github.jiangbyte.light.system.modular.org.dto.OrgTreeQuery;
-import io.github.jiangbyte.light.system.modular.org.dto.OrgUpdateReq;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.modular.org.param.OrgCreateParam;
+import io.github.jiangbyte.light.system.modular.org.param.OrgDetailParam;
+import io.github.jiangbyte.light.system.modular.org.result.OrgResult;
+import io.github.jiangbyte.light.system.modular.org.result.OrgNodeResult;
+import io.github.jiangbyte.light.system.modular.org.param.OrgPageParam;
+import io.github.jiangbyte.light.system.modular.org.param.OrgTreeParam;
+import io.github.jiangbyte.light.system.modular.org.param.OrgUpdateParam;
 import io.github.jiangbyte.light.system.modular.org.entity.SysOrg;
 import io.github.jiangbyte.light.system.modular.org.mapper.SysOrgMapper;
 import io.github.jiangbyte.light.system.modular.user.entity.SysUser;
@@ -46,16 +46,15 @@ public class OrgService {
     private final SysOrgMapper orgMapper;
     private final SysUserMapper userMapper;
     private final DataScopeSupport dataScopeSupport;
-    private final OrgConvert orgConvert;
 
     /**
      * 创建组织：父级与编码唯一性校验。
      */
-    public IdResp create(OrgCreateReq req) {
+    public void create(OrgCreateParam req) {
         // 1. 校验编码唯一
         assertCodeFree(req.getCode(), null);
         // 2. 校验父组织存在（0 为根）
-        long parentId = IdUtil.toLong(req.getParentId(), "parent_id", 0);
+        long parentId = (req.getParentId() == null ? 0L : req.getParentId());
         if (parentId > 0 && orgMapper.selectById(parentId) == null) {
             throw BizException.badRequest("上级组织不存在");
         }
@@ -74,22 +73,21 @@ public class OrgService {
         org.setParentId(parentId);
         org.setName(req.getName().trim());
         org.setCode(req.getCode().trim());
-        org.setSort(IdUtil.toInt(req.getSort(), "sort", 0));
-        org.setStatus(IdUtil.toInt(req.getStatus(), "status", 1));
+        org.setSort((req.getSort() == null ? 0 : req.getSort()));
+        org.setStatus((req.getStatus() == null ? 1 : req.getStatus()));
         org.setCreatedBy(operator);
         org.setUpdatedBy(operator);
         orgMapper.insert(org);
         AuditSummary.set("创建组织「" + org.getName() + "」");
-        return IdResp.of(org.getId());
     }
 
     /**
      * 删除组织：存在子节点或仍有用户时拒绝。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void delete(IdsReq req) {
+    public void delete(IdsParam req) {
         // 1. 解析并去重 ID，空列表直接返回
-        List<Long> ids = IdUtil.parseIds(req.getIds(), 1000);
+        List<Long> ids = req.getIds();
         if (ids.isEmpty()) {
             throw BizException.badRequest("缺少 ids");
         }
@@ -127,8 +125,8 @@ public class OrgService {
     /**
      * 组织详情。
      */
-    public OrgItem detail(OrgDetailQuery query) {
-        long id = IdUtil.requireLong(query.getId(), "id");
+    public OrgResult detail(OrgDetailParam query) {
+        long id = query.getId();
         SysOrg org = orgMapper.selectById(id);
         if (org == null) {
             throw BizException.of(404, "组织不存在");
@@ -137,15 +135,15 @@ public class OrgService {
         long operatorId = CurrentUser.userId();
         dataScopeSupport.assertAllowOrg(
                 dataScopeSupport.resolve(operatorId), operatorOrgId(operatorId), id);
-        return orgConvert.toItem(org);
+        return toOrgItem(org);
     }
 
     /**
      * 组织分页列表。
      */
-    public PageResult<OrgItem> page(OrgPageQuery query) {
+    public PageResult<OrgResult> page(OrgPageParam query) {
         // 1. 解析分页参数
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 数据范围过滤：范围为空直接返回空页（对齐 gozero ForOrgPage）
         long operatorId = CurrentUser.userId();
         LambdaQueryWrapper<SysOrg> wrapper = new LambdaQueryWrapper<>();
@@ -157,14 +155,14 @@ public class OrgService {
                 .like(StrUtil.isNotBlank(query.getName()), SysOrg::getName, query.getName())
                 .eq(StrUtil.isNotBlank(query.getCode()), SysOrg::getCode, query.getCode())
                 .eq(
-                        StrUtil.isNotBlank(query.getStatus()),
+                        query.getStatus() != null,
                         SysOrg::getStatus,
-                        IdUtil.toInt(query.getStatus(), "status", 1))
+                        (query.getStatus() == null ? 1 : query.getStatus()))
                 .orderByAsc(SysOrg::getSort)
                 .orderByDesc(SysOrg::getCreatedAt);
         Page<SysOrg> result = orgMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(orgConvert::toItem).toList(),
+                result.getRecords().stream().map(this::toOrgItem).toList(),
                 page.page(),
                 page.pageSize(),
                 result.getTotal());
@@ -173,7 +171,7 @@ public class OrgService {
     /**
      * 组织树形列表。
      */
-    public List<OrgNode> tree(OrgTreeQuery query) {
+    public List<OrgNodeResult> tree(OrgTreeParam query) {
         // 1. 数据范围过滤：范围为空直接返回空树（对齐 gozero ForOrgPage）
         long operatorId = CurrentUser.userId();
         LambdaQueryWrapper<SysOrg> wrapper = new LambdaQueryWrapper<>();
@@ -185,9 +183,9 @@ public class OrgService {
                 .like(StrUtil.isNotBlank(query.getName()), SysOrg::getName, query.getName())
                 .eq(StrUtil.isNotBlank(query.getCode()), SysOrg::getCode, query.getCode())
                 .eq(
-                        StrUtil.isNotBlank(query.getStatus()),
+                        query.getStatus() != null,
                         SysOrg::getStatus,
-                        IdUtil.toInt(query.getStatus(), "status", 1))
+                        (query.getStatus() == null ? 1 : query.getStatus()))
                 .orderByAsc(SysOrg::getSort)
                 .orderByDesc(SysOrg::getCreatedAt);
         List<SysOrg> orgs = orgMapper.selectList(wrapper);
@@ -199,7 +197,7 @@ public class OrgService {
                                         SysOrg::getParentId, LinkedHashMap::new, Collectors.toList()));
         // 3. 从根（0 或父不在结果集内）递归组装，顺序沿用查询排序
         Set<Long> present = orgs.stream().map(SysOrg::getId).collect(Collectors.toSet());
-        List<OrgNode> roots = new ArrayList<>();
+        List<OrgNodeResult> roots = new ArrayList<>();
         for (SysOrg org : orgs) {
             if (org.getParentId() == 0 || !present.contains(org.getParentId())) {
                 roots.add(toNode(org, byParent));
@@ -211,9 +209,9 @@ public class OrgService {
     /**
      * 更新组织：仅更新传入字段；不允许把父级改为自身或后代；非全局禁止摘根。
      */
-    public void update(OrgUpdateReq req) {
+    public void update(OrgUpdateParam req) {
         // 1. 存在性校验
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         SysOrg exist = orgMapper.selectById(id);
         if (exist == null) {
             throw BizException.of(404, "组织不存在");
@@ -232,8 +230,8 @@ public class OrgService {
             assertCodeFree(req.getCode(), id);
         }
         // 4. 父级调整：不能为自身；非全局禁止摘根；新父须在范围内且不成环
-        if (StrUtil.isNotBlank(req.getParentId())) {
-            long parentId = IdUtil.toLong(req.getParentId(), "parent_id", 0);
+        if (req.getParentId() != null) {
+            long parentId = (req.getParentId() == null ? 0L : req.getParentId());
             if (parentId == id) {
                 throw BizException.badRequest("父组织不能是自身");
             }
@@ -256,14 +254,14 @@ public class OrgService {
         SysOrg patch = new SysOrg();
         patch.setId(id);
         patch.setParentId(
-                StrUtil.isBlank(req.getParentId())
+                req.getParentId() == null
                         ? null
-                        : IdUtil.toLong(req.getParentId(), "parent_id", 0));
+                        : (req.getParentId() == null ? 0L : req.getParentId()));
         patch.setName(StrUtil.blankToDefault(req.getName(), null));
         patch.setCode(StrUtil.blankToDefault(req.getCode(), null));
-        patch.setSort(StrUtil.isBlank(req.getSort()) ? null : IdUtil.toInt(req.getSort(), "sort", 0));
+        patch.setSort(req.getSort() == null ? null : (req.getSort() == null ? 0 : req.getSort()));
         patch.setStatus(
-                StrUtil.isBlank(req.getStatus()) ? null : IdUtil.toInt(req.getStatus(), "status", 1));
+                req.getStatus() == null ? null : (req.getStatus() == null ? 1 : req.getStatus()));
         patch.setUpdatedBy(operatorId);
         orgMapper.updateById(patch);
         AuditSummary.set("更新组织「" + StrUtil.blankToDefault(req.getName(), exist.getName()) + "」");
@@ -340,15 +338,25 @@ public class OrgService {
         return result;
     }
 
-    private OrgNode toNode(SysOrg org, Map<Long, List<SysOrg>> byParent) {
-        // 1. 扁平字段交给 MapStruct
-        OrgNode node = orgConvert.toNode(org);
+    private OrgResult toOrgItem(SysOrg org) {
+        return BeanUtil.toBean(org, OrgResult.class);
+    }
+
+    private OrgNodeResult toOrgNode(SysOrg org) {
+        return BeanUtil.toBean(org, OrgNodeResult.class);
+    }
+
+    private OrgNodeResult toNode(SysOrg org, Map<Long, List<SysOrg>> byParent) {
+        // 1. 拷贝扁平字段（children 由递归挂载）
+        OrgNodeResult node = toOrgNode(org);
         // 2. 子节点递归组装（父缺失的保留在根，不静默丢弃）；分组保留查询顺序
-        List<OrgNode> children = new ArrayList<>();
+        List<OrgNodeResult> children = new ArrayList<>();
         for (SysOrg child : byParent.getOrDefault(org.getId(), List.of())) {
             children.add(toNode(child, byParent));
         }
         node.setChildren(children);
         return node;
     }
+
+
 }

@@ -11,8 +11,7 @@ import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import io.github.jiangbyte.light.system.core.support.ProtectSupport;
 import io.github.jiangbyte.light.system.core.support.RbacCache;
-import io.github.jiangbyte.light.system.modular.resource.convert.ResourceConvert;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceTreeQuery;
+import io.github.jiangbyte.light.system.modular.resource.param.ResourceTreeParam;
 import io.github.jiangbyte.light.system.modular.resource.entity.SysResource;
 import io.github.jiangbyte.light.system.modular.resource.mapper.SysResourceMapper;
 import io.github.jiangbyte.light.system.modular.role.mapper.RelRoleResourceMapper;
@@ -35,8 +34,6 @@ class ResourceServiceTest {
     @Mock
     private RelRoleResourceMapper roleResourceMapper;
     @Mock
-    private ResourceConvert resourceConvert;
-    @Mock
     private ProtectSupport protectSupport;
     @Mock
     private RbacCache rbacCache;
@@ -48,8 +45,7 @@ class ResourceServiceTest {
         TableInfoHelper.initTableInfo(
                 new MapperBuilderAssistant(new MybatisConfiguration(), ""), SysResource.class);
         resourceService =
-                new ResourceService(
-                        resourceMapper, roleResourceMapper, resourceConvert, protectSupport, rbacCache);
+                new ResourceService(resourceMapper, roleResourceMapper, protectSupport, rbacCache);
     }
 
     @Test
@@ -57,7 +53,7 @@ class ResourceServiceTest {
     void treeDefaultsToDirectoriesAndMenus() {
         when(resourceMapper.selectList(any())).thenReturn(List.of());
 
-        assertThat(resourceService.tree(new ResourceTreeQuery())).isEmpty();
+        assertThat(resourceService.tree(new ResourceTreeParam())).isEmpty();
 
         ArgumentCaptor<Wrapper<SysResource>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
         verify(resourceMapper).selectList(wrapperCaptor.capture());
@@ -66,7 +62,7 @@ class ResourceServiceTest {
 
     @Test
     void treeDoesNotQueryButtons() {
-        ResourceTreeQuery query = new ResourceTreeQuery();
+        ResourceTreeParam query = new ResourceTreeParam();
         query.setType("button");
 
         assertThat(resourceService.tree(query)).isEmpty();

@@ -3,15 +3,15 @@ package io.github.jiangbyte.light.system.modular.file.controller;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.modular.file.dto.FilePutPartResp;
-import io.github.jiangbyte.light.system.modular.file.dto.FileUploadAbortReq;
-import io.github.jiangbyte.light.system.modular.file.dto.FileUploadCompleteReq;
-import io.github.jiangbyte.light.system.modular.file.dto.FileUploadCompleteResp;
-import io.github.jiangbyte.light.system.modular.file.dto.FileUploadInitReq;
-import io.github.jiangbyte.light.system.modular.file.dto.FileUploadInitResp;
-import io.github.jiangbyte.light.system.modular.file.dto.FileUploadPartUrlReq;
-import io.github.jiangbyte.light.system.modular.file.dto.FileUploadPartUrlResp;
-import io.github.jiangbyte.light.system.modular.file.dto.FileUploadPartsResp;
+import io.github.jiangbyte.light.system.modular.file.result.FilePutPartResult;
+import io.github.jiangbyte.light.system.modular.file.param.FileUploadAbortParam;
+import io.github.jiangbyte.light.system.modular.file.param.FileUploadCompleteParam;
+import io.github.jiangbyte.light.system.modular.file.result.FileUploadCompleteResult;
+import io.github.jiangbyte.light.system.modular.file.param.FileUploadInitParam;
+import io.github.jiangbyte.light.system.modular.file.result.FileUploadInitResult;
+import io.github.jiangbyte.light.system.modular.file.param.FileUploadPartUrlParam;
+import io.github.jiangbyte.light.system.modular.file.result.FileUploadPartUrlResult;
+import io.github.jiangbyte.light.system.modular.file.result.FileUploadPartsResult;
 import io.github.jiangbyte.light.system.modular.file.service.FileUploadService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,26 +34,26 @@ public class FileUploadController {
 
     @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
     @PostMapping("/init")
-    public ApiResponse<FileUploadInitResp> init(@RequestBody FileUploadInitReq req) {
+    public ApiResponse<FileUploadInitResult> init(@RequestBody FileUploadInitParam req) {
         return ApiResponse.ok(fileUploadService.init(req));
     }
 
     @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
     @PostMapping("/abort")
-    public ApiResponse<Void> abort(@RequestBody FileUploadAbortReq req) {
+    public ApiResponse<Void> abort(@RequestBody FileUploadAbortParam req) {
         fileUploadService.abort(req);
         return ApiResponse.ok();
     }
 
     @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
     @PostMapping("/complete")
-    public ApiResponse<FileUploadCompleteResp> complete(@RequestBody FileUploadCompleteReq req) {
+    public ApiResponse<FileUploadCompleteResult> complete(@RequestBody FileUploadCompleteParam req) {
         return ApiResponse.ok(fileUploadService.complete(req));
     }
 
     @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
     @PutMapping("/part")
-    public ApiResponse<FilePutPartResp> putPart(
+    public ApiResponse<FilePutPartResult> putPart(
             @RequestParam(name = "object_key") String objectKey,
             @RequestParam(name = "upload_id") String uploadId,
             @RequestParam(name = "part_number") String partNumber,
@@ -63,13 +63,13 @@ public class FileUploadController {
 
     @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
     @PostMapping("/part/url")
-    public ApiResponse<FileUploadPartUrlResp> partUrl(@RequestBody FileUploadPartUrlReq req) {
+    public ApiResponse<FileUploadPartUrlResult> partUrl(@RequestBody FileUploadPartUrlParam req) {
         return ApiResponse.ok(fileUploadService.partUrl(req));
     }
 
     @SaCheckPermission(value = Perm.SYSTEM_FILE_UPLOAD, type = "system")
     @GetMapping("/parts")
-    public ApiResponse<FileUploadPartsResp> parts(
+    public ApiResponse<FileUploadPartsResult> parts(
             @RequestParam(name = "object_key") String objectKey,
             @RequestParam(name = "upload_id") String uploadId) {
         return ApiResponse.ok(fileUploadService.listParts(objectKey, uploadId));

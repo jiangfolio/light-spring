@@ -2,10 +2,10 @@ package io.github.jiangbyte.light.system.modular.audit.controller;
 
 import io.github.jiangbyte.light.common.page.PageResult;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditLoginItem;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditLoginMyPageQuery;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditOperItem;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditOperMyPageQuery;
+import io.github.jiangbyte.light.system.modular.audit.result.AuditLoginResult;
+import io.github.jiangbyte.light.system.modular.audit.param.AuditLoginMyPageParam;
+import io.github.jiangbyte.light.system.modular.audit.result.AuditOperResult;
+import io.github.jiangbyte.light.system.modular.audit.param.AuditOperMyPageParam;
 import io.github.jiangbyte.light.system.modular.audit.service.AuditLoginService;
 import io.github.jiangbyte.light.system.modular.audit.service.AuditOperService;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +28,7 @@ public class AuditMyController {
      * 审计-我的登录日志。
      */
     @GetMapping("/login/page")
-    public ApiResponse<PageResult<AuditLoginItem>> loginPage(AuditLoginMyPageQuery query) {
+    public ApiResponse<PageResult<AuditLoginResult>> loginPage(AuditLoginMyPageParam query) {
         return ApiResponse.ok(auditLoginService.myPage(query));
     }
 
@@ -36,7 +36,7 @@ public class AuditMyController {
      * 审计-我的操作日志。
      */
     @GetMapping("/oper/page")
-    public ApiResponse<PageResult<AuditOperItem>> operPage(AuditOperMyPageQuery query) {
+    public ApiResponse<PageResult<AuditOperResult>> operPage(AuditOperMyPageParam query) {
         return ApiResponse.ok(auditOperService.myPage(query));
     }
 }

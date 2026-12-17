@@ -3,7 +3,7 @@ package io.github.jiangbyte.light.system.modular.file.controller;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.modular.file.dto.FileDownloadUrlResp;
+import io.github.jiangbyte.light.system.modular.file.result.FileDownloadUrlResult;
 import io.github.jiangbyte.light.system.modular.file.service.FileDownloadService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -40,8 +40,8 @@ public class FileDownloadController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_FILE_DOWNLOAD_URL, type = "system")
     @GetMapping("/file/download/url")
-    public ApiResponse<FileDownloadUrlResp> downloadUrl(
-            @RequestParam(name = "id") String id, @RequestParam(name = "source") String source) {
+    public ApiResponse<FileDownloadUrlResult> downloadUrl(
+            @RequestParam(name = "id") Long id, @RequestParam(name = "source") String source) {
         return ApiResponse.ok(fileDownloadService.downloadUrl(id, source));
     }
 

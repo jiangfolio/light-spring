@@ -5,19 +5,19 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageQuery;
+import io.github.jiangbyte.light.common.page.PageParam;
 import io.github.jiangbyte.light.common.page.PageResult;
-import io.github.jiangbyte.light.common.util.IdUtil;
 import io.github.jiangbyte.light.system.core.support.AppConfigSupport;
 import io.github.jiangbyte.light.system.core.support.ConfigValidator;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
-import io.github.jiangbyte.light.system.modular.config.convert.ConfigConvert;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigDetailQuery;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigItem;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigPageQuery;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigPublicItem;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigPublicResp;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigUpdateReq;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.common.appcfg.AppConfigItem;
+import io.github.jiangbyte.light.system.modular.config.param.ConfigDetailParam;
+import io.github.jiangbyte.light.system.modular.config.result.ConfigResult;
+import io.github.jiangbyte.light.system.modular.config.param.ConfigPageParam;
+import io.github.jiangbyte.light.system.modular.config.result.ConfigPublicItemResult;
+import io.github.jiangbyte.light.system.modular.config.result.ConfigPublicResult;
+import io.github.jiangbyte.light.system.modular.config.param.ConfigUpdateParam;
 import io.github.jiangbyte.light.system.modular.config.entity.SysConfig;
 import io.github.jiangbyte.light.system.modular.config.mapper.SysConfigMapper;
 
@@ -42,17 +42,16 @@ public class ConfigManageService {
     private final SysConfigMapper configMapper;
     private final AppConfigSupport appConfig;
     private final ReauthSupport reauthSupport;
-    private final ConfigConvert configConvert;
     private final ConfigValidator configValidator;
 
     /**
      * 配置详情（id / config_key 至少一个，id 优先）。
      */
-    public ConfigItem detail(ConfigDetailQuery query) {
+    public ConfigResult detail(ConfigDetailParam query) {
         // 1. 入参：id 或 config_key 至少一个
         SysConfig row = null;
-        if (StrUtil.isNotBlank(query.getId())) {
-            row = configMapper.selectById(IdUtil.requireLong(query.getId(), "id"));
+        if (query.getId() != null) {
+            row = configMapper.selectById(query.getId());
         } else if (StrUtil.isNotBlank(query.getConfig_key())) {
             row =
                     configMapper.selectOne(
@@ -68,13 +67,13 @@ public class ConfigManageService {
         if (appConfig.isSecurityGroup(row.getGroupName())) {
             throw BizException.forbidden("安全配置请使用专用接口");
         }
-        return configConvert.toItem(row);
+        return toConfigItem(row);
     }
 
     /**
      * 通用配置分页：默认排除已有专属管理页的分组（安全组 + storage）； group_name 仅允许点名 storage 等非安全分组。
      */
-    public PageResult<ConfigItem> page(ConfigPageQuery query) {
+    public PageResult<ConfigResult> page(ConfigPageParam query) {
         // 1. group_name 合法性：安全分组不允许在通用页查看
         String group = StrUtil.blankToDefault(query.getGroup_name(), "").trim();
         if (!group.isEmpty() && appConfig.isSecurityGroup(group)) {
@@ -84,7 +83,7 @@ public class ConfigManageService {
             throw BizException.forbidden("不支持的配置分组");
         }
         // 2. 解析分页参数
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 3. 组装过滤：点名分组时按组过滤；否则排除全部受管分组
         LambdaQueryWrapper<SysConfig> wrapper = new LambdaQueryWrapper<>();
         if (!group.isEmpty()) {
@@ -100,14 +99,14 @@ public class ConfigManageService {
                         SysConfig::getConfigKey,
                         query.getConfig_key())
                 .eq(
-                        StrUtil.isNotBlank(query.getStatus()),
+                        query.getStatus() != null,
                         SysConfig::getStatus,
-                        IdUtil.toInt(query.getStatus(), "status", 1))
+                        (query.getStatus() == null ? 1 : query.getStatus()))
                 .orderByAsc(SysConfig::getId);
         Page<SysConfig> result =
                 configMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(configConvert::toItem).toList(),
+                result.getRecords().stream().map(this::toConfigItem).toList(),
                 page.page(),
                 page.pageSize(),
                 result.getTotal());
@@ -116,17 +115,17 @@ public class ConfigManageService {
     /**
      * 公开配置白名单（无鉴权端点，仅返回硬编码白名单键）。
      */
-    public ConfigPublicResp publicConfigs() {
+    public ConfigPublicResult publicConfigs() {
         // 1. 仅按代码白名单批量取启用项，禁止猜 key 扩大暴露面
         var rows = appConfig.listByKeys(AppConfigSupport.PUBLIC_KEYS);
-        List<ConfigPublicItem> items =
+        List<ConfigPublicItemResult> items =
                 AppConfigSupport.PUBLIC_KEYS.stream()
                         .filter(rows::containsKey)
                         .map(rows::get)
-                        .map(configConvert::toPublicItem)
+                        .map(this::toPublicItem)
                         .toList();
         // 2. 组装响应（不含 id / remark / 审计字段）
-        ConfigPublicResp resp = new ConfigPublicResp();
+        ConfigPublicResult resp = new ConfigPublicResult();
         resp.setItems(items);
         return resp;
     }
@@ -135,7 +134,7 @@ public class ConfigManageService {
      * 批量更新配置：按键定位；安全分组拒绝（走专用接口）；存储安全字段需二次确认。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void update(ConfigUpdateReq req) {
+    public void update(ConfigUpdateParam req) {
         long operator = CurrentUser.userId();
         // 1. 收集键值（去重、trim），禁止隐式创建
         java.util.LinkedHashMap<String, String> valueByKey = new java.util.LinkedHashMap<>();
@@ -213,4 +212,21 @@ public class ConfigManageService {
         appConfig.invalidate();
         io.github.jiangbyte.light.common.audit.AuditSummary.set("批量更新配置 " + toSave.size() + " 项");
     }
+
+    private ConfigResult toConfigItem(SysConfig row) {
+        ConfigResult item = BeanUtil.toBean(row, ConfigResult.class);
+        if (ConfigValidator.isSecretConfigKey(row.getConfigKey())) {
+            item.setConfigValue(ConfigValidator.maskTail(item.getConfigValue(), 4));
+        }
+        return item;
+    }
+
+    private ConfigPublicItemResult toPublicItem(AppConfigItem item) {
+        return BeanUtil.toBean(item, ConfigPublicItemResult.class);
+    }
+
+    private ConfigPublicItemResult toPublicItem(SysConfig row) {
+        return BeanUtil.toBean(row, ConfigPublicItemResult.class);
+    }
+
 }

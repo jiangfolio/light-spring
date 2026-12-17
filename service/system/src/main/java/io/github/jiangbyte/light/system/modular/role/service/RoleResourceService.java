@@ -1,16 +1,17 @@
 package io.github.jiangbyte.light.system.modular.role.service;
 
+import java.util.Objects;
+
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.util.IdUtil;
 import io.github.jiangbyte.light.system.core.support.ProtectSupport;
 import io.github.jiangbyte.light.system.core.support.RbacCache;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
 import io.github.jiangbyte.light.system.modular.resource.entity.SysResource;
 import io.github.jiangbyte.light.system.modular.resource.mapper.SysResourceMapper;
-import io.github.jiangbyte.light.system.modular.role.dto.RoleBindResourcesReq;
+import io.github.jiangbyte.light.system.modular.role.param.RoleBindResourcesParam;
 import io.github.jiangbyte.light.system.modular.role.entity.RelRoleResource;
 import io.github.jiangbyte.light.system.modular.role.entity.SysRole;
 import io.github.jiangbyte.light.system.modular.role.mapper.RelRoleResourceMapper;
@@ -44,19 +45,19 @@ public class RoleResourceService {
      * 绑定资源：需二次确认票据；已绑定的跳过。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void bind(RoleBindResourcesReq req) {
+    public void bind(RoleBindResourcesParam req) {
         // 1. 二次确认票据（一次性）
         long operator = CurrentUser.userId();
         reauthSupport.require(operator);
         // 2. 校验角色存在，非超管不可改保护角色
-        long roleId = IdUtil.requireLong(req.getRoleId(), "role_id");
+        long roleId = req.getRoleId();
         SysRole role = roleMapper.selectById(roleId);
         if (role == null) {
             throw BizException.badRequest("角色不存在");
         }
         protectSupport.assertCanMutateRole(operator, role, "");
         // 3. 全量校验资源存在性（500 一批）
-        List<Long> resourceIds = IdUtil.parseIds(req.getResourceIds(), 1000);
+        List<Long> resourceIds = req.getResourceIds();
         if (resourceIds.isEmpty()) {
             throw BizException.badRequest("resource_ids 不能为空");
         }
@@ -99,17 +100,17 @@ public class RoleResourceService {
      * 解绑资源：需二次确认；按角色与资源集合删除（500 一批）。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void unbind(RoleBindResourcesReq req) {
+    public void unbind(RoleBindResourcesParam req) {
         // 1. 二次确认票据（一次性）
         reauthSupport.require(CurrentUser.userId());
         // 2. 解析角色与资源，非超管不可改保护角色
-        long roleId = IdUtil.requireLong(req.getRoleId(), "role_id");
+        long roleId = req.getRoleId();
         SysRole role = roleMapper.selectById(roleId);
         if (role == null) {
             throw BizException.badRequest("角色不存在");
         }
         protectSupport.assertCanMutateRole(CurrentUser.userId(), role, "");
-        List<Long> resourceIds = IdUtil.parseIds(req.getResourceIds(), 1000);
+        List<Long> resourceIds = req.getResourceIds();
         if (resourceIds.isEmpty()) {
             throw BizException.badRequest("resource_ids 不能为空");
         }
@@ -125,4 +126,6 @@ public class RoleResourceService {
         io.github.jiangbyte.light.common.audit.AuditSummary.set("角色解绑资源");
         rbacCache.invalidateUsersOfRole(roleId);
     }
+
+
 }

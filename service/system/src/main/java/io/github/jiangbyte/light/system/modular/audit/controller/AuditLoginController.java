@@ -9,10 +9,9 @@ import io.github.jiangbyte.light.common.web.CsvExporter;
 import io.github.jiangbyte.light.system.core.perm.Perm;
 import io.github.jiangbyte.light.system.core.support.AuditSupport;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
-import io.github.jiangbyte.light.system.modular.audit.convert.AuditLoginConvert;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditLoginExportQuery;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditLoginItem;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditLoginPageQuery;
+import io.github.jiangbyte.light.system.modular.audit.param.AuditLoginExportParam;
+import io.github.jiangbyte.light.system.modular.audit.result.AuditLoginResult;
+import io.github.jiangbyte.light.system.modular.audit.param.AuditLoginPageParam;
 import io.github.jiangbyte.light.system.modular.audit.entity.SysLoginLog;
 import io.github.jiangbyte.light.system.modular.audit.service.AuditLoginService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -35,7 +34,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuditLoginController {
 
     private final AuditLoginService auditLoginService;
-    private final AuditLoginConvert auditLoginConvert;
     private final CsvExporter csvExporter;
     private final ReauthSupport reauthSupport;
     private final AuditSupport auditSupport;
@@ -45,7 +43,7 @@ public class AuditLoginController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_AUDIT_LOGIN_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<AuditLoginItem>> page(AuditLoginPageQuery query) {
+    public ApiResponse<PageResult<AuditLoginResult>> page(AuditLoginPageParam query) {
         return ApiResponse.ok(auditLoginService.page(query));
     }
 
@@ -54,7 +52,7 @@ public class AuditLoginController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_AUDIT_LOGIN_EXPORT, type = "system")
     @GetMapping("/export")
-    public void export(AuditLoginExportQuery query, HttpServletResponse response) throws IOException {
+    public void export(AuditLoginExportParam query, HttpServletResponse response) throws IOException {
         // 1. 二次确认票据（一次性）
         reauthSupport.require(CurrentUser.userId());
         // 2. 拉取有界导出行
@@ -62,15 +60,15 @@ public class AuditLoginController {
         // 3. 组装 CSV（含结果名映射）
         List<List<String>> lines = new ArrayList<>(rows.size());
         for (SysLoginLog row : rows) {
-            AuditLoginItem item = auditLoginConvert.toItem(row);
+            AuditLoginResult item = auditLoginService.toLoginAuditItem(row);
             lines.add(
                     List.of(
-                            item.getId(),
-                            item.getUserId(),
+                            String.valueOf(item.getId()),
+                            String.valueOf(item.getUserId()),
                             item.getUsername(),
                             item.getIp(),
                             item.getUserAgent(),
-                            item.getResult(),
+                            String.valueOf(item.getResult()),
                             item.getMessage(),
                             TimeUtil.format(item.getCreatedAt())));
         }

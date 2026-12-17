@@ -1,9 +1,9 @@
 package io.github.jiangbyte.light.system.modular.auth.controller;
 
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.system.modular.auth.dto.BindEmailConfirmReq;
-import io.github.jiangbyte.light.system.modular.auth.dto.BindEmailSendReq;
-import io.github.jiangbyte.light.system.modular.auth.dto.SendEmailCodeReq;
+import io.github.jiangbyte.light.system.modular.auth.param.BindEmailConfirmParam;
+import io.github.jiangbyte.light.system.modular.auth.param.BindEmailSendParam;
+import io.github.jiangbyte.light.system.modular.auth.param.SendEmailCodeParam;
 import io.github.jiangbyte.light.system.modular.auth.service.AuthEmailService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ public class AuthEmailController {
      * 绑定邮箱-确认。
      */
     @PostMapping("/bind/confirm")
-    public ApiResponse<Void> bindConfirm(@RequestBody @Valid BindEmailConfirmReq req) {
+    public ApiResponse<Void> bindConfirm(@RequestBody @Valid BindEmailConfirmParam req) {
         authEmailService.bindConfirm(req);
         return ApiResponse.ok();
     }
@@ -35,7 +35,7 @@ public class AuthEmailController {
      * 绑定邮箱-发送验证码。
      */
     @PostMapping("/bind/send/code")
-    public ApiResponse<Void> bindSendCode(@RequestBody @Valid BindEmailSendReq req) {
+    public ApiResponse<Void> bindSendCode(@RequestBody @Valid BindEmailSendParam req) {
         authEmailService.sendBindCode(req);
         return ApiResponse.ok();
     }
@@ -44,7 +44,7 @@ public class AuthEmailController {
      * 发送邮箱登录验证码（公开）。
      */
     @PostMapping("/send/code")
-    public ApiResponse<Void> sendCode(@RequestBody @Valid SendEmailCodeReq req) {
+    public ApiResponse<Void> sendCode(@RequestBody @Valid SendEmailCodeParam req) {
         authEmailService.sendLoginCode(req);
         return ApiResponse.ok();
     }

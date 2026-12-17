@@ -5,8 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.github.jiangbyte.light.common.auth.SaTokenKits;
 import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.common.storage.StorageManager;
-import io.github.jiangbyte.light.common.util.IdUtil;
-import io.github.jiangbyte.light.portal.modular.file.dto.FileDownloadUrlResp;
+import io.github.jiangbyte.light.portal.modular.file.result.FileDownloadUrlResult;
 import io.github.jiangbyte.light.portal.modular.file.entity.BizFile;
 import io.github.jiangbyte.light.portal.modular.file.mapper.BizFileMapper;
 
@@ -129,9 +128,9 @@ public class FileDownloadService {
     /**
      * 按文件记录 ID 生成限时签名下载 URL（仅记录归属人可取）。
      */
-    public FileDownloadUrlResp downloadUrl(String id) {
+    public FileDownloadUrlResult downloadUrl(Long id) {
         // 1. 解析并校验文件记录 ID
-        long fileId = IdUtil.requireLong(id, "id");
+        long fileId = id;
         long userId = SaTokenKits.PORTAL.getLoginIdAsLong();
         // 2. 查元数据记录，不存在按 404 处理
         BizFile file = bizFileMapper.selectById(fileId);
@@ -143,7 +142,7 @@ public class FileDownloadService {
             throw BizException.forbidden("无权访问该文件");
         }
         // 4. S3：public 直链否则预签名 GET
-        FileDownloadUrlResp resp = new FileDownloadUrlResp();
+        FileDownloadUrlResult resp = new FileDownloadUrlResult();
         if (storageManager.isS3()) {
             if (storageManager.settings().isPublicAccess()) {
                 resp.setDownloadUrl(storageManager.settings().assemblePublicUrl(file.getObjectKey()));
@@ -172,7 +171,7 @@ public class FileDownloadService {
      */
     private BizFile findMeta(String objectKey) {
         return bizFileMapper.selectOne(
-                new LambdaQueryWrapper<BizFile>().eq(BizFile::getObjectKey, objectKey).last("LIMIT 1"));
+                new LambdaQueryWrapper<BizFile>().eq(BizFile::getObjectKey, objectKey));
     }
 
     /**

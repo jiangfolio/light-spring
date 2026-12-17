@@ -1,17 +1,18 @@
 package io.github.jiangbyte.light.system.modular.user.service;
 
+import java.util.Objects;
+
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.util.IdUtil;
 import io.github.jiangbyte.light.system.core.support.DataScopeSupport;
 import io.github.jiangbyte.light.system.core.support.ProtectSupport;
 import io.github.jiangbyte.light.system.core.support.RbacCache;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
 import io.github.jiangbyte.light.system.modular.role.entity.SysRole;
 import io.github.jiangbyte.light.system.modular.role.mapper.SysRoleMapper;
-import io.github.jiangbyte.light.system.modular.user.dto.UserBindRolesReq;
+import io.github.jiangbyte.light.system.modular.user.param.UserBindRolesParam;
 import io.github.jiangbyte.light.system.modular.user.entity.RelUserRole;
 import io.github.jiangbyte.light.system.modular.user.entity.SysUser;
 import io.github.jiangbyte.light.system.modular.user.mapper.RelUserRoleMapper;
@@ -45,12 +46,12 @@ public class UserRoleService {
      * 绑定角色：已存在的对跳过，缺失的插入（uk 约束兜底）。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void bind(UserBindRolesReq req) {
+    public void bind(UserBindRolesParam req) {
         // 1. 二次确认
         long operator = CurrentUser.userId();
         reauthSupport.require(operator);
         // 2. 校验用户存在且在数据范围内
-        long userId = IdUtil.requireLong(req.getUserId(), "user_id");
+        long userId = req.getUserId();
         SysUser target = userMapper.selectById(userId);
         if (target == null) {
             throw BizException.badRequest("用户不存在");
@@ -61,7 +62,7 @@ public class UserRoleService {
                 userId,
                 target.getOrgId() == null ? 0 : target.getOrgId());
         // 3. 解析并全量校验角色存在性（500 一批）
-        List<Long> roleIds = IdUtil.parseIds(req.getRoleIds(), 1000);
+        List<Long> roleIds = req.getRoleIds();
         if (roleIds.isEmpty()) {
             throw BizException.badRequest("role_ids 不能为空");
         }
@@ -102,15 +103,15 @@ public class UserRoleService {
      * 解绑角色：按用户与角色集合删除（500 一批）。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void unbind(UserBindRolesReq req) {
+    public void unbind(UserBindRolesParam req) {
         // 1. 二次确认
         long operator = CurrentUser.userId();
         reauthSupport.require(operator);
         // 2. 解析用户与角色
-        if (StrUtil.isBlank(req.getUserId())) {
+        if (req.getUserId() == null) {
             throw BizException.badRequest("user_id 不能为空");
         }
-        long userId = IdUtil.requireLong(req.getUserId(), "user_id");
+        long userId = req.getUserId();
         SysUser target = userMapper.selectById(userId);
         if (target == null) {
             throw BizException.badRequest("用户不存在");
@@ -120,7 +121,7 @@ public class UserRoleService {
                 operator,
                 userId,
                 target.getOrgId() == null ? 0 : target.getOrgId());
-        List<Long> roleIds = IdUtil.parseIds(req.getRoleIds(), 1000);
+        List<Long> roleIds = req.getRoleIds();
         if (roleIds.isEmpty()) {
             throw BizException.badRequest("role_ids 不能为空");
         }
@@ -140,4 +141,6 @@ public class UserRoleService {
         io.github.jiangbyte.light.common.audit.AuditSummary.set("用户解绑角色");
         rbacCache.invalidateAfterCommit(userId);
     }
+
+
 }

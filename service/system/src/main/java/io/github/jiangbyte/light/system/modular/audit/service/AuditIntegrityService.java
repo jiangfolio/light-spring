@@ -1,9 +1,8 @@
 package io.github.jiangbyte.light.system.modular.audit.service;
 
-import io.github.jiangbyte.light.common.util.IdUtil;
 import io.github.jiangbyte.light.system.core.support.AuditSupport;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditIntegrityCheckQuery;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditIntegrityCheckResp;
+import io.github.jiangbyte.light.system.modular.audit.param.AuditIntegrityCheckParam;
+import io.github.jiangbyte.light.system.modular.audit.result.AuditIntegrityCheckResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -22,9 +21,9 @@ public class AuditIntegrityService {
     /**
      * 抽检两张审计表近期哈希链。
      */
-    public AuditIntegrityCheckResp check(AuditIntegrityCheckQuery query) {
+    public AuditIntegrityCheckResult check(AuditIntegrityCheckParam query) {
         // 1. 解析抽检条数（默认 200，上限 2000）
-        int limit = IdUtil.toInt(query.getLimit(), "limit", DEFAULT_LIMIT);
+        int limit = query.getLimit() == null ? DEFAULT_LIMIT : query.getLimit();
         if (limit < 1) {
             limit = DEFAULT_LIMIT;
         }
@@ -35,7 +34,7 @@ public class AuditIntegrityService {
         AuditSupport.IntegrityResult loginResult = auditSupport.checkIntegrity(true, limit);
         AuditSupport.IntegrityResult operResult = auditSupport.checkIntegrity(false, limit);
         // 3. 汇总结果（查询失败不得报完整）
-        AuditIntegrityCheckResp resp = new AuditIntegrityCheckResp();
+        AuditIntegrityCheckResult resp = new AuditIntegrityCheckResult();
         resp.setLoginOk(loginResult.ok() ? "1" : "0");
         resp.setOperOk(operResult.ok() ? "1" : "0");
         resp.setLoginChecked(String.valueOf(loginResult.checked()));

@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.modular.user.controller;
 
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.system.modular.user.dto.UserAvatarUpdateReq;
+import io.github.jiangbyte.light.system.modular.user.param.UserAvatarUpdateParam;
 import io.github.jiangbyte.light.system.modular.user.service.UserAvatarService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +36,7 @@ public class UserAvatarController {
      * 更新用户头像（当前登录人）。
      */
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid UserAvatarUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid UserAvatarUpdateParam req) {
         userAvatarService.update(req);
         return ApiResponse.ok();
     }

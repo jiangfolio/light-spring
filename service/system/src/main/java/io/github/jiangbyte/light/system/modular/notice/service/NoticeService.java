@@ -1,5 +1,7 @@
 package io.github.jiangbyte.light.system.modular.notice.service;
 
+import java.util.Objects;
+
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -7,17 +9,15 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageQuery;
+import io.github.jiangbyte.light.common.page.PageParam;
 import io.github.jiangbyte.light.common.page.PageResult;
-import io.github.jiangbyte.light.common.response.IdResp;
-import io.github.jiangbyte.light.common.response.IdsReq;
-import io.github.jiangbyte.light.common.util.IdUtil;
-import io.github.jiangbyte.light.system.modular.notice.convert.NoticeConvert;
-import io.github.jiangbyte.light.system.modular.notice.dto.NoticeCreateReq;
-import io.github.jiangbyte.light.system.modular.notice.dto.NoticeDetailQuery;
-import io.github.jiangbyte.light.system.modular.notice.dto.NoticeInfo;
-import io.github.jiangbyte.light.system.modular.notice.dto.NoticePageQuery;
-import io.github.jiangbyte.light.system.modular.notice.dto.NoticeUpdateReq;
+import io.github.jiangbyte.light.common.response.IdsParam;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.modular.notice.param.NoticeCreateParam;
+import io.github.jiangbyte.light.system.modular.notice.param.NoticeDetailParam;
+import io.github.jiangbyte.light.system.modular.notice.result.NoticeResult;
+import io.github.jiangbyte.light.system.modular.notice.param.NoticePageParam;
+import io.github.jiangbyte.light.system.modular.notice.param.NoticeUpdateParam;
 import io.github.jiangbyte.light.system.modular.notice.entity.SysNotice;
 import io.github.jiangbyte.light.system.modular.notice.mapper.SysNoticeMapper;
 
@@ -58,14 +58,13 @@ public class NoticeService {
     private static final int MAX_REMARK = 255;
 
     private final SysNoticeMapper noticeMapper;
-    private final NoticeConvert noticeConvert;
 
     /**
      * 创建公告：默认草稿态；文本归一化并限长。
      */
-    public IdResp create(NoticeCreateReq req) {
+    public void create(NoticeCreateParam req) {
         // 1. 校验类型与端侧枚举
-        int type = IdUtil.toInt(req.getType(), "type", 0);
+        int type = (req.getType() == null ? 0 : req.getType());
         assertType(type);
         String side = req.getSide().trim();
         assertSide(side);
@@ -82,22 +81,21 @@ public class NoticeService {
         notice.setType(type);
         notice.setStatus(STATUS_DRAFT);
         notice.setSide(side);
-        notice.setSort(IdUtil.toInt(req.getSort(), "sort", 0));
+        notice.setSort((req.getSort() == null ? 0 : req.getSort()));
         notice.setRemark(remark);
         notice.setCreatedBy(operator);
         notice.setUpdatedBy(operator);
         noticeMapper.insert(notice);
         AuditSummary.set("创建公告「" + title + "」");
-        return IdResp.of(notice.getId());
     }
 
     /**
      * 删除公告（去重、上限 100）。
      */
-    public void delete(IdsReq req) {
+    public void delete(IdsParam req) {
         // 1. 去重 + 上限校验（对齐 gozero，超过直接拒绝）
         List<Long> ids =
-                new ArrayList<>(new LinkedHashSet<>(IdUtil.parseIds(req.getIds(), Integer.MAX_VALUE)));
+                new ArrayList<>(new LinkedHashSet<>(req.getIds()));
         if (ids.isEmpty()) {
             throw BizException.badRequest("缺少 ids");
         }
@@ -122,31 +120,31 @@ public class NoticeService {
     /**
      * 公告详情。
      */
-    public NoticeInfo detail(NoticeDetailQuery query) {
-        long id = IdUtil.requireLong(query.getId(), "id");
+    public NoticeResult detail(NoticeDetailParam query) {
+        long id = query.getId();
         SysNotice notice = noticeMapper.selectById(id);
         if (notice == null) {
             throw BizException.of(404, "公告不存在");
         }
-        return noticeConvert.toInfo(notice);
+        return BeanUtil.toBean(notice, NoticeResult.class);
     }
 
     /**
      * 管理端公告分页（全状态；side 缺省 admin；type/status 枚举校验）。
      */
-    public PageResult<NoticeInfo> page(NoticePageQuery query) {
+    public PageResult<NoticeResult> page(NoticePageParam query) {
         // 1. 解析分页参数与枚举
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         String side = StrUtil.blankToDefault(StrUtil.trimToEmpty(query.getSide()), "admin");
         Integer type = null;
-        if (StrUtil.isNotBlank(query.getType())) {
-            int t = IdUtil.toInt(query.getType(), "type", 1);
+        if (query.getType() != null) {
+            int t = (query.getType() == null ? 1 : query.getType());
             assertType(t);
             type = t;
         }
         Integer status = null;
-        if (StrUtil.isNotBlank(query.getStatus())) {
-            int s = IdUtil.toInt(query.getStatus(), "status", 0);
+        if (query.getStatus() != null) {
+            int s = (query.getStatus() == null ? 0 : query.getStatus());
             assertStatus(s);
             status = s;
         }
@@ -163,7 +161,7 @@ public class NoticeService {
         Page<SysNotice> result =
                 noticeMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(noticeConvert::toInfo).toList(),
+                result.getRecords().stream().map(row -> BeanUtil.toBean(row, NoticeResult.class)).toList(),
                 page.page(),
                 page.pageSize(),
                 result.getTotal());
@@ -173,28 +171,28 @@ public class NoticeService {
      * 更新公告：先校验全部字段再落库（避免非法状态部分写入）；草稿回流清空发布时间。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void update(NoticeUpdateReq req) {
+    public void update(NoticeUpdateParam req) {
         // 1. 存在性校验
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         SysNotice exist = noticeMapper.selectById(id);
         if (exist == null) {
             throw BizException.of(404, "公告不存在");
         }
         // 2. 先校验全部枚举与文本（不做任何写入）
         Integer type = null;
-        if (StrUtil.isNotBlank(req.getType())) {
-            int t = IdUtil.toInt(req.getType(), "type", 0);
+        if (req.getType() != null) {
+            int t = (req.getType() == null ? 0 : req.getType());
             assertType(t);
             type = t;
         }
         String side = null;
-        if (StrUtil.isNotBlank(req.getSide())) {
+        if (req.getSide() != null) {
             side = req.getSide().trim();
             assertSide(side);
         }
         Integer status = null;
-        if (StrUtil.isNotBlank(req.getStatus())) {
-            int s = IdUtil.toInt(req.getStatus(), "status", 0);
+        if (req.getStatus() != null) {
+            int s = (req.getStatus() == null ? 0 : req.getStatus());
             assertStatus(s);
             status = s;
         }
@@ -209,7 +207,7 @@ public class NoticeService {
         patch.setContent(content);
         patch.setType(type);
         patch.setSide(side);
-        patch.setSort(StrUtil.isBlank(req.getSort()) ? null : IdUtil.toInt(req.getSort(), "sort", 0));
+        patch.setSort(req.getSort() == null ? null : (req.getSort() == null ? 0 : req.getSort()));
         patch.setRemark(remark);
         patch.setUpdatedBy(CurrentUser.userId());
         noticeMapper.updateById(patch);
@@ -232,19 +230,19 @@ public class NoticeService {
     }
 
     /**
-     * SysNotice → NoticeInfo（notice.published 复用）。
+     * SysNotice → NoticeResult（notice.published 复用）。
      */
-    public NoticeInfo toInfo(SysNotice notice) {
-        return noticeConvert.toInfo(notice);
+    public NoticeResult toInfo(SysNotice notice) {
+        return BeanUtil.toBean(notice, NoticeResult.class);
     }
 
     /**
      * 已发布视图转换：屏蔽操作人 ID（对齐 gozero ToPublishedNoticeInfo，防止公开视图泄露管理员）。
      */
-    public NoticeInfo toPublishedInfo(SysNotice notice) {
-        NoticeInfo info = noticeConvert.toInfo(notice);
-        info.setCreatedBy("");
-        info.setUpdatedBy("");
+    public NoticeResult toPublishedInfo(SysNotice notice) {
+        NoticeResult info = BeanUtil.toBean(notice, NoticeResult.class);
+        info.setCreatedBy(null);
+        info.setUpdatedBy(null);
         return info;
     }
 
@@ -288,4 +286,6 @@ public class NoticeService {
             throw BizException.badRequest("状态仅支持 0草稿 1已发布");
         }
     }
+
+
 }

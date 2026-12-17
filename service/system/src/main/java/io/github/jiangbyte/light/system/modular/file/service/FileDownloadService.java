@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.common.storage.LocalObjectStorage;
 import io.github.jiangbyte.light.common.storage.StorageManager;
-import io.github.jiangbyte.light.system.modular.file.dto.FileDownloadUrlResp;
+import io.github.jiangbyte.light.system.modular.file.result.FileDownloadUrlResult;
 import io.github.jiangbyte.light.system.modular.file.entity.SysFile;
 import io.github.jiangbyte.light.system.modular.file.mapper.SysFileMapper;
 import io.github.jiangbyte.light.system.modular.file.model.FileMeta;
@@ -57,10 +57,10 @@ public class FileDownloadService {
     /**
      * 按文件记录 ID 生成下载 URL：public 模式走公开直链，否则限时签名（S3 走预签名 GET）。
      */
-    public FileDownloadUrlResp downloadUrl(String id, String source) {
+    public FileDownloadUrlResult downloadUrl(Long id, String source) {
         // 1. 解析 object_key（source=sys|biz）
         String objectKey = fileManageService.requireObjectKey(id, source);
-        FileDownloadUrlResp resp = new FileDownloadUrlResp();
+        FileDownloadUrlResult resp = new FileDownloadUrlResult();
         // 1.1 S3：public 直链否则 presign GET
         if (storageManager.isS3()) {
             if (storageManager.settings().isPublicAccess()) {
@@ -171,7 +171,7 @@ public class FileDownloadService {
         // 1. 优先 sys_file；2. sidecar；3. 二进制流
         SysFile row =
                 sysFileMapper.selectOne(
-                        new LambdaQueryWrapper<SysFile>().eq(SysFile::getObjectKey, key).last("LIMIT 1"));
+                        new LambdaQueryWrapper<SysFile>().eq(SysFile::getObjectKey, key));
         String contentType = row != null ? row.getContentType() : null;
         if (StrUtil.isBlank(contentType)) {
             contentType = metaStore.find(key).map(FileMeta::getContentType).orElse(null);
@@ -194,8 +194,7 @@ public class FileDownloadService {
                 sysFileMapper.selectOne(
                         new LambdaQueryWrapper<SysFile>()
                                 .select(SysFile::getOriginalName)
-                                .eq(SysFile::getObjectKey, key)
-                                .last("LIMIT 1"));
+                                .eq(SysFile::getObjectKey, key));
         if (row != null && StrUtil.isNotBlank(row.getOriginalName())) {
             return row.getOriginalName();
         }

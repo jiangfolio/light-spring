@@ -3,17 +3,16 @@ package io.github.jiangbyte.light.system.modular.org.controller;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.page.PageResult;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.common.response.IdResp;
-import io.github.jiangbyte.light.common.response.IdsReq;
-import io.github.jiangbyte.light.common.response.ItemsResp;
+import io.github.jiangbyte.light.common.response.IdsParam;
+import io.github.jiangbyte.light.common.response.ItemsResult;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.modular.org.dto.OrgCreateReq;
-import io.github.jiangbyte.light.system.modular.org.dto.OrgDetailQuery;
-import io.github.jiangbyte.light.system.modular.org.dto.OrgItem;
-import io.github.jiangbyte.light.system.modular.org.dto.OrgNode;
-import io.github.jiangbyte.light.system.modular.org.dto.OrgPageQuery;
-import io.github.jiangbyte.light.system.modular.org.dto.OrgTreeQuery;
-import io.github.jiangbyte.light.system.modular.org.dto.OrgUpdateReq;
+import io.github.jiangbyte.light.system.modular.org.param.OrgCreateParam;
+import io.github.jiangbyte.light.system.modular.org.param.OrgDetailParam;
+import io.github.jiangbyte.light.system.modular.org.result.OrgResult;
+import io.github.jiangbyte.light.system.modular.org.result.OrgNodeResult;
+import io.github.jiangbyte.light.system.modular.org.param.OrgPageParam;
+import io.github.jiangbyte.light.system.modular.org.param.OrgTreeParam;
+import io.github.jiangbyte.light.system.modular.org.param.OrgUpdateParam;
 import io.github.jiangbyte.light.system.modular.org.service.OrgService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -38,8 +37,9 @@ public class OrgController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_ORG_CREATE, type = "system")
     @PostMapping("/create")
-    public ApiResponse<IdResp> create(@RequestBody @Valid OrgCreateReq req) {
-        return ApiResponse.ok(orgService.create(req));
+    public ApiResponse<Void> create(@RequestBody @Valid OrgCreateParam req) {
+        orgService.create(req);
+        return ApiResponse.ok();
     }
 
     /**
@@ -47,7 +47,7 @@ public class OrgController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_ORG_DELETE, type = "system")
     @PostMapping("/delete")
-    public ApiResponse<Void> delete(@RequestBody @Valid IdsReq req) {
+    public ApiResponse<Void> delete(@RequestBody @Valid IdsParam req) {
         orgService.delete(req);
         return ApiResponse.ok();
     }
@@ -57,7 +57,7 @@ public class OrgController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_ORG_DETAIL, type = "system")
     @GetMapping("/detail")
-    public ApiResponse<OrgItem> detail(OrgDetailQuery query) {
+    public ApiResponse<OrgResult> detail(OrgDetailParam query) {
         return ApiResponse.ok(orgService.detail(query));
     }
 
@@ -66,7 +66,7 @@ public class OrgController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_ORG_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<OrgItem>> page(OrgPageQuery query) {
+    public ApiResponse<PageResult<OrgResult>> page(OrgPageParam query) {
         return ApiResponse.ok(orgService.page(query));
     }
 
@@ -75,8 +75,8 @@ public class OrgController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_ORG_TREE, type = "system")
     @GetMapping("/tree")
-    public ApiResponse<ItemsResp<OrgNode>> tree(OrgTreeQuery query) {
-        return ApiResponse.ok(ItemsResp.of(orgService.tree(query)));
+    public ApiResponse<ItemsResult<OrgNodeResult>> tree(OrgTreeParam query) {
+        return ApiResponse.ok(ItemsResult.of(orgService.tree(query)));
     }
 
     /**
@@ -84,7 +84,7 @@ public class OrgController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_ORG_UPDATE, type = "system")
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid OrgUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid OrgUpdateParam req) {
         orgService.update(req);
         return ApiResponse.ok();
     }

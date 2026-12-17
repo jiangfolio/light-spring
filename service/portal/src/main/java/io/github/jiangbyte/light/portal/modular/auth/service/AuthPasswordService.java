@@ -5,14 +5,15 @@ import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.BCrypt;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import io.github.jiangbyte.light.common.auth.SaTokenKits;
 import io.github.jiangbyte.light.common.crypto.Sm2PasswordCipher;
 import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.portal.core.config.PortalConfig;
-import io.github.jiangbyte.light.portal.modular.auth.dto.ChangePasswordReq;
-import io.github.jiangbyte.light.portal.modular.auth.dto.ForgotResetReq;
-import io.github.jiangbyte.light.portal.modular.auth.dto.ForgotSendCodeReq;
+import io.github.jiangbyte.light.portal.modular.auth.param.ChangePasswordParam;
+import io.github.jiangbyte.light.portal.modular.auth.param.ForgotResetParam;
+import io.github.jiangbyte.light.portal.modular.auth.param.ForgotSendCodeParam;
 import io.github.jiangbyte.light.portal.modular.auth.model.CaptchaVerifier;
 import io.github.jiangbyte.light.portal.modular.biz.user.entity.BizPasswordHistory;
 import io.github.jiangbyte.light.portal.modular.biz.user.entity.BizUser;
@@ -86,7 +87,7 @@ public class AuthPasswordService {
      * 修改密码：校验原密码 + 新密码策略 + 历史不复用，成功后全端强退。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void change(ChangePasswordReq req) {
+    public void change(ChangePasswordParam req) {
         // 1. 解密新旧密码（SM2）
         String oldPlain = sm2PasswordCipher.decryptPassword(req.getOldPassword());
         String newPlain = sm2PasswordCipher.decryptPassword(req.getNewPassword());
@@ -117,7 +118,7 @@ public class AuthPasswordService {
     /**
      * 忘记密码-发送重置链接（公开；未绑定邮箱静默成功，避免账号枚举）。
      */
-    public void forgotSendCode(ForgotSendCodeReq req) {
+    public void forgotSendCode(ForgotSendCodeParam req) {
         // 1. 图形验证码必校验（一次性，防刷）
         captchaVerifier.require(req.getCaptchaId(), req.getCaptchaCode());
         // 2. 邮箱格式校验（小写归一）
@@ -163,7 +164,7 @@ public class AuthPasswordService {
      * 忘记密码-凭令牌重置：一次性消费令牌，校验策略与历史后落库并全端强退。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void forgotReset(ForgotResetReq req) {
+    public void forgotReset(ForgotResetParam req) {
         // 1. 令牌必填并一次性消费
         String token = StrUtil.trimToEmpty(req.getToken());
         if (StrUtil.isBlank(token)) {
@@ -204,12 +205,14 @@ public class AuthPasswordService {
         int count = readHistoryCount();
         // 2. 拉取最近 N 条历史哈希，逐一比对命中即拒绝
         List<BizPasswordHistory> rows =
-                bizPasswordHistoryMapper.selectList(
-                        new LambdaQueryWrapper<BizPasswordHistory>()
-                                .eq(BizPasswordHistory::getUserId, userId)
-                                .orderByDesc(BizPasswordHistory::getCreatedAt)
-                                .orderByDesc(BizPasswordHistory::getId)
-                                .last("LIMIT " + count));
+                bizPasswordHistoryMapper
+                        .selectPage(
+                                new Page<>(1, count, false),
+                                new LambdaQueryWrapper<BizPasswordHistory>()
+                                        .eq(BizPasswordHistory::getUserId, userId)
+                                        .orderByDesc(BizPasswordHistory::getCreatedAt)
+                                        .orderByDesc(BizPasswordHistory::getId))
+                        .getRecords();
         for (BizPasswordHistory row : rows) {
             if (BCrypt.checkpw(newPlain, row.getPasswordHash())) {
                 throw BizException.badRequest("新密码不能与最近使用过的密码相同");

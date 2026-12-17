@@ -1,12 +1,12 @@
 package io.github.jiangbyte.light.system.modular.auth.controller;
 
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.system.modular.auth.dto.CaptchaResp;
-import io.github.jiangbyte.light.system.modular.auth.dto.LoginReq;
-import io.github.jiangbyte.light.system.modular.auth.dto.LoginResp;
-import io.github.jiangbyte.light.system.modular.auth.dto.PublicKeyResp;
-import io.github.jiangbyte.light.system.modular.auth.dto.ReauthReq;
-import io.github.jiangbyte.light.system.modular.auth.dto.ReauthResp;
+import io.github.jiangbyte.light.system.modular.auth.result.CaptchaResult;
+import io.github.jiangbyte.light.system.modular.auth.param.LoginParam;
+import io.github.jiangbyte.light.system.modular.auth.result.LoginResult;
+import io.github.jiangbyte.light.system.modular.auth.result.PublicKeyResult;
+import io.github.jiangbyte.light.system.modular.auth.param.ReauthParam;
+import io.github.jiangbyte.light.system.modular.auth.result.ReauthResult;
 import io.github.jiangbyte.light.system.modular.auth.service.AuthSessionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +30,7 @@ public class AuthSessionController {
      * 认证-获取图形验证码（公开）。
      */
     @GetMapping("/captcha")
-    public ApiResponse<CaptchaResp> captcha() {
+    public ApiResponse<CaptchaResult> captcha() {
         return ApiResponse.ok(authSessionService.captcha());
     }
 
@@ -38,7 +38,7 @@ public class AuthSessionController {
      * 认证-登录（公开）。
      */
     @PostMapping("/login")
-    public ApiResponse<LoginResp> login(@RequestBody @Valid LoginReq req) {
+    public ApiResponse<LoginResult> login(@RequestBody @Valid LoginParam req) {
         return ApiResponse.ok(authSessionService.login(req));
     }
 
@@ -55,7 +55,7 @@ public class AuthSessionController {
      * 认证-获取国密公钥（公开）。
      */
     @GetMapping("/public/key")
-    public ApiResponse<PublicKeyResp> publicKey() {
+    public ApiResponse<PublicKeyResult> publicKey() {
         return ApiResponse.ok(authSessionService.publicKey());
     }
 
@@ -63,7 +63,7 @@ public class AuthSessionController {
      * 认证-二次确认（密码）。
      */
     @PostMapping("/reauth")
-    public ApiResponse<ReauthResp> reauth(@RequestBody @Valid ReauthReq req) {
+    public ApiResponse<ReauthResult> reauth(@RequestBody @Valid ReauthParam req) {
         return ApiResponse.ok(authSessionService.reauth(req));
     }
 }

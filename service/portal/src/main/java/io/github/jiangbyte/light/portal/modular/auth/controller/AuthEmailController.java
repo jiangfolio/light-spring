@@ -3,9 +3,9 @@ package io.github.jiangbyte.light.portal.modular.auth.controller;
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.portal.modular.auth.dto.BindEmailConfirmReq;
-import io.github.jiangbyte.light.portal.modular.auth.dto.BindEmailSendReq;
-import io.github.jiangbyte.light.portal.modular.auth.dto.SendEmailCodeReq;
+import io.github.jiangbyte.light.portal.modular.auth.param.BindEmailConfirmParam;
+import io.github.jiangbyte.light.portal.modular.auth.param.BindEmailSendParam;
+import io.github.jiangbyte.light.portal.modular.auth.param.SendEmailCodeParam;
 import io.github.jiangbyte.light.portal.modular.auth.service.AuthEmailService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,7 +28,7 @@ public class AuthEmailController {
      */
     @SaIgnore
     @PostMapping("/send/code")
-    public ApiResponse<Void> sendCode(@RequestBody SendEmailCodeReq req) {
+    public ApiResponse<Void> sendCode(@RequestBody SendEmailCodeParam req) {
         authEmailService.sendLoginCode(req);
         return ApiResponse.ok();
     }
@@ -38,7 +38,7 @@ public class AuthEmailController {
      */
     @SaCheckLogin(type = "portal")
     @PostMapping("/bind/send/code")
-    public ApiResponse<Void> bindSendCode(@RequestBody BindEmailSendReq req) {
+    public ApiResponse<Void> bindSendCode(@RequestBody BindEmailSendParam req) {
         authEmailService.sendBindCode(req);
         return ApiResponse.ok();
     }
@@ -48,7 +48,7 @@ public class AuthEmailController {
      */
     @SaCheckLogin(type = "portal")
     @PostMapping("/bind/confirm")
-    public ApiResponse<Void> bindConfirm(@RequestBody BindEmailConfirmReq req) {
+    public ApiResponse<Void> bindConfirm(@RequestBody BindEmailConfirmParam req) {
         authEmailService.confirmBind(req);
         return ApiResponse.ok();
     }

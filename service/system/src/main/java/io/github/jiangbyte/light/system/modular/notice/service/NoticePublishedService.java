@@ -4,12 +4,11 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageQuery;
+import io.github.jiangbyte.light.common.page.PageParam;
 import io.github.jiangbyte.light.common.page.PageResult;
-import io.github.jiangbyte.light.common.util.IdUtil;
-import io.github.jiangbyte.light.system.modular.notice.dto.NoticeDetailQuery;
-import io.github.jiangbyte.light.system.modular.notice.dto.NoticeInfo;
-import io.github.jiangbyte.light.system.modular.notice.dto.NoticePublishedPageQuery;
+import io.github.jiangbyte.light.system.modular.notice.param.NoticeDetailParam;
+import io.github.jiangbyte.light.system.modular.notice.result.NoticeResult;
+import io.github.jiangbyte.light.system.modular.notice.param.NoticePublishedPageParam;
 import io.github.jiangbyte.light.system.modular.notice.entity.SysNotice;
 import io.github.jiangbyte.light.system.modular.notice.mapper.SysNoticeMapper;
 import lombok.RequiredArgsConstructor;
@@ -28,9 +27,9 @@ public class NoticePublishedService {
     /**
      * 已发布公告详情（非已发布按不存在处理；屏蔽操作人 ID）。
      */
-    public NoticeInfo detail(NoticeDetailQuery query) {
+    public NoticeResult detail(NoticeDetailParam query) {
         // 1. 取公告并校验为已发布
-        long id = IdUtil.requireLong(query.getId(), "id");
+        long id = query.getId();
         SysNotice notice = noticeMapper.selectById(id);
         if (notice == null || notice.getStatus() == null || notice.getStatus() != 1) {
             throw BizException.of(404, "公告不存在");
@@ -41,14 +40,14 @@ public class NoticePublishedService {
     /**
      * 已发布公告分页（固定 status=1；side 缺省 admin；排序 sort 升序 + 发布时间倒序）。
      */
-    public PageResult<NoticeInfo> page(NoticePublishedPageQuery query) {
+    public PageResult<NoticeResult> page(NoticePublishedPageParam query) {
         // 1. 解析分页参数
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. side 缺省 admin（对齐 gozero），type 枚举校验
         String side = StrUtil.blankToDefault(StrUtil.trimToEmpty(query.getSide()), "admin");
         Integer type = null;
-        if (StrUtil.isNotBlank(query.getType())) {
-            int t = IdUtil.toInt(query.getType(), "type", 1);
+        if (query.getType() != null) {
+            int t = (query.getType() == null ? 1 : query.getType());
             if (t != 1 && t != 2) {
                 throw BizException.badRequest("类型无效");
             }
@@ -72,4 +71,5 @@ public class NoticePublishedService {
                 page.pageSize(),
                 result.getTotal());
     }
+
 }

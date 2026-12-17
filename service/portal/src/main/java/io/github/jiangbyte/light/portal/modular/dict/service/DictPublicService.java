@@ -3,9 +3,9 @@ package io.github.jiangbyte.light.portal.modular.dict.service;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.portal.modular.dict.convert.DictPublicConvert;
-import io.github.jiangbyte.light.portal.modular.dict.dto.DictByCodeItem;
-import io.github.jiangbyte.light.portal.modular.dict.dto.DictByCodeResp;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.portal.modular.dict.result.DictByCodeItemResult;
+import io.github.jiangbyte.light.portal.modular.dict.result.DictByCodeResult;
 import io.github.jiangbyte.light.portal.modular.dict.entity.SysDict;
 import io.github.jiangbyte.light.portal.modular.dict.mapper.SysDictMapper;
 
@@ -22,12 +22,10 @@ import org.springframework.stereotype.Service;
 public class DictPublicService {
 
     private final SysDictMapper sysDictMapper;
-    private final DictPublicConvert dictPublicConvert;
-
     /**
      * 按字典编码查询启用项。
      */
-    public DictByCodeResp byCode(String dictCode) {
+    public DictByCodeResult byCode(String dictCode) {
         // 1. 编码必填校验
         if (StrUtil.isBlank(dictCode)) {
             throw BizException.badRequest("dict_code 不能为空");
@@ -41,9 +39,10 @@ public class DictPublicService {
                                 .gt(SysDict::getParentId, 0)
                                 .orderByAsc(SysDict::getSort)
                                 .orderByAsc(SysDict::getCreatedAt));
-        // 3. MapStruct 组装精简选项条目
-        List<DictByCodeItem> items = rows.stream().map(dictPublicConvert::toItem).toList();
-        DictByCodeResp resp = new DictByCodeResp();
+        // 3. 拷贝精简选项字段
+        List<DictByCodeItemResult> items =
+                rows.stream().map(row -> BeanUtil.toBean(row, DictByCodeItemResult.class)).toList();
+        DictByCodeResult resp = new DictByCodeResult();
         resp.setItems(items);
         return resp;
     }

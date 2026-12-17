@@ -6,9 +6,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.github.jiangbyte.light.common.auth.LoginTypes;
 import io.github.jiangbyte.light.common.auth.SaTokenKits;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.portal.modular.auth.dto.BindEmailConfirmReq;
-import io.github.jiangbyte.light.portal.modular.auth.dto.BindEmailSendReq;
-import io.github.jiangbyte.light.portal.modular.auth.dto.SendEmailCodeReq;
+import io.github.jiangbyte.light.portal.modular.auth.param.BindEmailConfirmParam;
+import io.github.jiangbyte.light.portal.modular.auth.param.BindEmailSendParam;
+import io.github.jiangbyte.light.portal.modular.auth.param.SendEmailCodeParam;
 import io.github.jiangbyte.light.portal.modular.auth.model.CaptchaVerifier;
 import io.github.jiangbyte.light.portal.modular.biz.user.entity.BizUser;
 import io.github.jiangbyte.light.portal.modular.biz.user.mapper.BizUserMapper;
@@ -77,7 +77,7 @@ public class AuthEmailService {
     /**
      * 发送邮箱登录验证码（公开接口；未绑定邮箱静默成功，避免账号枚举）。
      */
-    public void sendLoginCode(SendEmailCodeReq req) {
+    public void sendLoginCode(SendEmailCodeParam req) {
         // 1. 图形验证码必校验（一次性，防刷）
         captchaVerifier.require(req.getCaptchaId(), req.getCaptchaCode());
         // 2. 邮箱格式校验
@@ -99,7 +99,7 @@ public class AuthEmailService {
     /**
      * 发送绑定邮箱验证码（需登录；邮箱被他人占用直接拒绝）。
      */
-    public void sendBindCode(BindEmailSendReq req) {
+    public void sendBindCode(BindEmailSendParam req) {
         // 1. 图形验证码必校验
         captchaVerifier.require(req.getCaptchaId(), req.getCaptchaCode());
         // 2. 邮箱格式校验
@@ -122,7 +122,7 @@ public class AuthEmailService {
     /**
      * 确认绑定邮箱：一次性校验验证码后落库（唯一键兜底并发占用）。
      */
-    public void confirmBind(BindEmailConfirmReq req) {
+    public void confirmBind(BindEmailConfirmParam req) {
         // 1. 邮箱格式与验证码必填
         String email = requireEmail(req.getEmail());
         requireEmailChannel(req.getChannel());

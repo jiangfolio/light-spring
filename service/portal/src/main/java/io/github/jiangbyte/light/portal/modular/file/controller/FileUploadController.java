@@ -2,15 +2,15 @@ package io.github.jiangbyte.light.portal.modular.file.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.portal.modular.file.dto.FilePutPartResp;
-import io.github.jiangbyte.light.portal.modular.file.dto.FileUploadAbortReq;
-import io.github.jiangbyte.light.portal.modular.file.dto.FileUploadCompleteReq;
-import io.github.jiangbyte.light.portal.modular.file.dto.FileUploadCompleteResp;
-import io.github.jiangbyte.light.portal.modular.file.dto.FileUploadInitReq;
-import io.github.jiangbyte.light.portal.modular.file.dto.FileUploadInitResp;
-import io.github.jiangbyte.light.portal.modular.file.dto.FileUploadPartUrlReq;
-import io.github.jiangbyte.light.portal.modular.file.dto.FileUploadPartUrlResp;
-import io.github.jiangbyte.light.portal.modular.file.dto.FileUploadPartsResp;
+import io.github.jiangbyte.light.portal.modular.file.result.FilePutPartResult;
+import io.github.jiangbyte.light.portal.modular.file.param.FileUploadAbortParam;
+import io.github.jiangbyte.light.portal.modular.file.param.FileUploadCompleteParam;
+import io.github.jiangbyte.light.portal.modular.file.result.FileUploadCompleteResult;
+import io.github.jiangbyte.light.portal.modular.file.param.FileUploadInitParam;
+import io.github.jiangbyte.light.portal.modular.file.result.FileUploadInitResult;
+import io.github.jiangbyte.light.portal.modular.file.param.FileUploadPartUrlParam;
+import io.github.jiangbyte.light.portal.modular.file.result.FileUploadPartUrlResult;
+import io.github.jiangbyte.light.portal.modular.file.result.FileUploadPartsResult;
 import io.github.jiangbyte.light.portal.modular.file.service.FileUploadService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,7 +36,7 @@ public class FileUploadController {
      * POST /api/v1/file/upload/init：初始化分片上传。
      */
     @PostMapping("/init")
-    public ApiResponse<FileUploadInitResp> init(@RequestBody FileUploadInitReq req) {
+    public ApiResponse<FileUploadInitResult> init(@RequestBody FileUploadInitParam req) {
         return ApiResponse.ok(fileUploadService.init(req));
     }
 
@@ -44,7 +44,7 @@ public class FileUploadController {
      * POST /api/v1/file/upload/abort：取消分片上传。
      */
     @PostMapping("/abort")
-    public ApiResponse<Void> abort(@RequestBody FileUploadAbortReq req) {
+    public ApiResponse<Void> abort(@RequestBody FileUploadAbortParam req) {
         fileUploadService.abort(req);
         return ApiResponse.ok();
     }
@@ -53,7 +53,7 @@ public class FileUploadController {
      * POST /api/v1/file/upload/complete：完成分片上传。
      */
     @PostMapping("/complete")
-    public ApiResponse<FileUploadCompleteResp> complete(@RequestBody FileUploadCompleteReq req) {
+    public ApiResponse<FileUploadCompleteResult> complete(@RequestBody FileUploadCompleteParam req) {
         return ApiResponse.ok(fileUploadService.complete(req));
     }
 
@@ -61,7 +61,7 @@ public class FileUploadController {
      * PUT /api/v1/file/upload/part：直传分片（请求体为二进制）。
      */
     @PutMapping("/part")
-    public ApiResponse<FilePutPartResp> putPart(
+    public ApiResponse<FilePutPartResult> putPart(
             @RequestParam(name = "key") String key,
             @RequestParam(name = "upload_id") String uploadId,
             @RequestParam(name = "part_number") String partNumber,
@@ -73,7 +73,7 @@ public class FileUploadController {
      * POST /api/v1/file/upload/part/url：获取分片签名上传 URL。
      */
     @PostMapping("/part/url")
-    public ApiResponse<FileUploadPartUrlResp> partUrl(@RequestBody FileUploadPartUrlReq req) {
+    public ApiResponse<FileUploadPartUrlResult> partUrl(@RequestBody FileUploadPartUrlParam req) {
         return ApiResponse.ok(fileUploadService.partUrl(req));
     }
 
@@ -81,7 +81,7 @@ public class FileUploadController {
      * GET /api/v1/file/upload/parts：已上传分片列表。
      */
     @GetMapping("/parts")
-    public ApiResponse<FileUploadPartsResp> parts(
+    public ApiResponse<FileUploadPartsResult> parts(
             @RequestParam(name = "object_key") String objectKey,
             @RequestParam(name = "upload_id") String uploadId) {
         return ApiResponse.ok(fileUploadService.listParts(objectKey, uploadId));

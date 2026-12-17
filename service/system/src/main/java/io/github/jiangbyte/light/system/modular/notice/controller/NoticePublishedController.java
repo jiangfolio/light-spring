@@ -2,9 +2,9 @@ package io.github.jiangbyte.light.system.modular.notice.controller;
 
 import io.github.jiangbyte.light.common.page.PageResult;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.system.modular.notice.dto.NoticeDetailQuery;
-import io.github.jiangbyte.light.system.modular.notice.dto.NoticeInfo;
-import io.github.jiangbyte.light.system.modular.notice.dto.NoticePublishedPageQuery;
+import io.github.jiangbyte.light.system.modular.notice.param.NoticeDetailParam;
+import io.github.jiangbyte.light.system.modular.notice.result.NoticeResult;
+import io.github.jiangbyte.light.system.modular.notice.param.NoticePublishedPageParam;
 import io.github.jiangbyte.light.system.modular.notice.service.NoticePublishedService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,7 +25,7 @@ public class NoticePublishedController {
      * 公告-已发布公告详情。
      */
     @GetMapping("/detail")
-    public ApiResponse<NoticeInfo> detail(NoticeDetailQuery query) {
+    public ApiResponse<NoticeResult> detail(NoticeDetailParam query) {
         return ApiResponse.ok(noticePublishedService.detail(query));
     }
 
@@ -33,7 +33,7 @@ public class NoticePublishedController {
      * 公告-已发布公告分页。
      */
     @GetMapping("/page")
-    public ApiResponse<PageResult<NoticeInfo>> page(NoticePublishedPageQuery query) {
+    public ApiResponse<PageResult<NoticeResult>> page(NoticePublishedPageParam query) {
         return ApiResponse.ok(noticePublishedService.page(query));
     }
 }

@@ -6,9 +6,9 @@ import io.github.jiangbyte.light.common.auth.SaTokenKits;
 import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.portal.modular.biz.user.entity.BizUser;
 import io.github.jiangbyte.light.portal.modular.biz.user.mapper.BizUserMapper;
-import io.github.jiangbyte.light.portal.modular.profile.convert.ProfileConvert;
-import io.github.jiangbyte.light.portal.modular.profile.dto.MeResp;
-import io.github.jiangbyte.light.portal.modular.profile.dto.ProfileUpdateReq;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.portal.modular.profile.result.MeResult;
+import io.github.jiangbyte.light.portal.modular.profile.param.ProfileUpdateParam;
 
 import java.time.LocalDateTime;
 
@@ -28,22 +28,24 @@ public class ProfileManageService {
     private static final int NICKNAME_MAX = 64;
 
     private final BizUserMapper bizUserMapper;
-    private final ProfileConvert profileConvert;
 
     /**
      * 当前登录用户信息。
      */
-    public MeResp me() {
+    public MeResult me() {
         // 1. 取当前登录用户，缺失 404（对齐 gozero）
         BizUser user = requireCurrentUser();
-        // 2. MapStruct 组装出站响应（数字字符串 / 空串约定）
-        return profileConvert.toMe(user);
+        // 2. 拷贝出站字段，头像/邮箱空串约定
+        MeResult resp = BeanUtil.toBean(user, MeResult.class);
+        resp.setAvatar(StrUtil.blankToDefault(user.getAvatar(), ""));
+        resp.setEmail(user.getEmail() == null ? "" : user.getEmail());
+        return resp;
     }
 
     /**
      * 更新当前用户昵称：去空白、非空、上限 64 码点、未变化短路。
      */
-    public void update(ProfileUpdateReq req) {
+    public void update(ProfileUpdateParam req) {
         // 1. 昵称必填、去空白并按码点校验长度
         String nickname = req == null ? "" : StrUtil.trimToEmpty(req.getNickname());
         if (StrUtil.isBlank(nickname)) {

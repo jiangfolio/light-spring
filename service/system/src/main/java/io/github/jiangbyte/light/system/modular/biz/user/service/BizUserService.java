@@ -1,5 +1,7 @@
 package io.github.jiangbyte.light.system.modular.biz.user.service;
 
+import java.util.Objects;
+
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -8,20 +10,18 @@ import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.crypto.Sm2PasswordCipher;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageQuery;
+import io.github.jiangbyte.light.common.page.PageParam;
 import io.github.jiangbyte.light.common.page.PageResult;
-import io.github.jiangbyte.light.common.response.IdResp;
-import io.github.jiangbyte.light.common.response.IdsReq;
-import io.github.jiangbyte.light.common.util.IdUtil;
+import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.support.AppConfigSupport;
 import io.github.jiangbyte.light.system.core.support.PasswordSupport;
-import io.github.jiangbyte.light.system.modular.biz.user.convert.BizUserConvert;
-import io.github.jiangbyte.light.system.modular.biz.user.dto.BizUserCreateReq;
-import io.github.jiangbyte.light.system.modular.biz.user.dto.BizUserDetailQuery;
-import io.github.jiangbyte.light.system.modular.biz.user.dto.BizUserItem;
-import io.github.jiangbyte.light.system.modular.biz.user.dto.BizUserPageQuery;
-import io.github.jiangbyte.light.system.modular.biz.user.dto.BizUserUnlockReq;
-import io.github.jiangbyte.light.system.modular.biz.user.dto.BizUserUpdateReq;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.modular.biz.user.param.BizUserCreateParam;
+import io.github.jiangbyte.light.system.modular.biz.user.param.BizUserDetailParam;
+import io.github.jiangbyte.light.system.modular.biz.user.result.BizUserResult;
+import io.github.jiangbyte.light.system.modular.biz.user.param.BizUserPageParam;
+import io.github.jiangbyte.light.system.modular.biz.user.param.BizUserUnlockParam;
+import io.github.jiangbyte.light.system.modular.biz.user.param.BizUserUpdateParam;
 import io.github.jiangbyte.light.system.modular.biz.user.entity.BizPasswordHistory;
 import io.github.jiangbyte.light.system.modular.biz.user.entity.BizUser;
 import io.github.jiangbyte.light.system.modular.biz.user.mapper.BizPasswordHistoryMapper;
@@ -53,12 +53,11 @@ public class BizUserService {
     private final Sm2PasswordCipher pwdCipher;
     private final PasswordSupport passwordSupport;
     private final AppConfigSupport appConfig;
-    private final BizUserConvert bizUserConvert;
 
     /**
      * 创建门户用户：用户名唯一 + 密码策略，置强制改密。
      */
-    public IdResp create(BizUserCreateReq req) {
+    public void create(BizUserCreateParam req) {
         // 1. 校验用户名格式与唯一
         String username = req.getUsername().trim();
         if (!USERNAME_RE.matcher(username).matches()) {
@@ -74,7 +73,7 @@ public class BizUserService {
         user.setUsername(username);
         user.setPasswordHash(passwordSupport.hash(plain));
         user.setNickname(StrUtil.blankToDefault(req.getNickname(), ""));
-        user.setStatus(IdUtil.toInt(req.getStatus(), "status", 1));
+        user.setStatus((req.getStatus() == null ? 1 : req.getStatus()));
         user.setFailCount(0);
         user.setPasswordChangedAt(LocalDateTime.now());
         user.setMustChangePassword(1);
@@ -83,16 +82,15 @@ public class BizUserService {
         bizUserMapper.insert(user);
         checkBizHistoryAndSave(user.getId(), null, plain);
         AuditSummary.set("创建门户用户「" + username + "」");
-        return IdResp.of(user.getId());
     }
 
     /**
      * 删除门户用户：清密码历史后删行。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void delete(IdsReq req) {
+    public void delete(IdsParam req) {
         // 1. 去重 + 上限 100 并校验存在性
-        List<Long> ids = IdUtil.parseIds(req.getIds(), Integer.MAX_VALUE);
+        List<Long> ids = req.getIds();
         if (ids.isEmpty()) {
             throw BizException.badRequest("缺少 ids");
         }
@@ -119,35 +117,35 @@ public class BizUserService {
     /**
      * 门户用户详情。
      */
-    public BizUserItem detail(BizUserDetailQuery query) {
-        long id = IdUtil.requireLong(query.getId(), "id");
+    public BizUserResult detail(BizUserDetailParam query) {
+        long id = query.getId();
         BizUser user = bizUserMapper.selectById(id);
         if (user == null) {
             throw BizException.of(404, "用户不存在");
         }
-        return bizUserConvert.toItem(user);
+        return BeanUtil.toBean(user, BizUserResult.class);
     }
 
     /**
      * 门户用户分页列表。
      */
-    public PageResult<BizUserItem> page(BizUserPageQuery query) {
+    public PageResult<BizUserResult> page(BizUserPageParam query) {
         // 1. 解析分页参数
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 组装过滤条件
         LambdaQueryWrapper<BizUser> wrapper =
                 new LambdaQueryWrapper<BizUser>()
                         .like(
                                 StrUtil.isNotBlank(query.getUsername()), BizUser::getUsername, query.getUsername())
                         .eq(
-                                StrUtil.isNotBlank(query.getStatus()),
+                                query.getStatus() != null,
                                 BizUser::getStatus,
-                                IdUtil.toInt(query.getStatus(), "status", 1))
+                                (query.getStatus() == null ? 1 : query.getStatus()))
                         .orderByDesc(BizUser::getCreatedAt);
         Page<BizUser> result =
                 bizUserMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(bizUserConvert::toItem).toList(),
+                result.getRecords().stream().map(row -> BeanUtil.toBean(row, BizUserResult.class)).toList(),
                 page.page(),
                 page.pageSize(),
                 result.getTotal());
@@ -156,9 +154,9 @@ public class BizUserService {
     /**
      * 解锁门户用户：清失败计数与锁定时间（显式置 NULL）。
      */
-    public void unlock(BizUserUnlockReq req) {
+    public void unlock(BizUserUnlockParam req) {
         // 1. 存在性校验
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         BizUser exist = bizUserMapper.selectById(id);
         if (exist == null) {
             throw BizException.of(404, "用户不存在");
@@ -179,9 +177,9 @@ public class BizUserService {
      * 更新门户用户：仅更新传入字段；改密走策略与历史；状态流转带锁定副作用。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void update(BizUserUpdateReq req) {
+    public void update(BizUserUpdateParam req) {
         // 1. 存在性校验
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         BizUser exist = bizUserMapper.selectById(id);
         if (exist == null) {
             throw BizException.of(404, "用户不存在");
@@ -197,7 +195,7 @@ public class BizUserService {
         }
         // 3. 主体字段更新（启用时清失败计数与锁定）
         Integer newStatus =
-                StrUtil.isBlank(req.getStatus()) ? null : IdUtil.toInt(req.getStatus(), "status", 1);
+                req.getStatus() == null ? null : (req.getStatus() == null ? 1 : req.getStatus());
         LambdaUpdateWrapper<BizUser> update =
                 new LambdaUpdateWrapper<BizUser>()
                         .eq(BizUser::getId, id)
@@ -246,11 +244,13 @@ public class BizUserService {
         int historyCount = Math.max(appConfig.getInt("auth.password_history_count", 5), 0);
         if (historyCount > 0) {
             List<BizPasswordHistory> rows =
-                    bizHistoryMapper.selectList(
-                            new LambdaQueryWrapper<BizPasswordHistory>()
-                                    .eq(BizPasswordHistory::getUserId, userId)
-                                    .orderByDesc(BizPasswordHistory::getId)
-                                    .last("LIMIT " + historyCount));
+                    bizHistoryMapper
+                            .selectPage(
+                                    new Page<>(1, historyCount, false),
+                                    new LambdaQueryWrapper<BizPasswordHistory>()
+                                            .eq(BizPasswordHistory::getUserId, userId)
+                                            .orderByDesc(BizPasswordHistory::getId))
+                            .getRecords();
             rows.forEach(row -> candidates.add(row.getPasswordHash()));
         }
         // 2. 逐条比对，命中即拒绝
@@ -274,12 +274,14 @@ public class BizUserService {
      */
     private void trimHistory(long userId, int keep) {
         List<BizPasswordHistory> newest =
-                bizHistoryMapper.selectList(
-                        new LambdaQueryWrapper<BizPasswordHistory>()
-                                .select(BizPasswordHistory::getId)
-                                .eq(BizPasswordHistory::getUserId, userId)
-                                .orderByDesc(BizPasswordHistory::getId)
-                                .last("LIMIT " + keep));
+                bizHistoryMapper
+                        .selectPage(
+                                new Page<>(1, keep, false),
+                                new LambdaQueryWrapper<BizPasswordHistory>()
+                                        .select(BizPasswordHistory::getId)
+                                        .eq(BizPasswordHistory::getUserId, userId)
+                                        .orderByDesc(BizPasswordHistory::getId))
+                        .getRecords();
         if (newest.isEmpty()) {
             return;
         }
@@ -298,4 +300,6 @@ public class BizUserService {
             throw BizException.badRequest("用户名已存在");
         }
     }
+
+
 }

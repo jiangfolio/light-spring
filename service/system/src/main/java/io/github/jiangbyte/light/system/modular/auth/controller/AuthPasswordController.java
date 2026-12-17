@@ -1,9 +1,9 @@
 package io.github.jiangbyte.light.system.modular.auth.controller;
 
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.system.modular.auth.dto.ChangePasswordReq;
-import io.github.jiangbyte.light.system.modular.auth.dto.ForgotResetReq;
-import io.github.jiangbyte.light.system.modular.auth.dto.ForgotSendCodeReq;
+import io.github.jiangbyte.light.system.modular.auth.param.ChangePasswordParam;
+import io.github.jiangbyte.light.system.modular.auth.param.ForgotResetParam;
+import io.github.jiangbyte.light.system.modular.auth.param.ForgotSendCodeParam;
 import io.github.jiangbyte.light.system.modular.auth.service.AuthPasswordService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ public class AuthPasswordController {
      * 修改密码。
      */
     @PostMapping("/change")
-    public ApiResponse<Void> change(@RequestBody @Valid ChangePasswordReq req) {
+    public ApiResponse<Void> change(@RequestBody @Valid ChangePasswordParam req) {
         authPasswordService.change(req);
         return ApiResponse.ok();
     }
@@ -35,7 +35,7 @@ public class AuthPasswordController {
      * 忘记密码-重置（公开）。
      */
     @PostMapping("/forgot/reset")
-    public ApiResponse<Void> forgotReset(@RequestBody @Valid ForgotResetReq req) {
+    public ApiResponse<Void> forgotReset(@RequestBody @Valid ForgotResetParam req) {
         authPasswordService.forgotReset(req);
         return ApiResponse.ok();
     }
@@ -44,7 +44,7 @@ public class AuthPasswordController {
      * 忘记密码-发送验证码（公开）。
      */
     @PostMapping("/forgot/send/code")
-    public ApiResponse<Void> forgotSendCode(@RequestBody @Valid ForgotSendCodeReq req) {
+    public ApiResponse<Void> forgotSendCode(@RequestBody @Valid ForgotSendCodeParam req) {
         authPasswordService.forgotSendCode(req);
         return ApiResponse.ok();
     }

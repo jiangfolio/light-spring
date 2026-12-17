@@ -2,7 +2,7 @@ package io.github.jiangbyte.light.portal.modular.dict.controller;
 
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.portal.modular.dict.dto.DictByCodeResp;
+import io.github.jiangbyte.light.portal.modular.dict.result.DictByCodeResult;
 import io.github.jiangbyte.light.portal.modular.dict.service.DictPublicService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,7 +25,7 @@ public class DictPublicController {
      */
     @SaIgnore
     @GetMapping("/by/code")
-    public ApiResponse<DictByCodeResp> byCode(@RequestParam(name = "dict_code") String dictCode) {
+    public ApiResponse<DictByCodeResult> byCode(@RequestParam(name = "dict_code") String dictCode) {
         return ApiResponse.ok(dictPublicService.byCode(dictCode));
     }
 }

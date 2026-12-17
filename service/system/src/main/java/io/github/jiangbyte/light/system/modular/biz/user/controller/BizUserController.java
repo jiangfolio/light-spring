@@ -3,15 +3,14 @@ package io.github.jiangbyte.light.system.modular.biz.user.controller;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.page.PageResult;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.common.response.IdResp;
-import io.github.jiangbyte.light.common.response.IdsReq;
+import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.modular.biz.user.dto.BizUserCreateReq;
-import io.github.jiangbyte.light.system.modular.biz.user.dto.BizUserDetailQuery;
-import io.github.jiangbyte.light.system.modular.biz.user.dto.BizUserItem;
-import io.github.jiangbyte.light.system.modular.biz.user.dto.BizUserPageQuery;
-import io.github.jiangbyte.light.system.modular.biz.user.dto.BizUserUnlockReq;
-import io.github.jiangbyte.light.system.modular.biz.user.dto.BizUserUpdateReq;
+import io.github.jiangbyte.light.system.modular.biz.user.param.BizUserCreateParam;
+import io.github.jiangbyte.light.system.modular.biz.user.param.BizUserDetailParam;
+import io.github.jiangbyte.light.system.modular.biz.user.result.BizUserResult;
+import io.github.jiangbyte.light.system.modular.biz.user.param.BizUserPageParam;
+import io.github.jiangbyte.light.system.modular.biz.user.param.BizUserUnlockParam;
+import io.github.jiangbyte.light.system.modular.biz.user.param.BizUserUpdateParam;
 import io.github.jiangbyte.light.system.modular.biz.user.service.BizUserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -36,8 +35,9 @@ public class BizUserController {
      */
     @SaCheckPermission(value = Perm.BIZ_USER_CREATE, type = "system")
     @PostMapping("/create")
-    public ApiResponse<IdResp> create(@RequestBody @Valid BizUserCreateReq req) {
-        return ApiResponse.ok(bizUserService.create(req));
+    public ApiResponse<Void> create(@RequestBody @Valid BizUserCreateParam req) {
+        bizUserService.create(req);
+        return ApiResponse.ok();
     }
 
     /**
@@ -45,7 +45,7 @@ public class BizUserController {
      */
     @SaCheckPermission(value = Perm.BIZ_USER_DELETE, type = "system")
     @PostMapping("/delete")
-    public ApiResponse<Void> delete(@RequestBody @Valid IdsReq req) {
+    public ApiResponse<Void> delete(@RequestBody @Valid IdsParam req) {
         bizUserService.delete(req);
         return ApiResponse.ok();
     }
@@ -55,7 +55,7 @@ public class BizUserController {
      */
     @SaCheckPermission(value = Perm.BIZ_USER_DETAIL, type = "system")
     @GetMapping("/detail")
-    public ApiResponse<BizUserItem> detail(BizUserDetailQuery query) {
+    public ApiResponse<BizUserResult> detail(BizUserDetailParam query) {
         return ApiResponse.ok(bizUserService.detail(query));
     }
 
@@ -64,7 +64,7 @@ public class BizUserController {
      */
     @SaCheckPermission(value = Perm.BIZ_USER_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<BizUserItem>> page(BizUserPageQuery query) {
+    public ApiResponse<PageResult<BizUserResult>> page(BizUserPageParam query) {
         return ApiResponse.ok(bizUserService.page(query));
     }
 
@@ -73,7 +73,7 @@ public class BizUserController {
      */
     @SaCheckPermission(value = Perm.BIZ_USER_UPDATE, type = "system")
     @PostMapping("/unlock")
-    public ApiResponse<Void> unlock(@RequestBody @Valid BizUserUnlockReq req) {
+    public ApiResponse<Void> unlock(@RequestBody @Valid BizUserUnlockParam req) {
         bizUserService.unlock(req);
         return ApiResponse.ok();
     }
@@ -83,7 +83,7 @@ public class BizUserController {
      */
     @SaCheckPermission(value = Perm.BIZ_USER_UPDATE, type = "system")
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid BizUserUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid BizUserUpdateParam req) {
         bizUserService.update(req);
         return ApiResponse.ok();
     }

@@ -3,14 +3,13 @@ package io.github.jiangbyte.light.system.modular.role.controller;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.page.PageResult;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.common.response.IdResp;
-import io.github.jiangbyte.light.common.response.IdsReq;
+import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.modular.role.dto.RoleCreateReq;
-import io.github.jiangbyte.light.system.modular.role.dto.RoleDetailQuery;
-import io.github.jiangbyte.light.system.modular.role.dto.RoleItem;
-import io.github.jiangbyte.light.system.modular.role.dto.RolePageQuery;
-import io.github.jiangbyte.light.system.modular.role.dto.RoleUpdateReq;
+import io.github.jiangbyte.light.system.modular.role.param.RoleCreateParam;
+import io.github.jiangbyte.light.system.modular.role.param.RoleDetailParam;
+import io.github.jiangbyte.light.system.modular.role.result.RoleResult;
+import io.github.jiangbyte.light.system.modular.role.param.RolePageParam;
+import io.github.jiangbyte.light.system.modular.role.param.RoleUpdateParam;
 import io.github.jiangbyte.light.system.modular.role.service.RoleService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,8 +34,9 @@ public class RoleController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_ROLE_CREATE, type = "system")
     @PostMapping("/create")
-    public ApiResponse<IdResp> create(@RequestBody @Valid RoleCreateReq req) {
-        return ApiResponse.ok(roleService.create(req));
+    public ApiResponse<Void> create(@RequestBody @Valid RoleCreateParam req) {
+        roleService.create(req);
+        return ApiResponse.ok();
     }
 
     /**
@@ -44,7 +44,7 @@ public class RoleController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_ROLE_DELETE, type = "system")
     @PostMapping("/delete")
-    public ApiResponse<Void> delete(@RequestBody @Valid IdsReq req) {
+    public ApiResponse<Void> delete(@RequestBody @Valid IdsParam req) {
         roleService.delete(req);
         return ApiResponse.ok();
     }
@@ -54,7 +54,7 @@ public class RoleController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_ROLE_DETAIL, type = "system")
     @GetMapping("/detail")
-    public ApiResponse<RoleItem> detail(RoleDetailQuery query) {
+    public ApiResponse<RoleResult> detail(RoleDetailParam query) {
         return ApiResponse.ok(roleService.detail(query));
     }
 
@@ -63,7 +63,7 @@ public class RoleController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_ROLE_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<RoleItem>> page(RolePageQuery query) {
+    public ApiResponse<PageResult<RoleResult>> page(RolePageParam query) {
         return ApiResponse.ok(roleService.page(query));
     }
 
@@ -72,7 +72,7 @@ public class RoleController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_ROLE_UPDATE, type = "system")
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid RoleUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid RoleUpdateParam req) {
         roleService.update(req);
         return ApiResponse.ok();
     }

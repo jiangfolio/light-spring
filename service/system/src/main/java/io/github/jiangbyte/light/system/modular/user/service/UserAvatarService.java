@@ -11,7 +11,7 @@ import io.github.jiangbyte.light.common.storage.ObjectKeys;
 import io.github.jiangbyte.light.common.storage.StorageManager;
 import io.github.jiangbyte.light.system.modular.file.entity.SysFile;
 import io.github.jiangbyte.light.system.modular.file.mapper.SysFileMapper;
-import io.github.jiangbyte.light.system.modular.user.dto.UserAvatarUpdateReq;
+import io.github.jiangbyte.light.system.modular.user.param.UserAvatarUpdateParam;
 import io.github.jiangbyte.light.system.modular.user.entity.SysUser;
 import io.github.jiangbyte.light.system.modular.user.mapper.SysUserMapper;
 
@@ -83,7 +83,7 @@ public class UserAvatarService {
                                         SysFile::getBizType,
                                         SysFile::getObjectKey)
                                 .eq(SysFile::getObjectKey, objectKey)
-                                .last("LIMIT 1"));
+                                );
         if (meta == null || !"avatar".equals(StrUtil.trimToEmpty(meta.getBizType()))) {
             throw BizException.of(404, "头像不存在");
         }
@@ -130,7 +130,7 @@ public class UserAvatarService {
     /**
      * 更新当前登录用户头像 object_key（本人上传且 biz_type=avatar）。
      */
-    public void update(UserAvatarUpdateReq req) {
+    public void update(UserAvatarUpdateParam req) {
         // 1. 规范化 key 并强制 sys/ 前缀（非法 → 400 头像 object_key 无效）
         String objectKey;
         try {
@@ -145,7 +145,7 @@ public class UserAvatarService {
         // 2. 校验文件归属：本人上传、biz_type=avatar、安全图片类型
         SysFile fileRow =
                 fileMapper.selectOne(
-                        new LambdaQueryWrapper<SysFile>().eq(SysFile::getObjectKey, objectKey).last("LIMIT 1"));
+                        new LambdaQueryWrapper<SysFile>().eq(SysFile::getObjectKey, objectKey));
         if (fileRow == null) {
             throw BizException.badRequest("头像文件不存在，请先上传");
         }
@@ -183,7 +183,7 @@ public class UserAvatarService {
                     fileMapper.selectOne(
                             new LambdaQueryWrapper<SysFile>()
                                     .eq(SysFile::getObjectKey, objectKey)
-                                    .last("LIMIT 1"));
+                                    );
             try {
                 if (storageManager.isS3()) {
                     storageManager.s3().delete(objectKey);

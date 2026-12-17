@@ -1,27 +1,27 @@
 package io.github.jiangbyte.light.system.modular.resource.service;
 
+import java.util.Objects;
+
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageQuery;
+import io.github.jiangbyte.light.common.page.PageParam;
 import io.github.jiangbyte.light.common.page.PageResult;
-import io.github.jiangbyte.light.common.response.IdResp;
-import io.github.jiangbyte.light.common.response.IdsReq;
-import io.github.jiangbyte.light.common.util.IdUtil;
+import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.perm.Perm;
 import io.github.jiangbyte.light.system.core.support.ProtectSupport;
 import io.github.jiangbyte.light.system.core.support.RbacCache;
-import io.github.jiangbyte.light.system.modular.resource.convert.ResourceConvert;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceCreateReq;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceDetailQuery;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceItem;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceListQuery;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceNode;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourcePageQuery;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceTreeQuery;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceUpdateReq;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.modular.resource.param.ResourceCreateParam;
+import io.github.jiangbyte.light.system.modular.resource.param.ResourceDetailParam;
+import io.github.jiangbyte.light.system.modular.resource.result.ResourceResult;
+import io.github.jiangbyte.light.system.modular.resource.param.ResourceListParam;
+import io.github.jiangbyte.light.system.modular.resource.result.ResourceNodeResult;
+import io.github.jiangbyte.light.system.modular.resource.param.ResourcePageParam;
+import io.github.jiangbyte.light.system.modular.resource.param.ResourceTreeParam;
+import io.github.jiangbyte.light.system.modular.resource.param.ResourceUpdateParam;
 import io.github.jiangbyte.light.system.modular.resource.entity.SysResource;
 import io.github.jiangbyte.light.system.modular.resource.mapper.SysResourceMapper;
 import io.github.jiangbyte.light.system.modular.role.entity.RelRoleResource;
@@ -50,14 +50,13 @@ public class ResourceService {
 
     private final SysResourceMapper resourceMapper;
     private final RelRoleResourceMapper roleResourceMapper;
-    private final ResourceConvert resourceConvert;
     private final ProtectSupport protectSupport;
     private final RbacCache rbacCache;
 
     /**
      * 创建资源：类型枚举、父级与权限码唯一性校验。
      */
-    public IdResp create(ResourceCreateReq req) {
+    public void create(ResourceCreateParam req) {
         // 1. 校验类型；按钮必须带权限码（对齐 gozero resource_create 校验）
         String type = req.getType().trim();
         assertType(type);
@@ -65,7 +64,7 @@ public class ResourceService {
             throw BizException.badRequest("按钮资源必须指定权限码");
         }
         // 2. 校验父资源存在（0 为根）
-        long parentId = IdUtil.toLong(req.getParentId(), "parent_id", 0);
+        long parentId = (req.getParentId() == null ? 0L : req.getParentId());
         if (parentId > 0 && resourceMapper.selectById(parentId) == null) {
             throw BizException.badRequest("父资源不存在");
         }
@@ -85,24 +84,23 @@ public class ResourceService {
         res.setRedirect(StrUtil.blankToDefault(req.getRedirect(), ""));
         res.setRouteName(StrUtil.blankToDefault(req.getRouteName(), ""));
         res.setIcon(StrUtil.blankToDefault(req.getIcon(), ""));
-        res.setHidden(IdUtil.toInt(req.getHidden(), "hidden", 0));
-        res.setKeepAlive(IdUtil.toInt(req.getKeepAlive(), "keep_alive", 0));
-        res.setAffix(IdUtil.toInt(req.getAffix(), "affix", 0));
-        res.setSort(IdUtil.toInt(req.getSort(), "sort", 0));
-        res.setStatus(IdUtil.toInt(req.getStatus(), "status", 1));
+        res.setHidden(req.getHidden() == null ? 0 : req.getHidden());
+        res.setKeepAlive(req.getKeepAlive() == null ? 0 : req.getKeepAlive());
+        res.setAffix(req.getAffix() == null ? 0 : req.getAffix());
+        res.setSort((req.getSort() == null ? 0 : req.getSort()));
+        res.setStatus((req.getStatus() == null ? 1 : req.getStatus()));
         res.setCreatedBy(operator);
         res.setUpdatedBy(operator);
         resourceMapper.insert(res);
-        return IdResp.of(res.getId());
     }
 
     /**
      * 删除资源：存在子节点则拒绝；级联清理角色绑定。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void delete(IdsReq req) {
+    public void delete(IdsParam req) {
         // 1. 解析并校验存在性
-        List<Long> ids = IdUtil.parseIds(req.getIds(), 1000);
+        List<Long> ids = req.getIds();
         if (ids.isEmpty()) {
             throw BizException.badRequest("缺少 ids");
         }
@@ -137,63 +135,63 @@ public class ResourceService {
     /**
      * 资源详情。
      */
-    public ResourceItem detail(ResourceDetailQuery query) {
+    public ResourceResult detail(ResourceDetailParam query) {
         // 1. 取资源
-        long id = IdUtil.requireLong(query.getId(), "id");
+        long id = query.getId();
         SysResource res = resourceMapper.selectById(id);
         if (res == null) {
             throw BizException.badRequest("资源不存在");
         }
-        return resourceConvert.toItem(res);
+        return toItem(res);
     }
 
     /**
      * 资源列表（业务有界：全量资源规模可控）。
      */
-    public List<ResourceItem> list(ResourceListQuery query) {
+    public List<ResourceResult> list(ResourceListParam query) {
         // 1. 组装过滤条件
         LambdaQueryWrapper<SysResource> wrapper =
                 new LambdaQueryWrapper<SysResource>()
                         .eq(
-                                StrUtil.isNotBlank(query.getParent_id()),
+                                query.getParent_id() != null,
                                 SysResource::getParentId,
-                                IdUtil.toLong(query.getParent_id(), "parent_id", 0))
-                        .eq(StrUtil.isNotBlank(query.getType()), SysResource::getType, query.getType())
+                                (query.getParent_id() == null ? 0L : query.getParent_id()))
+                        .eq(query.getType() != null, SysResource::getType, query.getType())
                         .like(StrUtil.isNotBlank(query.getName()), SysResource::getName, query.getName())
                         .eq(
-                                StrUtil.isNotBlank(query.getStatus()),
+                                query.getStatus() != null,
                                 SysResource::getStatus,
-                                IdUtil.toInt(query.getStatus(), "status", 1))
+                                (query.getStatus() == null ? 1 : query.getStatus()))
                         .orderByAsc(SysResource::getSort)
                         .orderByAsc(SysResource::getId);
-        return resourceMapper.selectList(wrapper).stream().map(resourceConvert::toItem).toList();
+        return resourceMapper.selectList(wrapper).stream().map(this::toItem).toList();
     }
 
     /**
      * 资源分页列表。
      */
-    public PageResult<ResourceItem> page(ResourcePageQuery query) {
+    public PageResult<ResourceResult> page(ResourcePageParam query) {
         // 1. 解析分页参数
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 组装过滤条件
         LambdaQueryWrapper<SysResource> wrapper =
                 new LambdaQueryWrapper<SysResource>()
                         .like(StrUtil.isNotBlank(query.getName()), SysResource::getName, query.getName())
-                        .eq(StrUtil.isNotBlank(query.getType()), SysResource::getType, query.getType())
+                        .eq(query.getType() != null, SysResource::getType, query.getType())
                         .eq(
-                                StrUtil.isNotBlank(query.getParent_id()),
+                                query.getParent_id() != null,
                                 SysResource::getParentId,
-                                IdUtil.toLong(query.getParent_id(), "parent_id", 0))
+                                (query.getParent_id() == null ? 0L : query.getParent_id()))
                         .eq(
-                                StrUtil.isNotBlank(query.getStatus()),
+                                query.getStatus() != null,
                                 SysResource::getStatus,
-                                IdUtil.toInt(query.getStatus(), "status", 1))
+                                (query.getStatus() == null ? 1 : query.getStatus()))
                         .orderByAsc(SysResource::getSort)
                         .orderByAsc(SysResource::getId);
         Page<SysResource> result =
                 resourceMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(resourceConvert::toItem).toList(),
+                result.getRecords().stream().map(this::toItem).toList(),
                 page.page(),
                 page.pageSize(),
                 result.getTotal());
@@ -202,7 +200,7 @@ public class ResourceService {
     /**
      * 资源树形列表。
      */
-    public List<ResourceNode> tree(ResourceTreeQuery query) {
+    public List<ResourceNodeResult> tree(ResourceTreeParam query) {
         // 1. 树接口不承载按钮；按钮按菜单 parent_id 通过 list 接口查询
         String type = StrUtil.trim(query.getType());
         if ("button".equals(type)) {
@@ -215,9 +213,9 @@ public class ResourceService {
                         .eq(StrUtil.isNotBlank(type), SysResource::getType, type)
                         .in(StrUtil.isBlank(type), SysResource::getType, TREE_TYPES)
                         .eq(
-                                StrUtil.isNotBlank(query.getStatus()),
+                                query.getStatus() != null,
                                 SysResource::getStatus,
-                                IdUtil.toInt(query.getStatus(), "status", 1))
+                                (query.getStatus() == null ? 1 : query.getStatus()))
                         .orderByAsc(SysResource::getSort)
                         .orderByAsc(SysResource::getId);
         List<SysResource> resources = resourceMapper.selectList(wrapper);
@@ -229,7 +227,7 @@ public class ResourceService {
                                         SysResource::getParentId, LinkedHashMap::new, Collectors.toList()));
         // 4. 父缺失的节点保留为根，不静默丢资源
         Set<Long> present = resources.stream().map(SysResource::getId).collect(Collectors.toSet());
-        List<ResourceNode> roots = new ArrayList<>();
+        List<ResourceNodeResult> roots = new ArrayList<>();
         for (SysResource res : resources) {
             if (res.getParentId() == 0 || !present.contains(res.getParentId())) {
                 roots.add(toNode(res, byParent));
@@ -241,22 +239,22 @@ public class ResourceService {
     /**
      * 更新资源：类型 / 权限码唯一性、父级不能为自身或后代。
      */
-    public void update(ResourceUpdateReq req) {
+    public void update(ResourceUpdateParam req) {
         // 1. 存在性校验
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         SysResource exist = resourceMapper.selectById(id);
         if (exist == null) {
             throw BizException.badRequest("资源不存在");
         }
         // 2. 类型与权限码校验
-        if (StrUtil.isNotBlank(req.getType())) {
+        if (req.getType() != null) {
             assertType(req.getType().trim());
         }
         if (StrUtil.isNotBlank(req.getPermCode())) {
             assertPermCodeFree(req.getPermCode(), id);
         }
         // 2.0 更新后若为按钮，必须有权限码（对齐 gozero resource_update）
-        String finalType = StrUtil.isNotBlank(req.getType()) ? req.getType().trim() : exist.getType();
+        String finalType = req.getType() != null ? req.getType().trim() : exist.getType();
         String finalPerm =
                 StrUtil.isNotBlank(req.getPermCode()) ? req.getPermCode().trim() : exist.getPermCode();
         if ("button".equals(finalType) && StrUtil.isBlank(finalPerm)) {
@@ -267,8 +265,8 @@ public class ResourceService {
         protectSupport.assertCanMutateResources(operator, List.of(id));
         protectSupport.assertCanSetPermCode(operator, req.getPermCode());
         // 3. 父级调整：不能为自身，且不能落入自己的子树
-        if (StrUtil.isNotBlank(req.getParentId())) {
-            long parentId = IdUtil.toLong(req.getParentId(), "parent_id", 0);
+        if (req.getParentId() != null) {
+            long parentId = (req.getParentId() == null ? 0L : req.getParentId());
             if (parentId == id) {
                 throw BizException.badRequest("父资源不能是自身");
             }
@@ -286,9 +284,9 @@ public class ResourceService {
         SysResource patch = new SysResource();
         patch.setId(id);
         patch.setParentId(
-                StrUtil.isBlank(req.getParentId())
+                req.getParentId() == null
                         ? null
-                        : IdUtil.toLong(req.getParentId(), "parent_id", 0));
+                        : (req.getParentId() == null ? 0L : req.getParentId()));
         patch.setName(StrUtil.blankToDefault(req.getName(), null));
         patch.setType(StrUtil.blankToDefault(req.getType(), null));
         patch.setPermCode(StrUtil.isBlank(req.getPermCode()) ? null : req.getPermCode().trim());
@@ -297,17 +295,12 @@ public class ResourceService {
         patch.setRedirect(StrUtil.blankToDefault(req.getRedirect(), null));
         patch.setRouteName(StrUtil.blankToDefault(req.getRouteName(), null));
         patch.setIcon(StrUtil.blankToDefault(req.getIcon(), null));
-        patch.setHidden(
-                StrUtil.isBlank(req.getHidden()) ? null : IdUtil.toInt(req.getHidden(), "hidden", 0));
-        patch.setKeepAlive(
-                StrUtil.isBlank(req.getKeepAlive())
-                        ? null
-                        : IdUtil.toInt(req.getKeepAlive(), "keep_alive", 0));
-        patch.setAffix(
-                StrUtil.isBlank(req.getAffix()) ? null : IdUtil.toInt(req.getAffix(), "affix", 0));
-        patch.setSort(StrUtil.isBlank(req.getSort()) ? null : IdUtil.toInt(req.getSort(), "sort", 0));
+        patch.setHidden(req.getHidden());
+        patch.setKeepAlive(req.getKeepAlive());
+        patch.setAffix(req.getAffix());
+        patch.setSort(req.getSort() == null ? null : (req.getSort() == null ? 0 : req.getSort()));
         patch.setStatus(
-                StrUtil.isBlank(req.getStatus()) ? null : IdUtil.toInt(req.getStatus(), "status", 1));
+                req.getStatus() == null ? null : (req.getStatus() == null ? 1 : req.getStatus()));
         patch.setUpdatedBy(CurrentUser.userId());
         resourceMapper.updateById(patch);
         // 资源权限码变更后失效绑定角色持有的用户缓存
@@ -358,11 +351,29 @@ public class ResourceService {
         return result;
     }
 
-    private ResourceNode toNode(SysResource res, Map<Long, List<SysResource>> byParent) {
-        // 1. 扁平字段交给 MapStruct
-        ResourceNode node = resourceConvert.toNode(res);
+    /**
+     * 资源实体 → 列表/详情 DTO（权限码空串占位）。
+     */
+    private ResourceResult toItem(SysResource res) {
+        ResourceResult item = BeanUtil.toBean(res, ResourceResult.class);
+        item.setPermCode(StrUtil.blankToDefault(res.getPermCode(), ""));
+        return item;
+    }
+
+    /**
+     * 资源实体 → 树节点扁平 DTO（children 由递归挂载）。
+     */
+    private ResourceNodeResult toResourceNode(SysResource res) {
+        ResourceNodeResult node = BeanUtil.toBean(res, ResourceNodeResult.class);
+        node.setPermCode(StrUtil.blankToDefault(res.getPermCode(), ""));
+        return node;
+    }
+
+    private ResourceNodeResult toNode(SysResource res, Map<Long, List<SysResource>> byParent) {
+        // 1. 拷贝扁平字段，权限码空串占位
+        ResourceNodeResult node = toResourceNode(res);
         // 2. 子节点递归挂载
-        List<ResourceNode> children = new ArrayList<>();
+        List<ResourceNodeResult> children = new ArrayList<>();
         for (SysResource child : byParent.getOrDefault(res.getId(), List.of())) {
             children.add(toNode(child, byParent));
         }

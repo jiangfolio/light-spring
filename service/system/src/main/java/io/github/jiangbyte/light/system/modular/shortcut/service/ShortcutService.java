@@ -1,24 +1,25 @@
 package io.github.jiangbyte.light.system.modular.shortcut.service;
 
+import java.util.Objects;
+
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.response.IdResp;
-import io.github.jiangbyte.light.common.response.IdsReq;
-import io.github.jiangbyte.light.common.util.IdUtil;
+import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.modular.resource.entity.SysResource;
 import io.github.jiangbyte.light.system.modular.resource.mapper.SysResourceMapper;
 import io.github.jiangbyte.light.system.modular.role.entity.RelRoleResource;
 import io.github.jiangbyte.light.system.modular.role.entity.SysRole;
 import io.github.jiangbyte.light.system.modular.role.mapper.RelRoleResourceMapper;
 import io.github.jiangbyte.light.system.modular.role.mapper.SysRoleMapper;
-import io.github.jiangbyte.light.system.modular.shortcut.convert.ShortcutConvert;
-import io.github.jiangbyte.light.system.modular.shortcut.dto.ShortcutCreateReq;
-import io.github.jiangbyte.light.system.modular.shortcut.dto.ShortcutItem;
-import io.github.jiangbyte.light.system.modular.shortcut.dto.ShortcutListResp;
-import io.github.jiangbyte.light.system.modular.shortcut.dto.ShortcutUpdateReq;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.modular.shortcut.param.ShortcutCreateParam;
+import io.github.jiangbyte.light.system.modular.shortcut.result.ShortcutResult;
+import io.github.jiangbyte.light.system.modular.shortcut.result.ShortcutListResult;
+import io.github.jiangbyte.light.system.modular.shortcut.param.ShortcutUpdateParam;
 import io.github.jiangbyte.light.system.modular.shortcut.entity.SysShortcut;
 import io.github.jiangbyte.light.system.modular.shortcut.mapper.SysShortcutMapper;
 import io.github.jiangbyte.light.system.modular.user.entity.RelUserRole;
@@ -57,7 +58,6 @@ public class ShortcutService {
 
     private final SysShortcutMapper shortcutMapper;
     private final SysResourceMapper resourceMapper;
-    private final ShortcutConvert shortcutConvert;
     private final RelUserRoleMapper userRoleMapper;
     private final RelRoleResourceMapper roleResourceMapper;
     private final SysRoleMapper roleMapper;
@@ -65,10 +65,10 @@ public class ShortcutService {
     /**
      * 创建快捷入口：资源须为启用菜单且在本人资源树内，上限/去重。
      */
-    public IdResp create(ShortcutCreateReq req) {
+    public void create(ShortcutCreateParam req) {
         long operator = CurrentUser.userId();
         // 1. 解析资源并校验存在、类型、启用状态
-        long resourceId = IdUtil.toLong(req.getResourceId(), "resource_id", 0);
+        long resourceId = (req.getResourceId() == null ? 0L : req.getResourceId());
         if (resourceId == 0) {
             throw BizException.badRequest("请选择菜单资源");
         }
@@ -100,20 +100,19 @@ public class ShortcutService {
         SysShortcut shortcut = new SysShortcut();
         shortcut.setUserId(operator);
         shortcut.setResourceId(resourceId);
-        shortcut.setSort(IdUtil.toInt(req.getSort(), "sort", 0));
+        shortcut.setSort((req.getSort() == null ? 0 : req.getSort()));
         shortcut.setCreatedBy(operator);
         shortcut.setUpdatedBy(operator);
         shortcutMapper.insert(shortcut);
         AuditSummary.set("添加快捷入口「" + StrUtil.blankToDefault(res.getName(), "") + "」");
-        return IdResp.of(shortcut.getId());
     }
 
     /**
      * 删除快捷入口（仅本人记录；去重、上限 30）。
      */
-    public void delete(IdsReq req) {
+    public void delete(IdsParam req) {
         // 1. 去重 + 上限校验（对齐 gozero：超过 30 直接拒绝，不静默截断）
-        List<Long> ids = IdUtil.parseIds(req.getIds(), Integer.MAX_VALUE);
+        List<Long> ids = req.getIds();
         List<Long> distinct = new ArrayList<>(new LinkedHashSet<>(ids));
         if (distinct.isEmpty()) {
             throw BizException.badRequest("请选择要删除的快捷入口");
@@ -135,17 +134,19 @@ public class ShortcutService {
     /**
      * 当前用户快捷入口列表（有界 ≤8；标题/路径/图标由资源现算，路径拼祖先）。
      */
-    public ShortcutListResp list() {
+    public ShortcutListResult list() {
         long userId = CurrentUser.userId();
         // 1. 取本人快捷入口（sort 升序、创建升序），上限 MAX_PER_USER
         List<SysShortcut> shortcuts =
-                shortcutMapper.selectList(
-                        new LambdaQueryWrapper<SysShortcut>()
-                                .eq(SysShortcut::getUserId, userId)
-                                .orderByAsc(SysShortcut::getSort)
-                                .orderByAsc(SysShortcut::getCreatedAt)
-                                .last("LIMIT " + MAX_PER_USER));
-        ShortcutListResp resp = new ShortcutListResp();
+                shortcutMapper
+                        .selectPage(
+                                new Page<>(1, MAX_PER_USER, false),
+                                new LambdaQueryWrapper<SysShortcut>()
+                                        .eq(SysShortcut::getUserId, userId)
+                                        .orderByAsc(SysShortcut::getSort)
+                                        .orderByAsc(SysShortcut::getCreatedAt))
+                        .getRecords();
+        ShortcutListResult resp = new ShortcutListResult();
         if (shortcuts.isEmpty()) {
             resp.setItems(new ArrayList<>());
             return resp;
@@ -154,10 +155,10 @@ public class ShortcutService {
         List<Long> resourceIds = shortcuts.stream().map(SysShortcut::getResourceId).toList();
         Map<Long, SysResource> resMap = loadResourceClosure(resourceIds);
         // 3. 组装（资源被删的保留占位，不静默丢行）；path 由祖先闭包拼完整路由
-        List<ShortcutItem> items = new ArrayList<>(shortcuts.size());
+        List<ShortcutResult> items = new ArrayList<>(shortcuts.size());
         for (SysShortcut shortcut : shortcuts) {
             SysResource res = resMap.get(shortcut.getResourceId());
-            ShortcutItem item = shortcutConvert.toItem(shortcut, res);
+            ShortcutResult item = toShortcutItem(shortcut, res);
             if (res != null) {
                 item.setPath(resolveFullPath(resMap, res.getId()));
             }
@@ -171,10 +172,10 @@ public class ShortcutService {
      * 更新快捷入口（仅本人记录；换资源时校验菜单/启用/归属/唯一）。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void update(ShortcutUpdateReq req) {
+    public void update(ShortcutUpdateParam req) {
         long userId = CurrentUser.userId();
         // 1. 校验记录存在；他人记录 → 403
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         SysShortcut exist = shortcutMapper.selectById(id);
         if (exist == null) {
             throw BizException.of(404, "快捷入口不存在");
@@ -185,8 +186,8 @@ public class ShortcutService {
         String title = "";
         // 2. 可选更换资源：类型/启用/归属/唯一 全面校验
         Long newResourceId = null;
-        if (StrUtil.isNotBlank(req.getResourceId())) {
-            long resourceId = IdUtil.toLong(req.getResourceId(), "resource_id", 0);
+        if (req.getResourceId() != null) {
+            long resourceId = (req.getResourceId() == null ? 0L : req.getResourceId());
             if (resourceId == 0) {
                 throw BizException.badRequest("资源不存在");
             }
@@ -215,7 +216,7 @@ public class ShortcutService {
         SysShortcut patch = new SysShortcut();
         patch.setId(id);
         patch.setResourceId(newResourceId);
-        patch.setSort(StrUtil.isBlank(req.getSort()) ? null : IdUtil.toInt(req.getSort(), "sort", 0));
+        patch.setSort(req.getSort() == null ? null : (req.getSort() == null ? 0 : req.getSort()));
         patch.setUpdatedBy(userId);
         shortcutMapper.updateById(patch);
         if (title.isEmpty()) {
@@ -378,4 +379,25 @@ public class ShortcutService {
         String joined = String.join("/", stack);
         return absolute ? "/" + joined : joined;
     }
+
+    /**
+     * 快捷入口行 → 出站 DTO；关联资源缺失时展示字段空串占位。
+     */
+    private ShortcutResult toShortcutItem(SysShortcut shortcut, SysResource resource) {
+        // 1. 拷贝快捷入口主键与排序等字段
+        ShortcutResult item = BeanUtil.toBean(shortcut, ShortcutResult.class);
+        // 2. 从资源补齐标题/路径/图标（资源被删则空串）
+        if (resource == null) {
+            item.setTitle("");
+            item.setPath("");
+            item.setIcon("");
+        } else {
+            item.setTitle(StrUtil.blankToDefault(resource.getName(), ""));
+            item.setPath(resource.getPath());
+            item.setIcon(resource.getIcon());
+        }
+        return item;
+    }
+
+
 }

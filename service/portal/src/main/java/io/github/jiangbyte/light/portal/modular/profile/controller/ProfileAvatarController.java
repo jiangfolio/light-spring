@@ -3,7 +3,7 @@ package io.github.jiangbyte.light.portal.modular.profile.controller;
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.portal.modular.profile.dto.ProfileAvatarUpdateReq;
+import io.github.jiangbyte.light.portal.modular.profile.param.ProfileAvatarUpdateParam;
 import io.github.jiangbyte.light.portal.modular.profile.service.ProfileAvatarService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -30,7 +30,7 @@ public class ProfileAvatarController {
      */
     @SaIgnore
     @GetMapping
-    public ResponseEntity<Resource> get(@RequestParam(name = "id") String id) {
+    public ResponseEntity<Resource> get(@RequestParam(name = "id") Long id) {
         return profileAvatarService.get(id);
     }
 
@@ -39,7 +39,7 @@ public class ProfileAvatarController {
      */
     @SaCheckLogin(type = "portal")
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody ProfileAvatarUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody ProfileAvatarUpdateParam req) {
         profileAvatarService.update(req);
         return ApiResponse.ok();
     }

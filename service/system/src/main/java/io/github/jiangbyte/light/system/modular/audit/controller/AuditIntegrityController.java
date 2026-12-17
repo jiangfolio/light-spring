@@ -3,8 +3,8 @@ package io.github.jiangbyte.light.system.modular.audit.controller;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditIntegrityCheckQuery;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditIntegrityCheckResp;
+import io.github.jiangbyte.light.system.modular.audit.param.AuditIntegrityCheckParam;
+import io.github.jiangbyte.light.system.modular.audit.result.AuditIntegrityCheckResult;
 import io.github.jiangbyte.light.system.modular.audit.service.AuditIntegrityService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,7 +26,7 @@ public class AuditIntegrityController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_AUDIT_INTEGRITY, type = "system")
     @GetMapping("/check")
-    public ApiResponse<AuditIntegrityCheckResp> check(AuditIntegrityCheckQuery query) {
+    public ApiResponse<AuditIntegrityCheckResult> check(AuditIntegrityCheckParam query) {
         return ApiResponse.ok(auditIntegrityService.check(query));
     }
 }

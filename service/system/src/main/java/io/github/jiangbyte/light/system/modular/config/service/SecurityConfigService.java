@@ -5,16 +5,15 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageQuery;
+import io.github.jiangbyte.light.common.page.PageParam;
 import io.github.jiangbyte.light.common.page.PageResult;
-import io.github.jiangbyte.light.common.util.IdUtil;
 import io.github.jiangbyte.light.system.core.support.AppConfigSupport;
 import io.github.jiangbyte.light.system.core.support.ConfigValidator;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
-import io.github.jiangbyte.light.system.modular.config.convert.ConfigConvert;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigItem;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigUpdateReq;
-import io.github.jiangbyte.light.system.modular.config.dto.SecurityConfigPageQuery;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.modular.config.result.ConfigResult;
+import io.github.jiangbyte.light.system.modular.config.param.ConfigUpdateParam;
+import io.github.jiangbyte.light.system.modular.config.param.SecurityConfigPageParam;
 import io.github.jiangbyte.light.system.modular.config.entity.SysConfig;
 import io.github.jiangbyte.light.system.modular.config.mapper.SysConfigMapper;
 import lombok.RequiredArgsConstructor;
@@ -31,15 +30,14 @@ public class SecurityConfigService {
     private final SysConfigMapper configMapper;
     private final AppConfigSupport appConfig;
     private final ReauthSupport reauthSupport;
-    private final ConfigConvert configConvert;
     private final ConfigValidator configValidator;
 
     /**
      * 安全配置分页：仅查安全分组。
      */
-    public PageResult<ConfigItem> page(SecurityConfigPageQuery query) {
+    public PageResult<ConfigResult> page(SecurityConfigPageParam query) {
         // 1. 解析分页参数
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 仅查安全分组
         LambdaQueryWrapper<SysConfig> wrapper =
                 new LambdaQueryWrapper<SysConfig>()
@@ -49,14 +47,14 @@ public class SecurityConfigService {
                                 SysConfig::getConfigKey,
                                 query.getConfig_key())
                         .eq(
-                                StrUtil.isNotBlank(query.getStatus()),
+                                query.getStatus() != null,
                                 SysConfig::getStatus,
-                                IdUtil.toInt(query.getStatus(), "status", 1))
+                                (query.getStatus() == null ? 1 : query.getStatus()))
                         .orderByAsc(SysConfig::getId);
         Page<SysConfig> result =
                 configMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(configConvert::toItem).toList(),
+                result.getRecords().stream().map(this::toConfigItem).toList(),
                 page.page(),
                 page.pageSize(),
                 result.getTotal());
@@ -66,7 +64,7 @@ public class SecurityConfigService {
      * 安全配置更新：需二次确认；键必须属于安全分组。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void update(ConfigUpdateReq req) {
+    public void update(ConfigUpdateParam req) {
         long operator = CurrentUser.userId();
         // 1. 二次确认票据（一次性）
         reauthSupport.require(operator);
@@ -118,5 +116,13 @@ public class SecurityConfigService {
         }
         appConfig.invalidate();
         io.github.jiangbyte.light.common.audit.AuditSummary.set("更新安全配置 " + toSave.size() + " 项");
+    }
+
+    private ConfigResult toConfigItem(SysConfig row) {
+        ConfigResult item = BeanUtil.toBean(row, ConfigResult.class);
+        if (ConfigValidator.isSecretConfigKey(row.getConfigKey())) {
+            item.setConfigValue(ConfigValidator.maskTail(item.getConfigValue(), 4));
+        }
+        return item;
     }
 }

@@ -19,8 +19,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * 操作审计异步外箱（对齐 gozero common/audit outbox）。
  *
- * <p>仅低风险普通写（notice/file/shortcut）入外箱异步落库，安全相关审计保持同步；多实例以 {@code FOR UPDATE SKIP LOCKED}
- * 安全并发领取，失败指数退避重试，超次数置失败。
+ * <p>仅低风险普通写（notice/file/shortcut）入外箱异步落库，安全相关审计保持同步；多实例以乐观条件更新领取事件，
+ * 失败指数退避重试，超次数置失败。
  */
 @Slf4j
 @Component
@@ -157,6 +157,7 @@ public class AuditOutbox {
                     tx.execute(
                             status -> {
                                 LocalDateTime now = LocalDateTime.now();
+                                // 1. 按 id 升序取一条候选待处理事件（不加 SQL 尾片段）
                                 SysAuditOutbox e =
                                         outboxMapper.selectOne(
                                                 new LambdaQueryWrapper<SysAuditOutbox>()
@@ -174,22 +175,34 @@ public class AuditOutbox {
                                                                         w.isNull(SysAuditOutbox::getLockedUntil)
                                                                                 .or()
                                                                                 .lt(SysAuditOutbox::getLockedUntil, now))
-                                                        .orderByAsc(SysAuditOutbox::getId)
-                                                        .last("LIMIT 1 FOR UPDATE SKIP LOCKED"));
+                                                        .orderByAsc(SysAuditOutbox::getId));
                                 if (e == null) {
                                     return null;
                                 }
-                                outboxMapper.update(
-                                        null,
-                                        new LambdaUpdateWrapper<SysAuditOutbox>()
-                                                .eq(SysAuditOutbox::getId, e.getId())
-                                                .set(
-                                                        SysAuditOutbox::getAttempts,
-                                                        (e.getAttempts() == null ? 0 : e.getAttempts()) + 1)
-                                                .set(SysAuditOutbox::getLockedUntil, now.plusSeconds(CLAIM_LEASE_SECONDS))
-                                                .set(SysAuditOutbox::getStatus, STATUS_PROCESSING)
-                                                .set(SysAuditOutbox::getUpdatedAt, now));
-                                e.setAttempts((e.getAttempts() == null ? 0 : e.getAttempts()) + 1);
+                                // 2. 条件更新抢占：仅当仍未被他人加锁时写入租约与处理中状态
+                                int nextAttempts = (e.getAttempts() == null ? 0 : e.getAttempts()) + 1;
+                                int claimed =
+                                        outboxMapper.update(
+                                                null,
+                                                new LambdaUpdateWrapper<SysAuditOutbox>()
+                                                        .eq(SysAuditOutbox::getId, e.getId())
+                                                        .eq(SysAuditOutbox::getStatus, STATUS_PENDING)
+                                                        .and(
+                                                                w ->
+                                                                        w.isNull(SysAuditOutbox::getLockedUntil)
+                                                                                .or()
+                                                                                .lt(SysAuditOutbox::getLockedUntil, now))
+                                                        .set(SysAuditOutbox::getAttempts, nextAttempts)
+                                                        .set(
+                                                                SysAuditOutbox::getLockedUntil,
+                                                                now.plusSeconds(CLAIM_LEASE_SECONDS))
+                                                        .set(SysAuditOutbox::getStatus, STATUS_PROCESSING)
+                                                        .set(SysAuditOutbox::getUpdatedAt, now));
+                                // 3. 更新行数为 0 表示并发争抢失败，由 worker 下一轮重试
+                                if (claimed == 0) {
+                                    return null;
+                                }
+                                e.setAttempts(nextAttempts);
                                 return e;
                             });
         } catch (Exception ex) {

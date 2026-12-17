@@ -6,14 +6,15 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageQuery;
+import io.github.jiangbyte.light.common.page.PageParam;
 import io.github.jiangbyte.light.common.storage.StorageManager;
-import io.github.jiangbyte.light.common.util.IdUtil;
 import io.github.jiangbyte.light.system.core.support.DataScopeSupport;
-import io.github.jiangbyte.light.system.modular.file.convert.FileInfoConvert;
-import io.github.jiangbyte.light.system.modular.file.dto.FileDeleteReq;
-import io.github.jiangbyte.light.system.modular.file.dto.FileInfo;
-import io.github.jiangbyte.light.system.modular.file.dto.FilePageResp;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.modular.file.param.FileDeleteParam;
+import io.github.jiangbyte.light.system.modular.file.param.FileDetailParam;
+import io.github.jiangbyte.light.system.modular.file.param.FilePageParam;
+import io.github.jiangbyte.light.system.modular.file.result.FileResult;
+import io.github.jiangbyte.light.system.modular.file.result.FilePageResult;
 import io.github.jiangbyte.light.system.modular.file.entity.BizFile;
 import io.github.jiangbyte.light.system.modular.file.entity.SysFile;
 import io.github.jiangbyte.light.system.modular.file.mapper.BizFileMapper;
@@ -41,35 +42,30 @@ public class FileManageService {
     private final BizFileMapper bizFileMapper;
     private final StorageManager storageManager;
     private final DataScopeSupport dataScopeSupport;
-    private final FileInfoConvert fileInfoConvert;
-
     /**
      * 分页列表：biz 有权限即可看全量；sys 非全局仅看本人上传。
      */
-    public FilePageResp page(
-            String page,
-            String pageSize,
-            String source,
-            String originalName,
-            String objectKey,
-            String bizType) {
+    public FilePageResult page(FilePageParam query) {
         // 1. 解析分页与来源
-        PageQuery.ResolvedPage p = PageQuery.of(page, pageSize);
-        String src = normalizeSource(source);
+        PageParam.ResolvedPage p = PageParam.of(query.getPage(), query.getPage_size());
+        String src = normalizeSource(query.getSource());
+        String originalName = query.getOriginal_name();
+        String objectKey = query.getObject_key();
+        String bizType = query.getBiz_type();
         // 2. 按来源查表
-        FilePageResp resp = new FilePageResp();
-        resp.setPage(String.valueOf(p.page()));
-        resp.setPageSize(String.valueOf(p.pageSize()));
-        List<FileInfo> items = new ArrayList<>();
+        FilePageResult resp = new FilePageResult();
+        resp.setPage(p.page());
+        resp.setPageSize(p.pageSize());
+        List<FileResult> items = new ArrayList<>();
         if (SOURCE_BIZ.equals(src)) {
             LambdaQueryWrapper<BizFile> q = new LambdaQueryWrapper<>();
             applyBizFilters(q, originalName, objectKey, bizType);
             q.orderByDesc(BizFile::getId);
             Page<BizFile> result = bizFileMapper.selectPage(new Page<>(p.page(), p.pageSize()), q);
             for (BizFile row : result.getRecords()) {
-                items.add(fileInfoConvert.toBizInfo(row));
+                items.add(toBizFileResult(row));
             }
-            resp.setTotal(String.valueOf(result.getTotal()));
+            resp.setTotal(result.getTotal());
         } else {
             LambdaQueryWrapper<SysFile> q = new LambdaQueryWrapper<>();
             applySysFilters(q, originalName, objectKey, bizType);
@@ -81,9 +77,9 @@ public class FileManageService {
             q.orderByDesc(SysFile::getId);
             Page<SysFile> result = sysFileMapper.selectPage(new Page<>(p.page(), p.pageSize()), q);
             for (SysFile row : result.getRecords()) {
-                items.add(fileInfoConvert.toSysInfo(row));
+                items.add(toSysFileResult(row));
             }
-            resp.setTotal(String.valueOf(result.getTotal()));
+            resp.setTotal(result.getTotal());
         }
         resp.setItems(items);
         return resp;
@@ -92,37 +88,31 @@ public class FileManageService {
     /**
      * 详情：sys 非属主且非全局 → 403。
      */
-    public FileInfo detail(String id, String source) {
-        long fileId = IdUtil.requireLong(id, "id");
-        String src = normalizeSource(source);
+    public FileResult detail(FileDetailParam query) {
+        long fileId = query.getId();
+        String src = normalizeSource(query.getSource());
         if (SOURCE_BIZ.equals(src)) {
             BizFile row = bizFileMapper.selectById(fileId);
             if (row == null) {
                 throw BizException.of(404, "文件不存在");
             }
-            return fileInfoConvert.toBizInfo(row);
+            return toBizFileResult(row);
         }
         SysFile row = sysFileMapper.selectById(fileId);
         if (row == null) {
             throw BizException.of(404, "文件不存在");
         }
         dataScopeSupport.assertAllowSysFile(row.getCreatedBy() == null ? 0 : row.getCreatedBy());
-        return fileInfoConvert.toSysInfo(row);
+        return toSysFileResult(row);
     }
 
     /**
      * 硬删：删对象存储 + 元数据行（按批，≤1000）。
      */
-    public void delete(FileDeleteReq req) {
+    public void delete(FileDeleteParam req) {
         // 1. 校验入参
-        if (req == null || req.getIds() == null || req.getIds().isEmpty()) {
-            throw BizException.badRequest("ids 不能为空");
-        }
         String src = normalizeSource(req.getSource());
-        List<Long> ids = new ArrayList<>();
-        for (String raw : req.getIds()) {
-            ids.add(IdUtil.requireLong(raw, "ids"));
-        }
+        List<Long> ids = req.getIds();
         if (ids.size() > 1000) {
             throw BizException.badRequest("单次删除不能超过 1000 条");
         }
@@ -154,8 +144,8 @@ public class FileManageService {
     /**
      * 按 id+source 解析 object_key（下载 URL 用）。
      */
-    public String requireObjectKey(String id, String source) {
-        long fileId = IdUtil.requireLong(id, "id");
+    public String requireObjectKey(Long id, String source) {
+        long fileId = id;
         String src = normalizeSource(source);
         if (SOURCE_BIZ.equals(src)) {
             BizFile row = bizFileMapper.selectById(fileId);
@@ -219,5 +209,40 @@ public class FileManageService {
         if (StrUtil.isNotBlank(bizType)) {
             q.eq(BizFile::getBizType, bizType.trim());
         }
+    }
+
+    /**
+     * 系统文件元数据 → 出站 DTO（来源标记、缺省字段、公开 URL）。
+     */
+    private FileResult toSysFileResult(SysFile row) {
+        // 1. 拷贝同名字段
+        FileResult info = BeanUtil.toBean(row, FileResult.class);
+        // 2. 补齐来源、字符串缺省与数值缺省
+        info.setSource(SOURCE_SYS);
+        applyFileDefaults(info, row.getObjectKey());
+        return info;
+    }
+
+    /**
+     * 业务文件元数据 → 出站 DTO（来源标记、缺省字段、公开 URL）。
+     */
+    private FileResult toBizFileResult(BizFile row) {
+        FileResult info = BeanUtil.toBean(row, FileResult.class);
+        info.setSource(SOURCE_BIZ);
+        applyFileDefaults(info, row.getObjectKey());
+        return info;
+    }
+
+    private void applyFileDefaults(FileResult info, String objectKey) {
+        info.setSizeBytes(info.getSizeBytes() == null ? 0L : info.getSizeBytes());
+        info.setChunkCount(info.getChunkCount() == null ? 0 : info.getChunkCount());
+        info.setBizId(info.getBizId() == null ? 0L : info.getBizId());
+        info.setCreatedBy(info.getCreatedBy() == null ? 0L : info.getCreatedBy());
+        info.setUpdatedBy(info.getUpdatedBy() == null ? 0L : info.getUpdatedBy());
+        info.setMerkleSha256(StrUtil.blankToDefault(info.getMerkleSha256(), ""));
+        info.setProvider(StrUtil.blankToDefault(info.getProvider(), ""));
+        info.setAccessMode(StrUtil.blankToDefault(info.getAccessMode(), "private"));
+        info.setBizType(StrUtil.blankToDefault(info.getBizType(), ""));
+        info.setUrl(storageManager.settings().assemblePublicUrl(objectKey));
     }
 }

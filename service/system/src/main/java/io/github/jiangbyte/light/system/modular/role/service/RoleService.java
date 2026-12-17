@@ -1,26 +1,26 @@
 package io.github.jiangbyte.light.system.modular.role.service;
 
+import java.util.Objects;
+
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageQuery;
+import io.github.jiangbyte.light.common.page.PageParam;
 import io.github.jiangbyte.light.common.page.PageResult;
-import io.github.jiangbyte.light.common.response.IdResp;
-import io.github.jiangbyte.light.common.response.IdsReq;
-import io.github.jiangbyte.light.common.util.IdUtil;
+import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.support.DataScopeSupport;
 import io.github.jiangbyte.light.system.core.support.ProtectSupport;
 import io.github.jiangbyte.light.system.core.support.RbacCache;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
 import io.github.jiangbyte.light.system.modular.org.mapper.SysOrgMapper;
-import io.github.jiangbyte.light.system.modular.role.convert.RoleConvert;
-import io.github.jiangbyte.light.system.modular.role.dto.RoleCreateReq;
-import io.github.jiangbyte.light.system.modular.role.dto.RoleDetailQuery;
-import io.github.jiangbyte.light.system.modular.role.dto.RoleItem;
-import io.github.jiangbyte.light.system.modular.role.dto.RolePageQuery;
-import io.github.jiangbyte.light.system.modular.role.dto.RoleUpdateReq;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.modular.role.param.RoleCreateParam;
+import io.github.jiangbyte.light.system.modular.role.param.RoleDetailParam;
+import io.github.jiangbyte.light.system.modular.role.result.RoleResult;
+import io.github.jiangbyte.light.system.modular.role.param.RolePageParam;
+import io.github.jiangbyte.light.system.modular.role.param.RoleUpdateParam;
 import io.github.jiangbyte.light.system.modular.role.entity.RelRoleOrgs;
 import io.github.jiangbyte.light.system.modular.role.entity.RelRoleResource;
 import io.github.jiangbyte.light.system.modular.role.entity.SysRole;
@@ -56,17 +56,16 @@ public class RoleService {
     private final DataScopeSupport dataScopeSupport;
     private final ProtectSupport protectSupport;
     private final ReauthSupport reauthSupport;
-    private final RoleConvert roleConvert;
     private final RbacCache rbacCache;
 
     /**
      * 创建角色：编码唯一、数据范围合法；范围=4 时落指定部门。
      */
-    public IdResp create(RoleCreateReq req) {
+    public void create(RoleCreateParam req) {
         // 1. 校验角色编码唯一
         assertCodeFree(req.getCode(), null);
         // 2. 校验数据范围 + 操作者天花板（不可授比自身更宽的范围）
-        int dataScope = IdUtil.toInt(req.getDataScope(), "data_scope", 5);
+        int dataScope = req.getDataScope() == null ? 5 : req.getDataScope();
         assertDataScope(dataScope);
         assertCanGrantDataScope(dataScope);
         // 2.1 指定部门须存在且不超操作者范围（对齐 gozero AssertGrantOrgsExist + AssertCanGrantScopeOrgs）
@@ -78,24 +77,23 @@ public class RoleService {
         role.setCode(req.getCode().trim());
         role.setDataScope(dataScope);
         role.setRemark(StrUtil.blankToDefault(req.getRemark(), ""));
-        role.setStatus(IdUtil.toInt(req.getStatus(), "status", 1));
+        role.setStatus((req.getStatus() == null ? 1 : req.getStatus()));
         role.setCreatedBy(operator);
         role.setUpdatedBy(operator);
         roleMapper.insert(role);
         // 4. 数据范围=4 时绑定指定部门
         saveOrgs(role.getId(), dataScope, req.getOrgIds());
-        return IdResp.of(role.getId());
     }
 
     /**
      * 删除角色：需二次确认；仍有用户绑定时拒绝；级联清理资源与部门关联。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void delete(IdsReq req) {
+    public void delete(IdsParam req) {
         // 1. 二次确认票据（一次性）
         reauthSupport.require(CurrentUser.userId());
         // 2. 解析并校验存在性
-        List<Long> ids = IdUtil.parseIds(req.getIds(), 1000);
+        List<Long> ids = req.getIds();
         if (ids.isEmpty()) {
             throw BizException.badRequest("缺少 ids");
         }
@@ -129,9 +127,9 @@ public class RoleService {
     /**
      * 角色详情（含部门与资源 ID 列表）。
      */
-    public RoleItem detail(RoleDetailQuery query) {
+    public RoleResult detail(RoleDetailParam query) {
         // 1. 取角色
-        long id = IdUtil.requireLong(query.getId(), "id");
+        long id = query.getId();
         SysRole role = roleMapper.selectById(id);
         if (role == null) {
             throw BizException.badRequest("角色不存在");
@@ -139,24 +137,24 @@ public class RoleService {
         // 2. 取指定部门与资源绑定
         List<Long> orgIds = orgIdsOfRoles(List.of(id)).getOrDefault(id, List.of());
         List<Long> resourceIds = resourceIdsOfRoles(List.of(id)).getOrDefault(id, List.of());
-        return roleConvert.toItem(role, orgIds, resourceIds);
+        return toRoleItem(role, orgIds, resourceIds);
     }
 
     /**
      * 角色分页列表（关联批量补齐）。
      */
-    public PageResult<RoleItem> page(RolePageQuery query) {
+    public PageResult<RoleResult> page(RolePageParam query) {
         // 1. 解析分页参数
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 组装过滤条件
         LambdaQueryWrapper<SysRole> wrapper =
                 new LambdaQueryWrapper<SysRole>()
                         .like(StrUtil.isNotBlank(query.getName()), SysRole::getName, query.getName())
                         .eq(StrUtil.isNotBlank(query.getCode()), SysRole::getCode, query.getCode())
                         .eq(
-                                StrUtil.isNotBlank(query.getStatus()),
+                                query.getStatus() != null,
                                 SysRole::getStatus,
-                                IdUtil.toInt(query.getStatus(), "status", 1))
+                                (query.getStatus() == null ? 1 : query.getStatus()))
                         .orderByDesc(SysRole::getId);
         Page<SysRole> result = roleMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
         List<SysRole> records = result.getRecords();
@@ -168,7 +166,7 @@ public class RoleService {
                 records.stream()
                         .map(
                                 role ->
-                                        roleConvert.toItem(
+                                        toRoleItem(
                                                 role,
                                                 orgMap.getOrDefault(role.getId(), List.of()),
                                                 resourceMap.getOrDefault(role.getId(), List.of())))
@@ -182,9 +180,9 @@ public class RoleService {
      * 更新角色：编码不可撞车；数据范围与指定部门联动。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void update(RoleUpdateReq req) {
+    public void update(RoleUpdateParam req) {
         // 1. 存在性校验
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         SysRole current = roleMapper.selectById(id);
         if (current == null) {
             throw BizException.badRequest("角色不存在");
@@ -197,19 +195,19 @@ public class RoleService {
             assertCodeFree(req.getCode(), id);
         }
         // 3. 数据范围合法性 + 天花板
-        int dataScope = IdUtil.toInt(req.getDataScope(), "data_scope", 0);
         boolean scopeChanged = false;
-        if (StrUtil.isNotBlank(req.getDataScope())) {
+        Integer dataScope = req.getDataScope();
+        if (dataScope != null) {
             assertDataScope(dataScope);
             assertCanGrantDataScope(dataScope);
-            scopeChanged = current.getDataScope() == null || current.getDataScope() != dataScope;
+            scopeChanged = current.getDataScope() == null || !current.getDataScope().equals(dataScope);
         } else {
             // 改组织等字段时，亦不可维护自身无权持有的范围
             assertCanGrantDataScope(current.getDataScope() == null ? 0 : current.getDataScope());
         }
         boolean replaceOrgs = req.getOrgIds() != null || scopeChanged;
         Integer newStatus =
-                StrUtil.isBlank(req.getStatus()) ? null : IdUtil.toInt(req.getStatus(), "status", 1);
+                req.getStatus() == null ? null : (req.getStatus() == null ? 1 : req.getStatus());
         boolean enabling =
                 newStatus != null
                         && newStatus == 1
@@ -227,18 +225,13 @@ public class RoleService {
         patch.setId(id);
         patch.setName(StrUtil.blankToDefault(req.getName(), null));
         patch.setCode(StrUtil.blankToDefault(req.getCode(), null));
-        patch.setDataScope(StrUtil.isBlank(req.getDataScope()) ? null : dataScope);
+        patch.setDataScope(dataScope);
         patch.setRemark(StrUtil.blankToDefault(req.getRemark(), null));
         patch.setStatus(newStatus);
         patch.setUpdatedBy(CurrentUser.userId());
         roleMapper.updateById(patch);
         // 6. 部门绑定联动：范围!=4 清空；范围=4 且传入 org_ids 时全量替换
-        Integer finalScope;
-        if (StrUtil.isNotBlank(req.getDataScope())) {
-            finalScope = dataScope;
-        } else {
-            finalScope = current.getDataScope();
-        }
+        Integer finalScope = dataScope != null ? dataScope : current.getDataScope();
         // 6.1 指定部门校验：传入新组织须存在且在范围；未传则校验已绑组织仍在范围
         if (finalScope != null && finalScope == 4) {
             if (req.getOrgIds() != null) {
@@ -262,12 +255,12 @@ public class RoleService {
     /**
      * 落指定部门绑定（范围=4 时）。
      */
-    private void saveOrgs(long roleId, int dataScope, List<String> orgIds) {
+    private void saveOrgs(long roleId, int dataScope, List<Long> orgIds) {
         // 1. 仅数据范围=4 需要部门绑定
         if (dataScope != 4 || orgIds == null || orgIds.isEmpty()) {
             return;
         }
-        List<Long> ids = IdUtil.parseIds(orgIds, 1000);
+        List<Long> ids = orgIds;
         long operator = CurrentUser.userId();
         // 2. 逐条插入（去重后规模有限）
         for (Long orgId : ids) {
@@ -312,11 +305,11 @@ public class RoleService {
     /**
      * 指定部门存在性 + 不超操作者范围（对齐 goAssertGrantOrgsExist + AssertCanGrantScopeOrgs）。
      */
-    private void assertGrantOrgs(long operatorId, int dataScope, List<String> orgIds) {
+    private void assertGrantOrgs(long operatorId, int dataScope, List<Long> orgIds) {
         if (dataScope != 4 || orgIds == null || orgIds.isEmpty()) {
             return;
         }
-        List<Long> ids = IdUtil.parseIds(orgIds, 1000);
+        List<Long> ids = orgIds;
         if (ids.isEmpty()) {
             return;
         }
@@ -377,5 +370,12 @@ public class RoleService {
                                             .add(row.getResourceId()));
         }
         return result;
+    }
+
+    private RoleResult toRoleItem(SysRole role, List<Long> orgIds, List<Long> resourceIds) {
+        RoleResult item = BeanUtil.toBean(role, RoleResult.class);
+        item.setOrgIds(orgIds);
+        item.setResourceIds(resourceIds);
+        return item;
     }
 }

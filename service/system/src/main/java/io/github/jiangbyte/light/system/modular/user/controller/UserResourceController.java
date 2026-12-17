@@ -1,8 +1,8 @@
 package io.github.jiangbyte.light.system.modular.user.controller;
 
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.system.modular.user.dto.UserResourcesQuery;
-import io.github.jiangbyte.light.system.modular.user.dto.UserResourcesResp;
+import io.github.jiangbyte.light.system.modular.user.param.UserResourcesParam;
+import io.github.jiangbyte.light.system.modular.user.result.UserResourcesResult;
 import io.github.jiangbyte.light.system.modular.user.service.UserResourceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,7 +26,7 @@ public class UserResourceController {
      * 用户-用户资源树（user_id 缺省取当前登录人；仅允许查询本人）。
      */
     @GetMapping("/resources")
-    public ApiResponse<UserResourcesResp> resources(UserResourcesQuery query) {
+    public ApiResponse<UserResourcesResult> resources(UserResourcesParam query) {
         return ApiResponse.ok(userResourceService.resources(query));
     }
 }

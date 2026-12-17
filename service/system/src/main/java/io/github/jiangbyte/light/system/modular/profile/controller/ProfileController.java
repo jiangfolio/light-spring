@@ -1,8 +1,8 @@
 package io.github.jiangbyte.light.system.modular.profile.controller;
 
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.system.modular.profile.dto.ProfileMeResp;
-import io.github.jiangbyte.light.system.modular.profile.dto.ProfileUpdateReq;
+import io.github.jiangbyte.light.system.modular.profile.result.ProfileMeResult;
+import io.github.jiangbyte.light.system.modular.profile.param.ProfileUpdateParam;
 import io.github.jiangbyte.light.system.modular.profile.service.ProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ public class ProfileController {
      * 个人中心-当前用户信息。
      */
     @GetMapping("/me")
-    public ApiResponse<ProfileMeResp> me() {
+    public ApiResponse<ProfileMeResult> me() {
         return ApiResponse.ok(profileService.me());
     }
 
@@ -34,7 +34,7 @@ public class ProfileController {
      * 个人中心-更新（昵称）。
      */
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid ProfileUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid ProfileUpdateParam req) {
         profileService.update(req);
         return ApiResponse.ok();
     }

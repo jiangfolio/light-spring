@@ -3,9 +3,9 @@ package io.github.jiangbyte.light.portal.modular.auth.controller;
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.portal.modular.auth.dto.ChangePasswordReq;
-import io.github.jiangbyte.light.portal.modular.auth.dto.ForgotResetReq;
-import io.github.jiangbyte.light.portal.modular.auth.dto.ForgotSendCodeReq;
+import io.github.jiangbyte.light.portal.modular.auth.param.ChangePasswordParam;
+import io.github.jiangbyte.light.portal.modular.auth.param.ForgotResetParam;
+import io.github.jiangbyte.light.portal.modular.auth.param.ForgotSendCodeParam;
 import io.github.jiangbyte.light.portal.modular.auth.service.AuthPasswordService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,7 +28,7 @@ public class AuthPasswordController {
      */
     @SaCheckLogin(type = "portal")
     @PostMapping("/change")
-    public ApiResponse<Void> change(@RequestBody ChangePasswordReq req) {
+    public ApiResponse<Void> change(@RequestBody ChangePasswordParam req) {
         authPasswordService.change(req);
         return ApiResponse.ok();
     }
@@ -38,7 +38,7 @@ public class AuthPasswordController {
      */
     @SaIgnore
     @PostMapping("/forgot/send/code")
-    public ApiResponse<Void> forgotSendCode(@RequestBody ForgotSendCodeReq req) {
+    public ApiResponse<Void> forgotSendCode(@RequestBody ForgotSendCodeParam req) {
         authPasswordService.forgotSendCode(req);
         return ApiResponse.ok();
     }
@@ -48,7 +48,7 @@ public class AuthPasswordController {
      */
     @SaIgnore
     @PostMapping("/forgot/reset")
-    public ApiResponse<Void> forgotReset(@RequestBody ForgotResetReq req) {
+    public ApiResponse<Void> forgotReset(@RequestBody ForgotResetParam req) {
         authPasswordService.forgotReset(req);
         return ApiResponse.ok();
     }

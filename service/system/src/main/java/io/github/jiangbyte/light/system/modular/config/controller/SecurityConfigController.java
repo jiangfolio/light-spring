@@ -4,9 +4,9 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.page.PageResult;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigItem;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigUpdateReq;
-import io.github.jiangbyte.light.system.modular.config.dto.SecurityConfigPageQuery;
+import io.github.jiangbyte.light.system.modular.config.result.ConfigResult;
+import io.github.jiangbyte.light.system.modular.config.param.ConfigUpdateParam;
+import io.github.jiangbyte.light.system.modular.config.param.SecurityConfigPageParam;
 import io.github.jiangbyte.light.system.modular.config.service.SecurityConfigService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +31,7 @@ public class SecurityConfigController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_SECURITY_CONFIG_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<ConfigItem>> page(SecurityConfigPageQuery query) {
+    public ApiResponse<PageResult<ConfigResult>> page(SecurityConfigPageParam query) {
         return ApiResponse.ok(securityConfigService.page(query));
     }
 
@@ -40,7 +40,7 @@ public class SecurityConfigController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_SECURITY_CONFIG_UPDATE, type = "system")
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid ConfigUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid ConfigUpdateParam req) {
         securityConfigService.update(req);
         return ApiResponse.ok();
     }

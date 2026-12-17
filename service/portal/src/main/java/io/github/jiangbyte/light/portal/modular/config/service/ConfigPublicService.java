@@ -1,8 +1,8 @@
 package io.github.jiangbyte.light.portal.modular.config.service;
 
-import io.github.jiangbyte.light.portal.modular.config.convert.ConfigPublicConvert;
-import io.github.jiangbyte.light.portal.modular.config.dto.ConfigPublicItem;
-import io.github.jiangbyte.light.portal.modular.config.dto.ConfigPublicResp;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.portal.modular.config.result.ConfigPublicItemResult;
+import io.github.jiangbyte.light.portal.modular.config.result.ConfigPublicResult;
 import io.github.jiangbyte.light.portal.modular.config.entity.SysConfig;
 import io.github.jiangbyte.light.portal.modular.config.model.SysConfigReader;
 
@@ -33,12 +33,10 @@ public class ConfigPublicService {
                     "otp.email_length");
 
     private final SysConfigReader sysConfigReader;
-    private final ConfigPublicConvert configPublicConvert;
-
     /**
      * 读取公开配置条目。
      */
-    public ConfigPublicResp listPublic() {
+    public ConfigPublicResult listPublic() {
         // 1. 一次性批量读取白名单内启用配置
         List<SysConfig> rows = sysConfigReader.listEnabled(PUBLIC_KEYS);
         // 2. 转为按键索引，便于按白名单顺序稳定输出
@@ -46,15 +44,15 @@ public class ConfigPublicService {
                 rows.stream()
                         .collect(Collectors.toMap(SysConfig::getConfigKey, Function.identity(), (a, b) -> a));
         // 3. 按白名单顺序组装条目，缺失的配置项跳过（前端有默认值兜底）
-        List<ConfigPublicItem> items = new ArrayList<>(PUBLIC_KEYS.size());
+        List<ConfigPublicItemResult> items = new ArrayList<>(PUBLIC_KEYS.size());
         for (String key : PUBLIC_KEYS) {
             SysConfig row = byKey.get(key);
             if (row == null) {
                 continue;
             }
-            items.add(configPublicConvert.toItem(row));
+            items.add(BeanUtil.toBean(row, ConfigPublicItemResult.class));
         }
-        ConfigPublicResp resp = new ConfigPublicResp();
+        ConfigPublicResult resp = new ConfigPublicResult();
         resp.setItems(items);
         return resp;
     }

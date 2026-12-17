@@ -4,18 +4,17 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.util.IdUtil;
 import io.github.jiangbyte.light.system.core.support.RbacCache;
-import io.github.jiangbyte.light.system.modular.resource.convert.ResourceConvert;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceNode;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.modular.resource.result.ResourceNodeResult;
 import io.github.jiangbyte.light.system.modular.resource.entity.SysResource;
 import io.github.jiangbyte.light.system.modular.resource.mapper.SysResourceMapper;
 import io.github.jiangbyte.light.system.modular.role.entity.RelRoleResource;
 import io.github.jiangbyte.light.system.modular.role.entity.SysRole;
 import io.github.jiangbyte.light.system.modular.role.mapper.RelRoleResourceMapper;
 import io.github.jiangbyte.light.system.modular.role.mapper.SysRoleMapper;
-import io.github.jiangbyte.light.system.modular.user.dto.UserResourcesQuery;
-import io.github.jiangbyte.light.system.modular.user.dto.UserResourcesResp;
+import io.github.jiangbyte.light.system.modular.user.param.UserResourcesParam;
+import io.github.jiangbyte.light.system.modular.user.result.UserResourcesResult;
 import io.github.jiangbyte.light.system.modular.user.entity.RelUserRole;
 import io.github.jiangbyte.light.system.modular.user.mapper.RelUserRoleMapper;
 
@@ -41,25 +40,24 @@ public class UserResourceService {
     private final RelRoleResourceMapper roleResourceMapper;
     private final SysRoleMapper roleMapper;
     private final SysResourceMapper resourceMapper;
-    private final ResourceConvert resourceConvert;
     private final RbacCache rbacCache;
 
     /**
      * 查询用户资源树与权限码；user_id 缺省取当前登录人，且仅允许查询本人。
      */
-    public UserResourcesResp resources(UserResourcesQuery query) {
+    public UserResourcesResult resources(UserResourcesParam query) {
         // 1. 确定目标用户；仅允许查询本人（对齐 gozero，防止越权读取他人资源树/权限）
         long current = CurrentUser.userId();
         long userId =
-                StrUtil.isBlank(query.getUser_id())
+                query.getUser_id() == null
                         ? current
-                        : IdUtil.requireLong(query.getUser_id(), "user_id");
+                        : query.getUser_id();
         if (userId != current) {
             throw BizException.forbidden("只能查询本人资源");
         }
         // 1.1 资源树缓存（按用户代际）：命中即返回（对齐 gozero GetCachedResources）
         long gen = rbacCache.generation(userId);
-        UserResourcesResp cached = rbacCache.getResources(userId, gen, UserResourcesResp.class);
+        UserResourcesResult cached = rbacCache.getResources(userId, gen, UserResourcesResult.class);
         if (cached != null) {
             return cached;
         }
@@ -97,7 +95,7 @@ public class UserResourceService {
                     .forEach(row -> resourceIds.add(row.getResourceId()));
         }
         // 4. 无任何资源时返回空态（保留结构，不静默丢字段）
-        UserResourcesResp resp = new UserResourcesResp();
+        UserResourcesResult resp = new UserResourcesResult();
         if (resourceIds.isEmpty()) {
             resp.setResources(new ArrayList<>());
             resp.setPerms(new ArrayList<>());
@@ -138,7 +136,7 @@ public class UserResourceService {
                                 Collectors.groupingBy(
                                         SysResource::getParentId, LinkedHashMap::new, Collectors.toList()));
         Set<Long> present = resources.keySet();
-        List<ResourceNode> roots = new ArrayList<>();
+        List<ResourceNodeResult> roots = new ArrayList<>();
         for (SysResource row : ordered) {
             if (row.getParentId() == 0 || !present.contains(row.getParentId())) {
                 roots.add(toNode(row, byParent));
@@ -196,7 +194,7 @@ public class UserResourceService {
     /**
      * 代际未变时回填资源树缓存并返回（避免覆盖更新后的新代际，对齐 gozero CacheResourcesAt）。
      */
-    private UserResourcesResp cacheResult(long userId, long gen, UserResourcesResp resp) {
+    private UserResourcesResult cacheResult(long userId, long gen, UserResourcesResult resp) {
         if (rbacCache.generation(userId) == gen) {
             rbacCache.setResources(userId, gen, resp);
         }
@@ -206,15 +204,17 @@ public class UserResourceService {
     /**
      * 资源节点递归组装（分组保留查询顺序）。
      */
-    private ResourceNode toNode(SysResource row, Map<Long, List<SysResource>> byParent) {
-        // 1. 扁平字段交给 MapStruct
-        ResourceNode node = resourceConvert.toNode(row);
+    private ResourceNodeResult toNode(SysResource row, Map<Long, List<SysResource>> byParent) {
+        // 1. 拷贝扁平字段，权限码空串占位
+        ResourceNodeResult node = BeanUtil.toBean(row, ResourceNodeResult.class);
+        node.setPermCode(StrUtil.blankToDefault(row.getPermCode(), ""));
         // 2. 子节点递归挂载
-        List<ResourceNode> children = new ArrayList<>();
+        List<ResourceNodeResult> children = new ArrayList<>();
         for (SysResource child : byParent.getOrDefault(row.getId(), List.of())) {
             children.add(toNode(child, byParent));
         }
         node.setChildren(children);
         return node;
     }
+
 }

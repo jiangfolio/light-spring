@@ -20,7 +20,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * 门户操作审计异步外箱（与 system 同表、同规则）。
  *
- * <p>低风险普通写（file/shortcut 等）入外箱异步落库，安全相关审计同步；多实例以 FOR UPDATE SKIP LOCKED 安全领取，失败指数退避重试。
+ * <p>低风险普通写（file/shortcut 等）入外箱异步落库，安全相关审计同步；多实例以乐观条件更新领取，失败指数退避重试。
  */
 @Slf4j
 @Component
@@ -36,8 +36,6 @@ public class AuditOutbox {
 
     private final SysAuditOutboxMapper outboxMapper;
     private final AuditOperLogWriter auditOperLogWriter;
-    private final io.github.jiangbyte.light.portal.modular.audit.convert.AuditOutboxConvert
-            auditOutboxConvert;
     private final PlatformTransactionManager transactionManager;
     private final AtomicBoolean running = new AtomicBoolean(false);
 
@@ -155,6 +153,7 @@ public class AuditOutbox {
                     tx.execute(
                             status -> {
                                 LocalDateTime now = LocalDateTime.now();
+                                // 1. 按 id 升序取一条候选待处理事件（不加 SQL 尾片段）
                                 SysAuditOutbox e =
                                         outboxMapper.selectOne(
                                                 new LambdaQueryWrapper<SysAuditOutbox>()
@@ -172,22 +171,34 @@ public class AuditOutbox {
                                                                         w.isNull(SysAuditOutbox::getLockedUntil)
                                                                                 .or()
                                                                                 .lt(SysAuditOutbox::getLockedUntil, now))
-                                                        .orderByAsc(SysAuditOutbox::getId)
-                                                        .last("LIMIT 1 FOR UPDATE SKIP LOCKED"));
+                                                        .orderByAsc(SysAuditOutbox::getId));
                                 if (e == null) {
                                     return null;
                                 }
-                                outboxMapper.update(
-                                        null,
-                                        new LambdaUpdateWrapper<SysAuditOutbox>()
-                                                .eq(SysAuditOutbox::getId, e.getId())
-                                                .set(
-                                                        SysAuditOutbox::getAttempts,
-                                                        (e.getAttempts() == null ? 0 : e.getAttempts()) + 1)
-                                                .set(SysAuditOutbox::getLockedUntil, now.plusSeconds(CLAIM_LEASE_SECONDS))
-                                                .set(SysAuditOutbox::getStatus, STATUS_PROCESSING)
-                                                .set(SysAuditOutbox::getUpdatedAt, now));
-                                e.setAttempts((e.getAttempts() == null ? 0 : e.getAttempts()) + 1);
+                                // 2. 条件更新抢占：仅当仍未被他人加锁时写入租约与处理中状态
+                                int nextAttempts = (e.getAttempts() == null ? 0 : e.getAttempts()) + 1;
+                                int claimed =
+                                        outboxMapper.update(
+                                                null,
+                                                new LambdaUpdateWrapper<SysAuditOutbox>()
+                                                        .eq(SysAuditOutbox::getId, e.getId())
+                                                        .eq(SysAuditOutbox::getStatus, STATUS_PENDING)
+                                                        .and(
+                                                                w ->
+                                                                        w.isNull(SysAuditOutbox::getLockedUntil)
+                                                                                .or()
+                                                                                .lt(SysAuditOutbox::getLockedUntil, now))
+                                                        .set(SysAuditOutbox::getAttempts, nextAttempts)
+                                                        .set(
+                                                                SysAuditOutbox::getLockedUntil,
+                                                                now.plusSeconds(CLAIM_LEASE_SECONDS))
+                                                        .set(SysAuditOutbox::getStatus, STATUS_PROCESSING)
+                                                        .set(SysAuditOutbox::getUpdatedAt, now));
+                                // 3. 更新行数为 0 表示并发争抢失败，由 worker 下一轮重试
+                                if (claimed == 0) {
+                                    return null;
+                                }
+                                e.setAttempts(nextAttempts);
                                 return e;
                             });
         } catch (Exception ex) {
@@ -201,7 +212,7 @@ public class AuditOutbox {
         String result = finalized ? StrUtil.blankToDefault(event.getResult(), "success") : "fail";
         String message = finalized ? StrUtil.blankToDefault(event.getMessage(), "") : "请求结果未回填，按未完成审计";
         try {
-            SysOperLog row = auditOutboxConvert.toOperLog(event);
+            SysOperLog row = operLogFromOutbox(event);
             row.setLatencyMs(event.getLatencyMs() == null ? 0 : event.getLatencyMs().intValue());
             row.setResult(result);
             row.setMessage(message);
@@ -237,5 +248,21 @@ public class AuditOutbox {
         } catch (Exception retryEx) {
             log.error("更新门户操作审计外箱重试状态失败 id={}", event.getId(), retryEx);
         }
+    }
+
+    /**
+     * 外箱事件 → 操作审计行（仅来源字段；结果/耗时由调用方补齐）。
+     */
+    private SysOperLog operLogFromOutbox(SysAuditOutbox event) {
+        SysOperLog row = new SysOperLog();
+        row.setUserId(event.getUserId());
+        row.setUsername(event.getUsername());
+        row.setModule(event.getModule());
+        row.setAction(event.getAction());
+        row.setMethod(event.getMethod());
+        row.setPath(event.getPath());
+        row.setReqBody(event.getReqBody());
+        row.setIp(event.getIp());
+        return row;
     }
 }

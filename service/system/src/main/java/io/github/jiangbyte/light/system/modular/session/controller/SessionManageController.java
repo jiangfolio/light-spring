@@ -4,12 +4,12 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.page.PageResult;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.modular.session.dto.SessionItem;
-import io.github.jiangbyte.light.system.modular.session.dto.SessionKickReq;
-import io.github.jiangbyte.light.system.modular.session.dto.SessionPageQuery;
-import io.github.jiangbyte.light.system.modular.session.dto.SessionStatsResp;
-import io.github.jiangbyte.light.system.modular.session.dto.SessionTokensQuery;
-import io.github.jiangbyte.light.system.modular.session.dto.SessionTokensResp;
+import io.github.jiangbyte.light.system.modular.session.result.SessionResult;
+import io.github.jiangbyte.light.system.modular.session.param.SessionKickParam;
+import io.github.jiangbyte.light.system.modular.session.param.SessionPageParam;
+import io.github.jiangbyte.light.system.modular.session.result.SessionStatsResult;
+import io.github.jiangbyte.light.system.modular.session.param.SessionTokensParam;
+import io.github.jiangbyte.light.system.modular.session.result.SessionTokensResult;
 import io.github.jiangbyte.light.system.modular.session.service.SessionManageService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +34,7 @@ public class SessionManageController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_SESSION_KICK, type = "system")
     @PostMapping("/kick")
-    public ApiResponse<Void> kick(@RequestBody @Valid SessionKickReq req) {
+    public ApiResponse<Void> kick(@RequestBody @Valid SessionKickParam req) {
         sessionManageService.kick(req);
         return ApiResponse.ok();
     }
@@ -44,7 +44,7 @@ public class SessionManageController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_SESSION_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<SessionItem>> page(SessionPageQuery query) {
+    public ApiResponse<PageResult<SessionResult>> page(SessionPageParam query) {
         return ApiResponse.ok(sessionManageService.page(query));
     }
 
@@ -53,7 +53,7 @@ public class SessionManageController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_SESSION_STATS, type = "system")
     @GetMapping("/stats")
-    public ApiResponse<SessionStatsResp> stats() {
+    public ApiResponse<SessionStatsResult> stats() {
         return ApiResponse.ok(sessionManageService.stats());
     }
 
@@ -62,7 +62,7 @@ public class SessionManageController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_SESSION_TOKENS, type = "system")
     @GetMapping("/tokens")
-    public ApiResponse<SessionTokensResp> tokens(SessionTokensQuery query) {
+    public ApiResponse<SessionTokensResult> tokens(SessionTokensParam query) {
         return ApiResponse.ok(sessionManageService.tokens(query));
     }
 }

@@ -3,7 +3,7 @@ package io.github.jiangbyte.light.portal.modular.file.controller;
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.portal.modular.file.dto.FileDownloadUrlResp;
+import io.github.jiangbyte.light.portal.modular.file.result.FileDownloadUrlResult;
 import io.github.jiangbyte.light.portal.modular.file.service.FileDownloadService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -41,7 +41,7 @@ public class FileDownloadController {
      */
     @SaCheckLogin(type = "portal")
     @GetMapping("/file/download/url")
-    public ApiResponse<FileDownloadUrlResp> downloadUrl(@RequestParam(name = "id") String id) {
+    public ApiResponse<FileDownloadUrlResult> downloadUrl(@RequestParam(name = "id") Long id) {
         return ApiResponse.ok(fileDownloadService.downloadUrl(id));
     }
 

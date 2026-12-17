@@ -13,9 +13,9 @@ import io.github.jiangbyte.light.system.core.support.AuditSupport;
 import io.github.jiangbyte.light.system.core.support.CaptchaSupport;
 import io.github.jiangbyte.light.system.core.support.OtpSupport;
 import io.github.jiangbyte.light.system.core.support.PasswordSupport;
-import io.github.jiangbyte.light.system.modular.auth.dto.ChangePasswordReq;
-import io.github.jiangbyte.light.system.modular.auth.dto.ForgotResetReq;
-import io.github.jiangbyte.light.system.modular.auth.dto.ForgotSendCodeReq;
+import io.github.jiangbyte.light.system.modular.auth.param.ChangePasswordParam;
+import io.github.jiangbyte.light.system.modular.auth.param.ForgotResetParam;
+import io.github.jiangbyte.light.system.modular.auth.param.ForgotSendCodeParam;
 import io.github.jiangbyte.light.system.modular.user.entity.SysUser;
 import io.github.jiangbyte.light.system.modular.user.mapper.SysUserMapper;
 
@@ -71,7 +71,7 @@ public class AuthPasswordService {
      * 修改密码：校验旧密码、策略与历史，更新哈希并落历史。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void change(ChangePasswordReq req) {
+    public void change(ChangePasswordParam req) {
         // 1. 解密并校验旧密码
         long userId = CurrentUser.userId();
         SysUser user = userMapper.selectById(userId);
@@ -107,7 +107,7 @@ public class AuthPasswordService {
     /**
      * 忘记密码-发送重置链接（公开）：不暴露邮箱是否注册。
      */
-    public void forgotSendCode(ForgotSendCodeReq req) {
+    public void forgotSendCode(ForgotSendCodeParam req) {
         // 1. 校验图形验证码
         if (!captchaSupport.verify(req.getCaptchaId(), req.getCaptchaCode())) {
             throw BizException.badRequest("验证码错误");
@@ -154,7 +154,7 @@ public class AuthPasswordService {
      * 忘记密码-重置（公开）：令牌一次性原子消费（GETDEL）。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void forgotReset(ForgotResetReq req) {
+    public void forgotReset(ForgotResetParam req) {
         // 1. 原子消费令牌，值为绑定邮箱
         String token = StrUtil.trimToEmpty(req.getToken());
         String key = RESET_KEY_PREFIX + token;

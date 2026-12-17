@@ -3,14 +3,13 @@ package io.github.jiangbyte.light.system.modular.dict.controller;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.page.PageResult;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.common.response.IdResp;
-import io.github.jiangbyte.light.common.response.IdsReq;
+import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.modular.dict.dto.DictDetailQuery;
-import io.github.jiangbyte.light.system.modular.dict.dto.DictInfo;
-import io.github.jiangbyte.light.system.modular.dict.dto.DictTypeCreateReq;
-import io.github.jiangbyte.light.system.modular.dict.dto.DictTypePageQuery;
-import io.github.jiangbyte.light.system.modular.dict.dto.DictTypeUpdateReq;
+import io.github.jiangbyte.light.system.modular.dict.param.DictDetailParam;
+import io.github.jiangbyte.light.system.modular.dict.result.DictResult;
+import io.github.jiangbyte.light.system.modular.dict.param.DictTypeCreateParam;
+import io.github.jiangbyte.light.system.modular.dict.param.DictTypePageParam;
+import io.github.jiangbyte.light.system.modular.dict.param.DictTypeUpdateParam;
 import io.github.jiangbyte.light.system.modular.dict.service.DictTypeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,8 +34,9 @@ public class DictTypeController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_DICT_CREATE, type = "system")
     @PostMapping("/create")
-    public ApiResponse<IdResp> create(@RequestBody @Valid DictTypeCreateReq req) {
-        return ApiResponse.ok(dictTypeService.create(req));
+    public ApiResponse<Void> create(@RequestBody @Valid DictTypeCreateParam req) {
+        dictTypeService.create(req);
+        return ApiResponse.ok();
     }
 
     /**
@@ -44,7 +44,7 @@ public class DictTypeController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_DICT_DELETE, type = "system")
     @PostMapping("/delete")
-    public ApiResponse<Void> delete(@RequestBody @Valid IdsReq req) {
+    public ApiResponse<Void> delete(@RequestBody @Valid IdsParam req) {
         dictTypeService.delete(req);
         return ApiResponse.ok();
     }
@@ -54,7 +54,7 @@ public class DictTypeController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_DICT_DETAIL, type = "system")
     @GetMapping("/detail")
-    public ApiResponse<DictInfo> detail(DictDetailQuery query) {
+    public ApiResponse<DictResult> detail(DictDetailParam query) {
         return ApiResponse.ok(dictTypeService.detail(query));
     }
 
@@ -63,7 +63,7 @@ public class DictTypeController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_DICT_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<DictInfo>> page(DictTypePageQuery query) {
+    public ApiResponse<PageResult<DictResult>> page(DictTypePageParam query) {
         return ApiResponse.ok(dictTypeService.page(query));
     }
 
@@ -72,7 +72,7 @@ public class DictTypeController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_DICT_UPDATE, type = "system")
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid DictTypeUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid DictTypeUpdateParam req) {
         dictTypeService.update(req);
         return ApiResponse.ok();
     }

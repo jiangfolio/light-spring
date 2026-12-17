@@ -1,8 +1,8 @@
 package io.github.jiangbyte.light.system.modular.dict.controller;
 
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.system.modular.dict.dto.DictByCodeQuery;
-import io.github.jiangbyte.light.system.modular.dict.dto.DictByCodeResp;
+import io.github.jiangbyte.light.system.modular.dict.param.DictByCodeParam;
+import io.github.jiangbyte.light.system.modular.dict.result.DictByCodeResult;
 import io.github.jiangbyte.light.system.modular.dict.service.DictCodeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,7 +23,7 @@ public class DictCodeController {
      * 字典-按编码查询。
      */
     @GetMapping("/by/code")
-    public ApiResponse<DictByCodeResp> byCode(DictByCodeQuery query) {
+    public ApiResponse<DictByCodeResult> byCode(DictByCodeParam query) {
         return ApiResponse.ok(dictCodeService.byCode(query));
     }
 }

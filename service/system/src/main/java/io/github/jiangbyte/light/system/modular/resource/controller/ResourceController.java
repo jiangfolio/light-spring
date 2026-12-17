@@ -3,18 +3,17 @@ package io.github.jiangbyte.light.system.modular.resource.controller;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.page.PageResult;
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.common.response.IdResp;
-import io.github.jiangbyte.light.common.response.IdsReq;
-import io.github.jiangbyte.light.common.response.ItemsResp;
+import io.github.jiangbyte.light.common.response.IdsParam;
+import io.github.jiangbyte.light.common.response.ItemsResult;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceCreateReq;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceDetailQuery;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceItem;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceListQuery;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceNode;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourcePageQuery;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceTreeQuery;
-import io.github.jiangbyte.light.system.modular.resource.dto.ResourceUpdateReq;
+import io.github.jiangbyte.light.system.modular.resource.param.ResourceCreateParam;
+import io.github.jiangbyte.light.system.modular.resource.param.ResourceDetailParam;
+import io.github.jiangbyte.light.system.modular.resource.result.ResourceResult;
+import io.github.jiangbyte.light.system.modular.resource.param.ResourceListParam;
+import io.github.jiangbyte.light.system.modular.resource.result.ResourceNodeResult;
+import io.github.jiangbyte.light.system.modular.resource.param.ResourcePageParam;
+import io.github.jiangbyte.light.system.modular.resource.param.ResourceTreeParam;
+import io.github.jiangbyte.light.system.modular.resource.param.ResourceUpdateParam;
 import io.github.jiangbyte.light.system.modular.resource.service.ResourceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,8 +38,9 @@ public class ResourceController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_CREATE, type = "system")
     @PostMapping("/create")
-    public ApiResponse<IdResp> create(@RequestBody @Valid ResourceCreateReq req) {
-        return ApiResponse.ok(resourceService.create(req));
+    public ApiResponse<Void> create(@RequestBody @Valid ResourceCreateParam req) {
+        resourceService.create(req);
+        return ApiResponse.ok();
     }
 
     /**
@@ -48,7 +48,7 @@ public class ResourceController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_DELETE, type = "system")
     @PostMapping("/delete")
-    public ApiResponse<Void> delete(@RequestBody @Valid IdsReq req) {
+    public ApiResponse<Void> delete(@RequestBody @Valid IdsParam req) {
         resourceService.delete(req);
         return ApiResponse.ok();
     }
@@ -58,7 +58,7 @@ public class ResourceController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_DETAIL, type = "system")
     @GetMapping("/detail")
-    public ApiResponse<ResourceItem> detail(ResourceDetailQuery query) {
+    public ApiResponse<ResourceResult> detail(ResourceDetailParam query) {
         return ApiResponse.ok(resourceService.detail(query));
     }
 
@@ -67,8 +67,8 @@ public class ResourceController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_LIST, type = "system")
     @GetMapping("/list")
-    public ApiResponse<ItemsResp<ResourceItem>> list(ResourceListQuery query) {
-        return ApiResponse.ok(ItemsResp.of(resourceService.list(query)));
+    public ApiResponse<ItemsResult<ResourceResult>> list(ResourceListParam query) {
+        return ApiResponse.ok(ItemsResult.of(resourceService.list(query)));
     }
 
     /**
@@ -76,7 +76,7 @@ public class ResourceController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<ResourceItem>> page(ResourcePageQuery query) {
+    public ApiResponse<PageResult<ResourceResult>> page(ResourcePageParam query) {
         return ApiResponse.ok(resourceService.page(query));
     }
 
@@ -85,8 +85,8 @@ public class ResourceController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_TREE, type = "system")
     @GetMapping("/tree")
-    public ApiResponse<ItemsResp<ResourceNode>> tree(ResourceTreeQuery query) {
-        return ApiResponse.ok(ItemsResp.of(resourceService.tree(query)));
+    public ApiResponse<ItemsResult<ResourceNodeResult>> tree(ResourceTreeParam query) {
+        return ApiResponse.ok(ItemsResult.of(resourceService.tree(query)));
     }
 
     /**
@@ -94,7 +94,7 @@ public class ResourceController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_RESOURCE_UPDATE, type = "system")
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid ResourceUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid ResourceUpdateParam req) {
         resourceService.update(req);
         return ApiResponse.ok();
     }

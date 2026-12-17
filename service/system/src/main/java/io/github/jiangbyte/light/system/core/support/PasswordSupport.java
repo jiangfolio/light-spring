@@ -3,6 +3,7 @@ package io.github.jiangbyte.light.system.core.support;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.BCrypt;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.system.modular.user.entity.SysPasswordHistory;
 import io.github.jiangbyte.light.system.modular.user.entity.SysUser;
@@ -46,11 +47,13 @@ public class PasswordSupport {
         int historyCount = Math.max(appConfig.getInt("auth.password_history_count", 5), 0);
         if (historyCount > 0) {
             List<SysPasswordHistory> rows =
-                    sysHistoryMapper.selectList(
-                            new LambdaQueryWrapper<SysPasswordHistory>()
-                                    .eq(SysPasswordHistory::getUserId, userId)
-                                    .orderByDesc(SysPasswordHistory::getId)
-                                    .last("LIMIT " + historyCount));
+                    sysHistoryMapper
+                            .selectPage(
+                                    new Page<>(1, historyCount, false),
+                                    new LambdaQueryWrapper<SysPasswordHistory>()
+                                            .eq(SysPasswordHistory::getUserId, userId)
+                                            .orderByDesc(SysPasswordHistory::getId))
+                            .getRecords();
             rows.forEach(r -> candidates.add(r.getPasswordHash()));
         }
         for (String hash : candidates) {
@@ -73,12 +76,14 @@ public class PasswordSupport {
      */
     private void trimHistory(long userId, int keep) {
         List<SysPasswordHistory> newest =
-                sysHistoryMapper.selectList(
-                        new LambdaQueryWrapper<SysPasswordHistory>()
-                                .select(SysPasswordHistory::getId)
-                                .eq(SysPasswordHistory::getUserId, userId)
-                                .orderByDesc(SysPasswordHistory::getId)
-                                .last("LIMIT " + keep));
+                sysHistoryMapper
+                        .selectPage(
+                                new Page<>(1, keep, false),
+                                new LambdaQueryWrapper<SysPasswordHistory>()
+                                        .select(SysPasswordHistory::getId)
+                                        .eq(SysPasswordHistory::getUserId, userId)
+                                        .orderByDesc(SysPasswordHistory::getId))
+                        .getRecords();
         if (newest.isEmpty()) {
             return;
         }

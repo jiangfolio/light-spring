@@ -4,11 +4,11 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.page.PageResult;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigDetailQuery;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigItem;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigPageQuery;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigPublicResp;
-import io.github.jiangbyte.light.system.modular.config.dto.ConfigUpdateReq;
+import io.github.jiangbyte.light.system.modular.config.param.ConfigDetailParam;
+import io.github.jiangbyte.light.system.modular.config.result.ConfigResult;
+import io.github.jiangbyte.light.system.modular.config.param.ConfigPageParam;
+import io.github.jiangbyte.light.system.modular.config.result.ConfigPublicResult;
+import io.github.jiangbyte.light.system.modular.config.param.ConfigUpdateParam;
 import io.github.jiangbyte.light.system.modular.config.service.ConfigManageService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +33,7 @@ public class ConfigManageController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_CONFIG_DETAIL, type = "system")
     @GetMapping("/detail")
-    public ApiResponse<ConfigItem> detail(ConfigDetailQuery query) {
+    public ApiResponse<ConfigResult> detail(ConfigDetailParam query) {
         return ApiResponse.ok(configManageService.detail(query));
     }
 
@@ -42,7 +42,7 @@ public class ConfigManageController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_CONFIG_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<ConfigItem>> page(ConfigPageQuery query) {
+    public ApiResponse<PageResult<ConfigResult>> page(ConfigPageParam query) {
         return ApiResponse.ok(configManageService.page(query));
     }
 
@@ -50,7 +50,7 @@ public class ConfigManageController {
      * 配置-公开访问（公开端点，硬编码白名单）。
      */
     @GetMapping("/public")
-    public ApiResponse<ConfigPublicResp> publicConfigs() {
+    public ApiResponse<ConfigPublicResult> publicConfigs() {
         return ApiResponse.ok(configManageService.publicConfigs());
     }
 
@@ -59,7 +59,7 @@ public class ConfigManageController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_CONFIG_UPDATE, type = "system")
     @PostMapping("/update")
-    public ApiResponse<Void> update(@RequestBody @Valid ConfigUpdateReq req) {
+    public ApiResponse<Void> update(@RequestBody @Valid ConfigUpdateParam req) {
         configManageService.update(req);
         return ApiResponse.ok();
     }

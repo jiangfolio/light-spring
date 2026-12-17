@@ -5,14 +5,15 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageQuery;
+import io.github.jiangbyte.light.common.page.PageParam;
 import io.github.jiangbyte.light.common.page.PageResult;
 import io.github.jiangbyte.light.common.util.TimeUtil;
-import io.github.jiangbyte.light.system.modular.audit.convert.AuditLoginConvert;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditLoginExportQuery;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditLoginItem;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditLoginMyPageQuery;
-import io.github.jiangbyte.light.system.modular.audit.dto.AuditLoginPageQuery;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.core.support.AuditSupport;
+import io.github.jiangbyte.light.system.modular.audit.param.AuditLoginExportParam;
+import io.github.jiangbyte.light.system.modular.audit.result.AuditLoginResult;
+import io.github.jiangbyte.light.system.modular.audit.param.AuditLoginMyPageParam;
+import io.github.jiangbyte.light.system.modular.audit.param.AuditLoginPageParam;
 import io.github.jiangbyte.light.system.modular.audit.entity.SysLoginLog;
 import io.github.jiangbyte.light.system.modular.audit.mapper.SysLoginLogMapper;
 
@@ -35,14 +36,12 @@ public class AuditLoginService {
     static final int EXPORT_LIMIT = 50000;
 
     private final SysLoginLogMapper loginLogMapper;
-    private final AuditLoginConvert auditLoginConvert;
-
     /**
      * 登录日志分页（用户名 / 结果过滤）。
      */
-    public PageResult<AuditLoginItem> page(AuditLoginPageQuery query) {
+    public PageResult<AuditLoginResult> page(AuditLoginPageParam query) {
         // 1. 解析分页参数
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 组装过滤条件
         LambdaQueryWrapper<SysLoginLog> wrapper =
                 new LambdaQueryWrapper<SysLoginLog>()
@@ -50,12 +49,12 @@ public class AuditLoginService {
                                 StrUtil.isNotBlank(query.getUsername()),
                                 SysLoginLog::getUsername,
                                 query.getUsername())
-                        .eq(StrUtil.isNotBlank(query.getResult()), SysLoginLog::getResult, query.getResult())
+                        .eq(query.getResult() != null, SysLoginLog::getResult, query.getResult())
                         .orderByDesc(SysLoginLog::getId);
         Page<SysLoginLog> result =
                 loginLogMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(auditLoginConvert::toItem).toList(),
+                result.getRecords().stream().map(this::toLoginAuditItem).toList(),
                 page.page(),
                 page.pageSize(),
                 result.getTotal());
@@ -64,18 +63,18 @@ public class AuditLoginService {
     /**
      * 我的登录日志分页（按 user_id 过滤：用户名可改、ID 不可变，对齐 gozero）。
      */
-    public PageResult<AuditLoginItem> myPage(AuditLoginMyPageQuery query) {
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
+    public PageResult<AuditLoginResult> myPage(AuditLoginMyPageParam query) {
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         long userId = CurrentUser.userId();
         LambdaQueryWrapper<SysLoginLog> wrapper =
                 new LambdaQueryWrapper<SysLoginLog>()
                         .eq(SysLoginLog::getUserId, userId)
-                        .eq(StrUtil.isNotBlank(query.getResult()), SysLoginLog::getResult, query.getResult())
+                        .eq(query.getResult() != null, SysLoginLog::getResult, query.getResult())
                         .orderByDesc(SysLoginLog::getId);
         Page<SysLoginLog> result =
                 loginLogMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
         return PageResult.of(
-                result.getRecords().stream().map(auditLoginConvert::toItem).toList(),
+                result.getRecords().stream().map(this::toLoginAuditItem).toList(),
                 page.page(),
                 page.pageSize(),
                 result.getTotal());
@@ -84,7 +83,7 @@ public class AuditLoginService {
     /**
      * 按导出条件拉取行（时间半开区间 [from, to) 必填，有界上限）。
      */
-    public List<SysLoginLog> exportRows(AuditLoginExportQuery query) {
+    public List<SysLoginLog> exportRows(AuditLoginExportParam query) {
         // 1. 导出必须带时间窗，避免全表扫
         if (StrUtil.isBlank(query.getCreated_from()) || StrUtil.isBlank(query.getCreated_to())) {
             throw BizException.badRequest("created_from 与 created_to 不能为空");
@@ -108,11 +107,20 @@ public class AuditLoginService {
                                 StrUtil.isNotBlank(query.getUsername()),
                                 SysLoginLog::getUsername,
                                 query.getUsername())
-                        .eq(StrUtil.isNotBlank(query.getResult()), SysLoginLog::getResult, query.getResult());
+                        .eq(query.getResult() != null, SysLoginLog::getResult, query.getResult());
         wrapper.ge(SysLoginLog::getCreatedAt, begin);
         wrapper.lt(SysLoginLog::getCreatedAt, end);
-        // 3. 按 id 倒序导出并施加有界上限
-        wrapper.orderByDesc(SysLoginLog::getId).last("LIMIT " + EXPORT_LIMIT);
-        return loginLogMapper.selectList(wrapper);
+        // 3. 按 id 倒序导出并施加有界上限（分页取首屏，不做 count）
+        wrapper.orderByDesc(SysLoginLog::getId);
+        return loginLogMapper.selectPage(new Page<>(1, EXPORT_LIMIT, false), wrapper).getRecords();
+    }
+
+    /**
+     * 登录审计实体 → 出站 DTO（补齐结果中文名）。
+     */
+    public AuditLoginResult toLoginAuditItem(SysLoginLog row) {
+        AuditLoginResult item = BeanUtil.toBean(row, AuditLoginResult.class);
+        item.setResultName(AuditSupport.resultName(row.getResult()));
+        return item;
     }
 }

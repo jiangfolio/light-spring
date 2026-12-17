@@ -5,7 +5,7 @@ import cn.hutool.crypto.digest.DigestUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.github.jiangbyte.light.common.exception.BizException;
 import io.github.jiangbyte.light.common.storage.StorageManager;
-import io.github.jiangbyte.light.system.modular.file.dto.FileHeadResp;
+import io.github.jiangbyte.light.system.modular.file.result.FileHeadResult;
 import io.github.jiangbyte.light.system.modular.file.entity.SysFile;
 import io.github.jiangbyte.light.system.modular.file.mapper.SysFileMapper;
 import io.github.jiangbyte.light.system.modular.file.model.FileMeta;
@@ -36,7 +36,7 @@ public class FileHeadService {
     /**
      * 查询文件元信息。
      */
-    public FileHeadResp head(String key) {
+    public FileHeadResult head(String key) {
         // 1. 校验 key 非空；路径安全（穿越、非法字符）由存储层 resolveObject 统一兜底
         if (StrUtil.isBlank(key)) {
             throw BizException.badRequest("key 不能为空");
@@ -46,13 +46,12 @@ public class FileHeadService {
             var info = storageManager.s3().head(key);
             SysFile row =
                     sysFileMapper.selectOne(
-                            new LambdaQueryWrapper<SysFile>().eq(SysFile::getObjectKey, key).last("LIMIT 1"));
-            FileHeadResp resp = new FileHeadResp();
+                            new LambdaQueryWrapper<SysFile>().eq(SysFile::getObjectKey, key));
+            FileHeadResult resp = new FileHeadResult();
             resp.setKey(key);
             resp.setSize(String.valueOf(info.size()));
             resp.setMerkleSha256(row == null ? "" : StrUtil.blankToDefault(row.getMerkleSha256(), ""));
-            resp.setChunkCount(
-                    row == null || row.getChunkCount() == null ? "0" : String.valueOf(row.getChunkCount()));
+            resp.setChunkCount(row == null || row.getChunkCount() == null ? 0 : row.getChunkCount());
             resp.setPublicUrl(storageManager.settings().assemblePublicUrl(key));
             return resp;
         }
@@ -61,18 +60,18 @@ public class FileHeadService {
             throw BizException.of(404, "文件不存在");
         }
         // 3. 优先读取完成上传时落盘的 sidecar 元信息；无 sidecar 时按单分片对象实时计算
-        FileHeadResp resp = new FileHeadResp();
+        FileHeadResult resp = new FileHeadResult();
         resp.setKey(key);
         Optional<FileMeta> metaOpt = metaStore.find(key);
         if (metaOpt.isPresent()) {
             FileMeta meta = metaOpt.get();
             resp.setSize(String.valueOf(meta.getSize()));
             resp.setMerkleSha256(meta.getMerkleSha256());
-            resp.setChunkCount(String.valueOf(meta.getChunkCount()));
+            resp.setChunkCount(meta.getChunkCount());
         } else {
             resp.setSize(String.valueOf(storageManager.store().size(key)));
             resp.setMerkleSha256(wholeSha256(key));
-            resp.setChunkCount("1");
+            resp.setChunkCount(1);
         }
         // 4. 拼接公开访问 URL（仅 access_mode=public 时非空）
         resp.setPublicUrl(storageManager.settings().assemblePublicUrl(key));

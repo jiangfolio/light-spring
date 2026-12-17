@@ -3,9 +3,9 @@ package io.github.jiangbyte.light.system.modular.dict.service;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.system.modular.dict.dto.DictByCodeItem;
-import io.github.jiangbyte.light.system.modular.dict.dto.DictByCodeQuery;
-import io.github.jiangbyte.light.system.modular.dict.dto.DictByCodeResp;
+import io.github.jiangbyte.light.system.modular.dict.param.DictByCodeParam;
+import io.github.jiangbyte.light.system.modular.dict.result.DictByCodeItemResult;
+import io.github.jiangbyte.light.system.modular.dict.result.DictByCodeResult;
 import io.github.jiangbyte.light.system.modular.dict.entity.SysDict;
 import io.github.jiangbyte.light.system.modular.dict.mapper.SysDictMapper;
 
@@ -26,7 +26,7 @@ public class DictCodeService {
     /**
      * 按字典编码取启用项列表。
      */
-    public DictByCodeResp byCode(DictByCodeQuery query) {
+    public DictByCodeResult byCode(DictByCodeParam query) {
         // 1. 入参校验
         if (StrUtil.isBlank(query.getDict_code())) {
             throw BizException.badRequest("dict_code 不能为空");
@@ -41,16 +41,16 @@ public class DictCodeService {
                                 .eq(SysDict::getStatus, 1)
                                 .orderByAsc(SysDict::getSort)
                                 .orderByAsc(SysDict::getCreatedAt));
-        DictByCodeResp resp = new DictByCodeResp();
+        DictByCodeResult resp = new DictByCodeResult();
         // 4. 组装精简字段
         resp.setItems(
                 items.stream()
                         .map(
                                 row -> {
-                                    DictByCodeItem item = new DictByCodeItem();
+                                    DictByCodeItemResult item = new DictByCodeItemResult();
                                     item.setLabel(row.getLabel());
                                     item.setValue(row.getValue());
-                                    item.setSort(String.valueOf(row.getSort()));
+                                    item.setSort(row.getSort());
                                     return item;
                                 })
                         .toList());

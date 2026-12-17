@@ -1,5 +1,7 @@
 package io.github.jiangbyte.light.system.modular.user.service;
 
+import java.util.Objects;
+
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -9,24 +11,22 @@ import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.auth.SaTokenKits;
 import io.github.jiangbyte.light.common.crypto.Sm2PasswordCipher;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageQuery;
+import io.github.jiangbyte.light.common.page.PageParam;
 import io.github.jiangbyte.light.common.page.PageResult;
-import io.github.jiangbyte.light.common.response.IdResp;
-import io.github.jiangbyte.light.common.response.IdsReq;
-import io.github.jiangbyte.light.common.util.IdUtil;
+import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.support.DataScopeSupport;
 import io.github.jiangbyte.light.system.core.support.PasswordSupport;
 import io.github.jiangbyte.light.system.core.support.ProtectSupport;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
 import io.github.jiangbyte.light.system.core.support.SessionRegistry;
 import io.github.jiangbyte.light.system.modular.org.mapper.SysOrgMapper;
-import io.github.jiangbyte.light.system.modular.user.convert.UserConvert;
-import io.github.jiangbyte.light.system.modular.user.dto.UserCreateReq;
-import io.github.jiangbyte.light.system.modular.user.dto.UserDetailQuery;
-import io.github.jiangbyte.light.system.modular.user.dto.UserItem;
-import io.github.jiangbyte.light.system.modular.user.dto.UserPageQuery;
-import io.github.jiangbyte.light.system.modular.user.dto.UserUnlockReq;
-import io.github.jiangbyte.light.system.modular.user.dto.UserUpdateReq;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.modular.user.param.UserCreateParam;
+import io.github.jiangbyte.light.system.modular.user.param.UserDetailParam;
+import io.github.jiangbyte.light.system.modular.user.result.UserResult;
+import io.github.jiangbyte.light.system.modular.user.param.UserPageParam;
+import io.github.jiangbyte.light.system.modular.user.param.UserUnlockParam;
+import io.github.jiangbyte.light.system.modular.user.param.UserUpdateParam;
 import io.github.jiangbyte.light.system.modular.user.entity.RelUserRole;
 import io.github.jiangbyte.light.system.modular.user.entity.SysPasswordHistory;
 import io.github.jiangbyte.light.system.modular.user.entity.SysUser;
@@ -67,15 +67,13 @@ public class UserService {
     private final SessionRegistry sessionRegistry;
     private final DataScopeSupport dataScopeSupport;
     private final ProtectSupport protectSupport;
-    private final UserConvert userConvert;
-
     /**
      * 创建用户：组织 / 用户名 / 密码三重校验，置强制改密。
      */
-    public IdResp create(UserCreateReq req) {
+    public void create(UserCreateParam req) {
         long operator = CurrentUser.userId();
         // 1. 校验所属组织存在，且在操作者数据范围内（SelfOnly 需操作者自身组织）
-        long orgId = IdUtil.requireLong(req.getOrgId(), "org_id");
+        long orgId = req.getOrgId();
         if (orgMapper.selectById(orgId) == null) {
             throw BizException.badRequest("所属组织不存在");
         }
@@ -94,7 +92,7 @@ public class UserService {
         user.setUsername(username);
         user.setPasswordHash(passwordSupport.hash(plain));
         user.setNickname(StrUtil.blankToDefault(req.getNickname(), ""));
-        user.setStatus(IdUtil.toInt(req.getStatus(), "status", 1));
+        user.setStatus((req.getStatus() == null ? 1 : req.getStatus()));
         user.setFailCount(0);
         user.setPasswordChangedAt(LocalDateTime.now());
         user.setMustChangePassword(1);
@@ -103,19 +101,18 @@ public class UserService {
         userMapper.insert(user);
         passwordSupport.checkSysHistoryAndSave(user.getId(), null, plain);
         AuditSummary.set("创建用户「" + username + "」");
-        return IdResp.of(user.getId());
     }
 
     /**
      * 删除用户：需二次确认；保护账号（持 super_admin）与本人不可删。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void delete(IdsReq req) {
+    public void delete(IdsParam req) {
         // 1. 二次确认票据（一次性）
         long operator = CurrentUser.userId();
         reauthSupport.require(operator);
         // 2. 解析 ID（去重、上限 100）并全量校验存在性
-        List<Long> ids = IdUtil.parseIds(req.getIds(), Integer.MAX_VALUE);
+        List<Long> ids = req.getIds();
         if (ids.isEmpty()) {
             throw BizException.badRequest("缺少 ids");
         }
@@ -153,22 +150,22 @@ public class UserService {
     /**
      * 用户详情（含角色 ID 列表）。
      */
-    public UserItem detail(UserDetailQuery query) {
-        long id = IdUtil.requireLong(query.getId(), "id");
+    public UserResult detail(UserDetailParam query) {
+        long id = query.getId();
         SysUser user = userMapper.selectById(id);
         if (user == null) {
             throw BizException.of(404, "用户不存在");
         }
         assertUserInScope(user);
-        return userConvert.toItem(user, roleIdsOfUsers(List.of(id)).getOrDefault(id, List.of()));
+        return toUserItem(user, roleIdsOfUsers(List.of(id)).getOrDefault(id, List.of()));
     }
 
     /**
      * 用户分页列表（角色批量补齐，避免 N+1）。
      */
-    public PageResult<UserItem> page(UserPageQuery query) {
+    public PageResult<UserResult> page(UserPageParam query) {
         // 1. 解析分页参数
-        var page = PageQuery.of(query.getPage(), query.getPage_size());
+        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 组装过滤条件
         long operator = CurrentUser.userId();
         DataScopeSupport.DataScopeResult scope = dataScopeSupport.resolve(operator);
@@ -177,13 +174,13 @@ public class UserService {
                         .like(
                                 StrUtil.isNotBlank(query.getUsername()), SysUser::getUsername, query.getUsername())
                         .eq(
-                                StrUtil.isNotBlank(query.getOrg_id()),
+                                query.getOrg_id() != null,
                                 SysUser::getOrgId,
-                                IdUtil.toLong(query.getOrg_id(), "org_id", 0))
+                                (query.getOrg_id() == null ? 0L : query.getOrg_id()))
                         .eq(
-                                StrUtil.isNotBlank(query.getStatus()),
+                                query.getStatus() != null,
                                 SysUser::getStatus,
-                                IdUtil.toInt(query.getStatus(), "status", 1))
+                                (query.getStatus() == null ? 1 : query.getStatus()))
                         .orderByDesc(SysUser::getCreatedAt);
         // 3. 按数据范围形态收窄查询；空组织集合直接返回空页
         switch (scope) {
@@ -204,7 +201,7 @@ public class UserService {
         Map<Long, List<Long>> roleMap = roleIdsOfUsers(userIds);
         return PageResult.of(
                 records.stream()
-                        .map(user -> userConvert.toItem(user, roleMap.getOrDefault(user.getId(), List.of())))
+                        .map(user -> toUserItem(user, roleMap.getOrDefault(user.getId(), List.of())))
                         .toList(),
                 page.page(),
                 page.pageSize(),
@@ -214,12 +211,12 @@ public class UserService {
     /**
      * 解锁用户：清失败计数与锁定时间（显式置 NULL）。
      */
-    public void unlock(UserUnlockReq req) {
+    public void unlock(UserUnlockParam req) {
         // 1. 二次确认
         long operator = CurrentUser.userId();
         reauthSupport.require(operator);
         // 2. 存在性 + 数据范围 + 保护账号
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         SysUser exist = userMapper.selectById(id);
         if (exist == null) {
             throw BizException.of(404, "用户不存在");
@@ -241,10 +238,10 @@ public class UserService {
      * 更新用户：仅更新传入字段；改密走二次确认 + 策略 + 历史并踢会话；状态流转带锁定副作用。
      */
     @Transactional(rollbackFor = Exception.class)
-    public void update(UserUpdateReq req) {
+    public void update(UserUpdateParam req) {
         long operator = CurrentUser.userId();
         // 1. 存在性 + 数据范围 + 保护账号
-        long id = IdUtil.requireLong(req.getId(), "id");
+        long id = req.getId();
         SysUser exist = userMapper.selectById(id);
         if (exist == null) {
             throw BizException.of(404, "用户不存在");
@@ -253,8 +250,8 @@ public class UserService {
         protectSupport.assertCanMutateUser(operator, id, false);
         // 2. 调整组织时校验存在且在范围内（SelfOnly 用操作者自身组织）
         Long newOrgId = null;
-        if (StrUtil.isNotBlank(req.getOrgId())) {
-            newOrgId = IdUtil.requireLong(req.getOrgId(), "org_id");
+        if (req.getOrgId() != null) {
+            newOrgId = req.getOrgId();
             if (orgMapper.selectById(newOrgId) == null) {
                 throw BizException.badRequest("所属组织不存在");
             }
@@ -272,7 +269,7 @@ public class UserService {
         }
         // 4. 主体字段更新（LambdaUpdateWrapper 支持显式清锁定/计数）
         Integer newStatus =
-                StrUtil.isBlank(req.getStatus()) ? null : IdUtil.toInt(req.getStatus(), "status", 1);
+                req.getStatus() == null ? null : (req.getStatus() == null ? 1 : req.getStatus());
         LambdaUpdateWrapper<SysUser> update =
                 new LambdaUpdateWrapper<SysUser>()
                         .eq(SysUser::getId, id)
@@ -397,4 +394,12 @@ public class UserService {
         }
         return result;
     }
+
+    private UserResult toUserItem(SysUser user, List<Long> roleIds) {
+        UserResult item = BeanUtil.toBean(user, UserResult.class);
+        item.setRoleIds(roleIds);
+        return item;
+    }
+
+
 }

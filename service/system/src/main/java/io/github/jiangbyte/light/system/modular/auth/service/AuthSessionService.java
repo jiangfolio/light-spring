@@ -18,13 +18,14 @@ import io.github.jiangbyte.light.system.core.support.PasswordSupport;
 import io.github.jiangbyte.light.system.core.support.RbacCache;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
 import io.github.jiangbyte.light.system.core.support.SessionRegistry;
-import io.github.jiangbyte.light.system.modular.auth.convert.AuthUserConvert;
-import io.github.jiangbyte.light.system.modular.auth.dto.CaptchaResp;
-import io.github.jiangbyte.light.system.modular.auth.dto.LoginReq;
-import io.github.jiangbyte.light.system.modular.auth.dto.LoginResp;
-import io.github.jiangbyte.light.system.modular.auth.dto.PublicKeyResp;
-import io.github.jiangbyte.light.system.modular.auth.dto.ReauthReq;
-import io.github.jiangbyte.light.system.modular.auth.dto.ReauthResp;
+import cn.hutool.core.bean.BeanUtil;
+import io.github.jiangbyte.light.system.modular.auth.result.CaptchaResult;
+import io.github.jiangbyte.light.system.modular.auth.param.LoginParam;
+import io.github.jiangbyte.light.system.modular.auth.result.LoginResult;
+import io.github.jiangbyte.light.system.modular.auth.result.LoginUserResult;
+import io.github.jiangbyte.light.system.modular.auth.result.PublicKeyResult;
+import io.github.jiangbyte.light.system.modular.auth.param.ReauthParam;
+import io.github.jiangbyte.light.system.modular.auth.result.ReauthResult;
 import io.github.jiangbyte.light.system.modular.user.entity.SysUser;
 import io.github.jiangbyte.light.system.modular.user.mapper.SysUserMapper;
 
@@ -53,17 +54,16 @@ public class AuthSessionService {
     private final AuditSupport auditSupport;
     private final SessionRegistry sessionRegistry;
     private final AdminSessionMetaStore sessionMetaStore;
-    private final AuthUserConvert authUserConvert;
     private final RbacCache rbacCache;
 
     /**
      * 签发图形验证码。
      */
-    public CaptchaResp captcha() {
+    public CaptchaResult captcha() {
         // 1. 生成验证码并落 Redis
         CaptchaSupport.IssuedCaptcha issued = captchaSupport.issue();
         // 2. 组装响应
-        CaptchaResp resp = new CaptchaResp();
+        CaptchaResult resp = new CaptchaResult();
         resp.setCaptchaId(issued.captchaId());
         resp.setCaptchaImage(issued.captchaImage());
         return resp;
@@ -72,7 +72,7 @@ public class AuthSessionService {
     /**
      * 登录：账密或邮箱验证码，成功签发 Sa-Token 会话。
      */
-    public LoginResp login(LoginReq req) {
+    public LoginResult login(LoginParam req) {
         // 1. 按 login_type 分发；缺省账密
         String loginType =
                 StrUtil.blankToDefault(req.getLoginType(), "password").trim().toLowerCase(Locale.ROOT);
@@ -103,8 +103,8 @@ public class AuthSessionService {
     /**
      * 输出国密公钥（前端用于 SM2 加密密码）。
      */
-    public PublicKeyResp publicKey() {
-        PublicKeyResp resp = new PublicKeyResp();
+    public PublicKeyResult publicKey() {
+        PublicKeyResult resp = new PublicKeyResult();
         resp.setPublicKey(pwdCipher.publicKeyHex());
         return resp;
     }
@@ -112,7 +112,7 @@ public class AuthSessionService {
     /**
      * 敏感操作二次确认：校验当前密码并签发一次性票据。
      */
-    public ReauthResp reauth(ReauthReq req) {
+    public ReauthResult reauth(ReauthParam req) {
         // 1. 解密并校验当前密码
         String plain = pwdCipher.decryptPassword(req.getPassword());
         long userId = CurrentUser.userId();
@@ -124,7 +124,7 @@ public class AuthSessionService {
             throw BizException.badRequest("密码不正确");
         }
         // 2. 签发一次性票据
-        ReauthResp resp = new ReauthResp();
+        ReauthResult resp = new ReauthResult();
         resp.setReauthTicket(reauthSupport.issue(userId));
         return resp;
     }
@@ -132,7 +132,7 @@ public class AuthSessionService {
     /**
      * 账密登录。
      */
-    private LoginResp loginByPassword(LoginReq req) {
+    private LoginResult loginByPassword(LoginParam req) {
         // 1. 校验图形验证码
         if (!captchaSupport.verify(req.getCaptchaId(), req.getCaptchaCode())) {
             auditSupport.writeLoginLog(0, StrUtil.blankToDefault(req.getUsername(), ""), "fail", "验证码错误");
@@ -173,7 +173,7 @@ public class AuthSessionService {
     /**
      * 邮箱验证码登录。
      */
-    private LoginResp loginByEmailOtp(LoginReq req) {
+    private LoginResult loginByEmailOtp(LoginParam req) {
         // 1. 校验图形验证码与邮箱格式
         if (!captchaSupport.verify(req.getCaptchaId(), req.getCaptchaCode())) {
             auditSupport.writeLoginLog(0, StrUtil.blankToDefault(req.getEmail(), ""), "fail", "验证码错误");
@@ -212,7 +212,7 @@ public class AuthSessionService {
     /**
      * 签发会话：清锁、登录、登记、审计。
      */
-    private LoginResp issueSession(SysUser user, String message) {
+    private LoginResult issueSession(SysUser user, String message) {
         // 1. 判定是否强制改密（标记位或密码过期）
         boolean mustChange =
                 (user.getMustChangePassword() != null && user.getMustChangePassword() == 1)
@@ -278,10 +278,12 @@ public class AuthSessionService {
         // 5. 写登录成功审计
         auditSupport.writeLoginLog(user.getId(), user.getUsername(), "success", message);
         // 6. 组装响应
-        LoginResp resp = new LoginResp();
+        LoginResult resp = new LoginResult();
         resp.setToken(token);
-        resp.setMustChangePassword(mustChange ? "1" : "0");
-        resp.setUser(authUserConvert.toLoginUser(user));
+        resp.setMustChangePassword(mustChange ? 1 : 0);
+        LoginUserResult loginUser = BeanUtil.toBean(user, LoginUserResult.class);
+        loginUser.setEmail(user.getEmail() == null ? "" : user.getEmail());
+        resp.setUser(loginUser);
         return resp;
     }
 

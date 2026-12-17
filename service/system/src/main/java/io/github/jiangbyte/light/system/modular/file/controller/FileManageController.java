@@ -3,16 +3,18 @@ package io.github.jiangbyte.light.system.modular.file.controller;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.modular.file.dto.FileDeleteReq;
-import io.github.jiangbyte.light.system.modular.file.dto.FileInfo;
-import io.github.jiangbyte.light.system.modular.file.dto.FilePageResp;
+import io.github.jiangbyte.light.system.modular.file.param.FileDeleteParam;
+import io.github.jiangbyte.light.system.modular.file.param.FileDetailParam;
+import io.github.jiangbyte.light.system.modular.file.param.FilePageParam;
+import io.github.jiangbyte.light.system.modular.file.result.FileResult;
+import io.github.jiangbyte.light.system.modular.file.result.FilePageResult;
 import io.github.jiangbyte.light.system.modular.file.service.FileManageService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -30,15 +32,8 @@ public class FileManageController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_FILE_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<FilePageResp> page(
-            @RequestParam(name = "page") String page,
-            @RequestParam(name = "page_size") String pageSize,
-            @RequestParam(name = "source", required = false) String source,
-            @RequestParam(name = "original_name", required = false) String originalName,
-            @RequestParam(name = "object_key", required = false) String objectKey,
-            @RequestParam(name = "biz_type", required = false) String bizType) {
-        return ApiResponse.ok(
-                fileManageService.page(page, pageSize, source, originalName, objectKey, bizType));
+    public ApiResponse<FilePageResult> page(@Valid FilePageParam query) {
+        return ApiResponse.ok(fileManageService.page(query));
     }
 
     /**
@@ -46,9 +41,8 @@ public class FileManageController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_FILE_DETAIL, type = "system")
     @GetMapping("/detail")
-    public ApiResponse<FileInfo> detail(
-            @RequestParam(name = "id") String id, @RequestParam(name = "source") String source) {
-        return ApiResponse.ok(fileManageService.detail(id, source));
+    public ApiResponse<FileResult> detail(@Valid FileDetailParam query) {
+        return ApiResponse.ok(fileManageService.detail(query));
     }
 
     /**
@@ -56,7 +50,7 @@ public class FileManageController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_FILE_DELETE, type = "system")
     @PostMapping("/delete")
-    public ApiResponse<Void> delete(@RequestBody FileDeleteReq req) {
+    public ApiResponse<Void> delete(@RequestBody @Valid FileDeleteParam req) {
         fileManageService.delete(req);
         return ApiResponse.ok();
     }

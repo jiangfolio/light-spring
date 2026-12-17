@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.modular.file.controller;
 
 import io.github.jiangbyte.light.common.response.ApiResponse;
-import io.github.jiangbyte.light.system.modular.file.dto.FileHeadResp;
+import io.github.jiangbyte.light.system.modular.file.result.FileHeadResult;
 import io.github.jiangbyte.light.system.modular.file.service.FileHeadService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,7 +23,7 @@ public class FileHeadController {
      * GET /api/v1/file/head：查询文件元信息。
      */
     @GetMapping("/file/head")
-    public ApiResponse<FileHeadResp> head(@RequestParam(name = "key") String key) {
+    public ApiResponse<FileHeadResult> head(@RequestParam(name = "key") String key) {
         return ApiResponse.ok(fileHeadService.head(key));
     }
 }

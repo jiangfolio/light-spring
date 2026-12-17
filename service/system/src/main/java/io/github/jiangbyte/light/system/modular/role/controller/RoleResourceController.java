@@ -3,7 +3,7 @@ package io.github.jiangbyte.light.system.modular.role.controller;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.system.core.perm.Perm;
-import io.github.jiangbyte.light.system.modular.role.dto.RoleBindResourcesReq;
+import io.github.jiangbyte.light.system.modular.role.param.RoleBindResourcesParam;
 import io.github.jiangbyte.light.system.modular.role.service.RoleResourceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +27,7 @@ public class RoleResourceController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_ROLE_BIND_RESOURCES, type = "system")
     @PostMapping("/bind")
-    public ApiResponse<Void> bind(@RequestBody @Valid RoleBindResourcesReq req) {
+    public ApiResponse<Void> bind(@RequestBody @Valid RoleBindResourcesParam req) {
         roleResourceService.bind(req);
         return ApiResponse.ok();
     }
@@ -37,7 +37,7 @@ public class RoleResourceController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_ROLE_UNBIND_RESOURCES, type = "system")
     @PostMapping("/unbind")
-    public ApiResponse<Void> unbind(@RequestBody @Valid RoleBindResourcesReq req) {
+    public ApiResponse<Void> unbind(@RequestBody @Valid RoleBindResourcesParam req) {
         roleResourceService.unbind(req);
         return ApiResponse.ok();
     }
