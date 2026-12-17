@@ -3,10 +3,10 @@ package io.github.jiangbyte.light.system.modular.config.service;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.system.core.support.AppConfigSupport;
 import io.github.jiangbyte.light.system.core.support.ConfigValidator;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
@@ -35,9 +35,8 @@ public class SecurityConfigService {
     /**
      * 安全配置分页：仅查安全分组。
      */
-    public PageResult<ConfigResult> page(SecurityConfigPageParam query) {
+    public Page<ConfigResult> page(Page<?> page, SecurityConfigPageParam query) {
         // 1. 解析分页参数
-        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 仅查安全分组
         LambdaQueryWrapper<SysConfig> wrapper =
                 new LambdaQueryWrapper<SysConfig>()
@@ -52,12 +51,8 @@ public class SecurityConfigService {
                                 (query.getStatus() == null ? 1 : query.getStatus()))
                         .orderByAsc(SysConfig::getId);
         Page<SysConfig> result =
-                configMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(this::toConfigItem).toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+                configMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, this::toConfigItem);
     }
 
     /**

@@ -3,10 +3,10 @@ package io.github.jiangbyte.light.system.modular.config.service;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.system.core.support.AppConfigSupport;
 import io.github.jiangbyte.light.system.core.support.ConfigValidator;
 import io.github.jiangbyte.light.system.core.support.ReauthSupport;
@@ -73,7 +73,7 @@ public class ConfigManageService {
     /**
      * 通用配置分页：默认排除已有专属管理页的分组（安全组 + storage）； group_name 仅允许点名 storage 等非安全分组。
      */
-    public PageResult<ConfigResult> page(ConfigPageParam query) {
+    public Page<ConfigResult> page(Page<?> page, ConfigPageParam query) {
         // 1. group_name 合法性：安全分组不允许在通用页查看
         String group = StrUtil.blankToDefault(query.getGroup_name(), "").trim();
         if (!group.isEmpty() && appConfig.isSecurityGroup(group)) {
@@ -83,7 +83,6 @@ public class ConfigManageService {
             throw BizException.forbidden("不支持的配置分组");
         }
         // 2. 解析分页参数
-        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 3. 组装过滤：点名分组时按组过滤；否则排除全部受管分组
         LambdaQueryWrapper<SysConfig> wrapper = new LambdaQueryWrapper<>();
         if (!group.isEmpty()) {
@@ -104,12 +103,8 @@ public class ConfigManageService {
                         (query.getStatus() == null ? 1 : query.getStatus()))
                 .orderByAsc(SysConfig::getId);
         Page<SysConfig> result =
-                configMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(this::toConfigItem).toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+                configMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, this::toConfigItem);
     }
 
     /**

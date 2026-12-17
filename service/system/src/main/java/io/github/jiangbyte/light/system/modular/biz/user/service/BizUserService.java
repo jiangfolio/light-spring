@@ -6,12 +6,12 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.crypto.Sm2PasswordCipher;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.support.AppConfigSupport;
 import io.github.jiangbyte.light.system.core.support.PasswordSupport;
@@ -129,9 +129,8 @@ public class BizUserService {
     /**
      * 门户用户分页列表。
      */
-    public PageResult<BizUserResult> page(BizUserPageParam query) {
+    public Page<BizUserResult> page(Page<?> page, BizUserPageParam query) {
         // 1. 解析分页参数
-        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 组装过滤条件
         LambdaQueryWrapper<BizUser> wrapper =
                 new LambdaQueryWrapper<BizUser>()
@@ -143,12 +142,8 @@ public class BizUserService {
                                 (query.getStatus() == null ? 1 : query.getStatus()))
                         .orderByDesc(BizUser::getCreatedAt);
         Page<BizUser> result =
-                bizUserMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(row -> BeanUtil.toBean(row, BizUserResult.class)).toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+                bizUserMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, row -> BeanUtil.toBean(row, BizUserResult.class));
     }
 
     /**

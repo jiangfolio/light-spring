@@ -1,6 +1,6 @@
 package io.github.jiangbyte.light.system.modular.notice.controller;
 
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.system.modular.notice.param.NoticeDetailParam;
 import io.github.jiangbyte.light.system.modular.notice.result.NoticeResult;
@@ -33,7 +33,7 @@ public class NoticePublishedController {
      * 公告-已发布公告分页。
      */
     @GetMapping("/page")
-    public ApiResponse<PageResult<NoticeResult>> page(NoticePublishedPageParam query) {
-        return ApiResponse.ok(noticePublishedService.page(query));
+    public ApiResponse<Page<NoticeResult>> page(NoticePublishedPageParam query, Page<NoticeResult> page) {
+        return ApiResponse.ok(noticePublishedService.page(page, query));
     }
 }

@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.modular.biz.user.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.perm.Perm;
@@ -64,8 +64,8 @@ public class BizUserController {
      */
     @SaCheckPermission(value = Perm.BIZ_USER_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<BizUserResult>> page(BizUserPageParam query) {
-        return ApiResponse.ok(bizUserService.page(query));
+    public ApiResponse<Page<BizUserResult>> page(BizUserPageParam query, Page<BizUserResult> page) {
+        return ApiResponse.ok(bizUserService.page(page, query));
     }
 
     /**

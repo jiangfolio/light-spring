@@ -5,11 +5,11 @@ import java.util.Objects;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.IdsParam;
 import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.system.modular.dict.param.DictDetailParam;
@@ -113,9 +113,8 @@ public class DictTypeService {
     /**
      * 字典类型分页列表。
      */
-    public PageResult<DictResult> page(DictTypePageParam query) {
+    public Page<DictResult> page(Page<?> page, DictTypePageParam query) {
         // 1. 解析分页参数
-        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 组装过滤条件（仅类型行）
         LambdaQueryWrapper<SysDict> wrapper =
                 new LambdaQueryWrapper<SysDict>()
@@ -131,12 +130,8 @@ public class DictTypeService {
                                 (query.getStatus() == null ? 1 : query.getStatus()))
                         .orderByAsc(SysDict::getSort)
                         .orderByDesc(SysDict::getCreatedAt);
-        Page<SysDict> result = dictMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(r -> BeanUtil.toBean(r, DictResult.class)).toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+        Page<SysDict> result = dictMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, r -> BeanUtil.toBean(r, DictResult.class));
     }
 
     /**

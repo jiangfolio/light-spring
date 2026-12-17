@@ -62,10 +62,13 @@
 
 ## 分页惯例
 
-列表类接口常见：
+分页接口直接采用 MyBatis-Plus `Page` 的公开字段：
 
-- 入参（form）：`page`、`page_size`（string），以及可选筛选字段
-- 响应：`items`、`page`、`page_size`、`total`（多为 string）
+- 入参（query/form）：`current`、`size`，以及可选筛选字段；默认分别为 `1`、`10`
+- 响应：`records`、`total`、`size`、`current`、`pages`
+- 分页数字为 JSON 数值；`records` 为空时返回空数组
+
+以下由 goctl 生成的接口定义仅描述对应的 GoZero 服务；Spring 服务以这里的分页约定为准。
 
 ## 重新生成提示
 

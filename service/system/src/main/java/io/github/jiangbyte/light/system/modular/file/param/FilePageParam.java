@@ -7,8 +7,6 @@ import lombok.Data;
  */
 @Data
 public class FilePageParam {
-    private Long page;
-    private Long page_size;
     private String source;
     private String original_name;
     private String object_key;

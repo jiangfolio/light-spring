@@ -6,13 +6,13 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.auth.SaTokenKits;
 import io.github.jiangbyte.light.common.crypto.Sm2PasswordCipher;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.support.DataScopeSupport;
 import io.github.jiangbyte.light.system.core.support.PasswordSupport;
@@ -163,9 +163,8 @@ public class UserService {
     /**
      * 用户分页列表（角色批量补齐，避免 N+1）。
      */
-    public PageResult<UserResult> page(UserPageParam query) {
+    public Page<UserResult> page(Page<?> page, UserPageParam query) {
         // 1. 解析分页参数
-        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 组装过滤条件
         long operator = CurrentUser.userId();
         DataScopeSupport.DataScopeResult scope = dataScopeSupport.resolve(operator);
@@ -189,23 +188,19 @@ public class UserService {
             case DataScopeSupport.DataScopeResult.SelfOnly() -> wrapper.eq(SysUser::getId, operator);
             case DataScopeSupport.DataScopeResult.Orgs(var orgIds) -> {
                 if (orgIds.isEmpty()) {
-                    return PageResult.of(List.of(), page.page(), page.pageSize(), 0);
+                    return new Page<>(page.getCurrent(), page.getSize(), 0);
                 }
                 wrapper.in(SysUser::getOrgId, orgIds);
             }
         }
         // 4. 分页查询并批量补齐当前页角色，避免 N+1
-        Page<SysUser> result = userMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
+        Page<SysUser> result = userMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
         List<SysUser> records = result.getRecords();
         List<Long> userIds = records.stream().map(SysUser::getId).toList();
         Map<Long, List<Long>> roleMap = roleIdsOfUsers(userIds);
-        return PageResult.of(
-                records.stream()
-                        .map(user -> toUserItem(user, roleMap.getOrDefault(user.getId(), List.of())))
-                        .toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+        return PageRecords.map(
+                result,
+                user -> toUserItem(user, roleMap.getOrDefault(user.getId(), List.of())));
     }
 
     /**

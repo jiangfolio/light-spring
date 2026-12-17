@@ -1,13 +1,13 @@
 package io.github.jiangbyte.light.system.modular.file.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.system.core.perm.Perm;
 import io.github.jiangbyte.light.system.modular.file.param.FileDeleteParam;
 import io.github.jiangbyte.light.system.modular.file.param.FileDetailParam;
 import io.github.jiangbyte.light.system.modular.file.param.FilePageParam;
 import io.github.jiangbyte.light.system.modular.file.result.FileResult;
-import io.github.jiangbyte.light.system.modular.file.result.FilePageResult;
 import io.github.jiangbyte.light.system.modular.file.service.FileManageService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,8 +32,9 @@ public class FileManageController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_FILE_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<FilePageResult> page(@Valid FilePageParam query) {
-        return ApiResponse.ok(fileManageService.page(query));
+    public ApiResponse<Page<FileResult>> page(
+            @Valid FilePageParam query, Page<FileResult> page) {
+        return ApiResponse.ok(fileManageService.page(page, query));
     }
 
     /**

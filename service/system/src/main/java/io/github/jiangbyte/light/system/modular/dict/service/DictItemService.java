@@ -5,11 +5,11 @@ import java.util.Objects;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.IdsParam;
 import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.system.modular.dict.param.DictDetailParam;
@@ -112,7 +112,7 @@ public class DictItemService {
     /**
      * 字典项分页列表（parent_id 必传，且须为存在的类型行）。
      */
-    public PageResult<DictResult> page(DictItemPageParam query) {
+    public Page<DictResult> page(Page<?> page, DictItemPageParam query) {
         // 1. parent_id 必填校验
         if (query.getParent_id() == null) {
             throw BizException.badRequest("parent_id 不能为空");
@@ -127,7 +127,6 @@ public class DictItemService {
             throw BizException.badRequest("parent_id 必须是字典类型");
         }
         // 3. 解析分页参数并组装过滤条件
-        var page = PageParam.of(query.getPage(), query.getPage_size());
         LambdaQueryWrapper<SysDict> wrapper =
                 new LambdaQueryWrapper<SysDict>()
                         .eq(SysDict::getParentId, parentId)
@@ -139,12 +138,8 @@ public class DictItemService {
                                 (query.getStatus() == null ? 1 : query.getStatus()))
                         .orderByAsc(SysDict::getSort)
                         .orderByDesc(SysDict::getCreatedAt);
-        Page<SysDict> result = dictMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(r -> BeanUtil.toBean(r, DictResult.class)).toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+        Page<SysDict> result = dictMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, r -> BeanUtil.toBean(r, DictResult.class));
     }
 
     /**

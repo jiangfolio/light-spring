@@ -5,10 +5,10 @@ import java.util.Objects;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.perm.Perm;
 import io.github.jiangbyte.light.system.core.support.ProtectSupport;
@@ -170,9 +170,8 @@ public class ResourceService {
     /**
      * 资源分页列表。
      */
-    public PageResult<ResourceResult> page(ResourcePageParam query) {
+    public Page<ResourceResult> page(Page<?> page, ResourcePageParam query) {
         // 1. 解析分页参数
-        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 组装过滤条件
         LambdaQueryWrapper<SysResource> wrapper =
                 new LambdaQueryWrapper<SysResource>()
@@ -189,12 +188,8 @@ public class ResourceService {
                         .orderByAsc(SysResource::getSort)
                         .orderByAsc(SysResource::getId);
         Page<SysResource> result =
-                resourceMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(this::toItem).toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+                resourceMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, this::toItem);
     }
 
     /**

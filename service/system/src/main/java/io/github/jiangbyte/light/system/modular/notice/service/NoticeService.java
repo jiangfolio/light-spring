@@ -6,11 +6,11 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.IdsParam;
 import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.system.modular.notice.param.NoticeCreateParam;
@@ -132,9 +132,8 @@ public class NoticeService {
     /**
      * 管理端公告分页（全状态；side 缺省 admin；type/status 枚举校验）。
      */
-    public PageResult<NoticeResult> page(NoticePageParam query) {
+    public Page<NoticeResult> page(Page<?> page, NoticePageParam query) {
         // 1. 解析分页参数与枚举
-        var page = PageParam.of(query.getPage(), query.getPage_size());
         String side = StrUtil.blankToDefault(StrUtil.trimToEmpty(query.getSide()), "admin");
         Integer type = null;
         if (query.getType() != null) {
@@ -159,12 +158,8 @@ public class NoticeService {
                         .orderByDesc(SysNotice::getPublishAt)
                         .orderByDesc(SysNotice::getCreatedAt);
         Page<SysNotice> result =
-                noticeMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(row -> BeanUtil.toBean(row, NoticeResult.class)).toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+                noticeMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, row -> BeanUtil.toBean(row, NoticeResult.class));
     }
 
     /**

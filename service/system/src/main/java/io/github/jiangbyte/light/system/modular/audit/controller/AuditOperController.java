@@ -2,7 +2,7 @@ package io.github.jiangbyte.light.system.modular.audit.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.common.util.TimeUtil;
 import io.github.jiangbyte.light.common.web.CsvExporter;
@@ -43,8 +43,8 @@ public class AuditOperController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_AUDIT_OPER_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<AuditOperResult>> page(AuditOperPageParam query) {
-        return ApiResponse.ok(auditOperService.page(query));
+    public ApiResponse<Page<AuditOperResult>> page(AuditOperPageParam query, Page<AuditOperResult> page) {
+        return ApiResponse.ok(auditOperService.page(page, query));
     }
 
     /**

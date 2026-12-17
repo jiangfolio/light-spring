@@ -5,11 +5,11 @@ import java.util.Objects;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.audit.AuditSummary;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.support.DataScopeSupport;
 import cn.hutool.core.bean.BeanUtil;
@@ -141,14 +141,13 @@ public class OrgService {
     /**
      * 组织分页列表。
      */
-    public PageResult<OrgResult> page(OrgPageParam query) {
+    public Page<OrgResult> page(Page<?> page, OrgPageParam query) {
         // 1. 解析分页参数
-        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 数据范围过滤：范围为空直接返回空页（对齐 gozero ForOrgPage）
         long operatorId = CurrentUser.userId();
         LambdaQueryWrapper<SysOrg> wrapper = new LambdaQueryWrapper<>();
         if (!applyOrgScope(wrapper, dataScopeSupport.resolve(operatorId), operatorOrgId(operatorId))) {
-            return PageResult.of(List.of(), page.page(), page.pageSize(), 0);
+            return new Page<>(page.getCurrent(), page.getSize(), 0);
         }
         // 3. 组装过滤条件
         wrapper
@@ -160,12 +159,8 @@ public class OrgService {
                         (query.getStatus() == null ? 1 : query.getStatus()))
                 .orderByAsc(SysOrg::getSort)
                 .orderByDesc(SysOrg::getCreatedAt);
-        Page<SysOrg> result = orgMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(this::toOrgItem).toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+        Page<SysOrg> result = orgMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, this::toOrgItem);
     }
 
     /**

@@ -13,8 +13,6 @@ import lombok.Data;
  */
 @Data
 public class UserPageParam {
-    private Long page;
-    private Long page_size;
     private String username;
     private Long org_id;
     private Integer status;

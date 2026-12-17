@@ -3,10 +3,10 @@ package io.github.jiangbyte.light.system.modular.audit.service;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.util.TimeUtil;
 import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.system.core.support.AuditSupport;
@@ -39,9 +39,8 @@ public class AuditLoginService {
     /**
      * 登录日志分页（用户名 / 结果过滤）。
      */
-    public PageResult<AuditLoginResult> page(AuditLoginPageParam query) {
+    public Page<AuditLoginResult> page(Page<?> page, AuditLoginPageParam query) {
         // 1. 解析分页参数
-        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 组装过滤条件
         LambdaQueryWrapper<SysLoginLog> wrapper =
                 new LambdaQueryWrapper<SysLoginLog>()
@@ -52,19 +51,14 @@ public class AuditLoginService {
                         .eq(query.getResult() != null, SysLoginLog::getResult, query.getResult())
                         .orderByDesc(SysLoginLog::getId);
         Page<SysLoginLog> result =
-                loginLogMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(this::toLoginAuditItem).toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+                loginLogMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, this::toLoginAuditItem);
     }
 
     /**
      * 我的登录日志分页（按 user_id 过滤：用户名可改、ID 不可变，对齐 gozero）。
      */
-    public PageResult<AuditLoginResult> myPage(AuditLoginMyPageParam query) {
-        var page = PageParam.of(query.getPage(), query.getPage_size());
+    public Page<AuditLoginResult> myPage(Page<?> page, AuditLoginMyPageParam query) {
         long userId = CurrentUser.userId();
         LambdaQueryWrapper<SysLoginLog> wrapper =
                 new LambdaQueryWrapper<SysLoginLog>()
@@ -72,12 +66,8 @@ public class AuditLoginService {
                         .eq(query.getResult() != null, SysLoginLog::getResult, query.getResult())
                         .orderByDesc(SysLoginLog::getId);
         Page<SysLoginLog> result =
-                loginLogMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(this::toLoginAuditItem).toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+                loginLogMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, this::toLoginAuditItem);
     }
 
     /**

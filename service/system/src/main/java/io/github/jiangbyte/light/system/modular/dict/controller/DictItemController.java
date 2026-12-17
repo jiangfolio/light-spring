@@ -1,7 +1,7 @@
 package io.github.jiangbyte.light.system.modular.dict.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.ApiResponse;
 import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.perm.Perm;
@@ -63,8 +63,8 @@ public class DictItemController {
      */
     @SaCheckPermission(value = Perm.SYSTEM_DICT_PAGE, type = "system")
     @GetMapping("/page")
-    public ApiResponse<PageResult<DictResult>> page(DictItemPageParam query) {
-        return ApiResponse.ok(dictItemService.page(query));
+    public ApiResponse<Page<DictResult>> page(DictItemPageParam query, Page<DictResult> page) {
+        return ApiResponse.ok(dictItemService.page(page, query));
     }
 
     /**

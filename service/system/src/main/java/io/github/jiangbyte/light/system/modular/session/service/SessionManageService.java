@@ -5,8 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.auth.SaTokenKits;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.system.core.perm.Perm;
 import io.github.jiangbyte.light.system.core.support.AdminSessionMetaStore;
 import io.github.jiangbyte.light.system.core.support.DataScopeSupport;
@@ -48,15 +47,14 @@ public class SessionManageService {
     /**
      * 在线用户聚合分页（realm 必填；username 模糊；admin 非全局受数据范围约束）。
      */
-    public PageResult<SessionResult> page(SessionPageParam query) {
+    public Page<SessionResult> page(Page<?> page, SessionPageParam query) {
         // 1. realm 校验：缺省或非法直接业务错误；biz 端额外要求门户用户分页权限（对齐 gozero）
         String realm = requireRealm(query.getRealm());
         if (SessionRegistry.REALM_BIZ.equals(realm)
                 && !SaTokenKits.SYSTEM.hasPermission(Perm.BIZ_USER_PAGE)) {
             throw BizException.forbidden("无门户会话管理权限");
         }
-        var page = PageParam.of(query.getPage(), query.getPage_size());
-        long offset = (page.page() - 1) * page.pageSize();
+        long offset = (page.getCurrent() - 1) * page.getSize();
         String kw = StrUtil.trimToEmpty(query.getUsername());
         // 2. 判定是否需先按数据范围过滤：仅 admin 非全局需要（biz/全局走 Redis ZSET 分页）
         boolean zsetPage = !SessionRegistry.REALM_ADMIN.equals(realm);
@@ -69,9 +67,12 @@ public class SessionManageService {
         }
         if (zsetPage) {
             // 3a. ZSET 分页（无关键字走 ZREVRANGE，有关键字先过滤再切页）
-            SessionRegistry.OnlinePage res = registry.pageOnlineUsers(realm, offset, page.pageSize(), kw);
+            SessionRegistry.OnlinePage res = registry.pageOnlineUsers(realm, offset, page.getSize(), kw);
             List<SessionResult> items = res.items().stream().map(a -> toSessionItem(a, realm)).toList();
-            return PageResult.of(items, page.page(), page.pageSize(), res.total());
+            Page<SessionResult> result =
+                    new Page<>(page.getCurrent(), page.getSize(), res.total());
+            result.setRecords(items);
+            return result;
         }
         // 3b. admin 非全局：全量聚合 → 关键字 + 数据范围过滤 → 排序 → 切页
         List<SessionRegistry.OnlineAgg> all = registry.aggregateOnlineUsers(realm);
@@ -79,10 +80,12 @@ public class SessionManageService {
         visible.sort(Comparator.comparingLong(SessionRegistry.OnlineAgg::loginAt).reversed());
         long total = visible.size();
         int from = (int) Math.min(offset, total);
-        int to = (int) Math.min(from + page.pageSize(), total);
+        int to = (int) Math.min(from + page.getSize(), total);
         List<SessionResult> items =
                 visible.subList(from, to).stream().map(a -> toSessionItem(a, realm)).toList();
-        return PageResult.of(items, page.page(), page.pageSize(), total);
+        Page<SessionResult> result = new Page<>(page.getCurrent(), page.getSize(), total);
+        result.setRecords(items);
+        return result;
     }
 
     /**

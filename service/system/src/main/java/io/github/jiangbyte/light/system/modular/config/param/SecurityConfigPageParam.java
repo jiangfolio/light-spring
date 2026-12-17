@@ -14,8 +14,6 @@ import lombok.Data;
  */
 @Data
 public class SecurityConfigPageParam {
-    private Long page;
-    private Long page_size;
     private String config_key;
     private Integer status;
 }

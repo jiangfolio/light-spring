@@ -13,8 +13,6 @@ import lombok.EqualsAndHashCode;
  */
 @Data
 public class ResourcePageParam {
-    private Long page;
-    private Long page_size;
     private String name;
     private String type;
     private Long parent_id;

@@ -3,9 +3,9 @@ package io.github.jiangbyte.light.system.modular.notice.service;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.system.modular.notice.param.NoticeDetailParam;
 import io.github.jiangbyte.light.system.modular.notice.result.NoticeResult;
 import io.github.jiangbyte.light.system.modular.notice.param.NoticePublishedPageParam;
@@ -40,9 +40,8 @@ public class NoticePublishedService {
     /**
      * 已发布公告分页（固定 status=1；side 缺省 admin；排序 sort 升序 + 发布时间倒序）。
      */
-    public PageResult<NoticeResult> page(NoticePublishedPageParam query) {
+    public Page<NoticeResult> page(Page<?> page, NoticePublishedPageParam query) {
         // 1. 解析分页参数
-        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. side 缺省 admin（对齐 gozero），type 枚举校验
         String side = StrUtil.blankToDefault(StrUtil.trimToEmpty(query.getSide()), "admin");
         Integer type = null;
@@ -64,12 +63,8 @@ public class NoticePublishedService {
                         .orderByDesc(SysNotice::getPublishAt)
                         .orderByDesc(SysNotice::getCreatedAt);
         Page<SysNotice> result =
-                noticeMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(noticeService::toPublishedInfo).toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+                noticeMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, noticeService::toPublishedInfo);
     }
 
 }

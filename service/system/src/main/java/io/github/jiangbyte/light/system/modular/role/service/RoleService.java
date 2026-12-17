@@ -5,10 +5,10 @@ import java.util.Objects;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.response.IdsParam;
 import io.github.jiangbyte.light.system.core.support.DataScopeSupport;
 import io.github.jiangbyte.light.system.core.support.ProtectSupport;
@@ -143,9 +143,8 @@ public class RoleService {
     /**
      * 角色分页列表（关联批量补齐）。
      */
-    public PageResult<RoleResult> page(RolePageParam query) {
+    public Page<RoleResult> page(Page<?> page, RolePageParam query) {
         // 1. 解析分页参数
-        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 组装过滤条件
         LambdaQueryWrapper<SysRole> wrapper =
                 new LambdaQueryWrapper<SysRole>()
@@ -156,24 +155,19 @@ public class RoleService {
                                 SysRole::getStatus,
                                 (query.getStatus() == null ? 1 : query.getStatus()))
                         .orderByDesc(SysRole::getId);
-        Page<SysRole> result = roleMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
+        Page<SysRole> result = roleMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
         List<SysRole> records = result.getRecords();
         // 3. 批量补齐部门与资源绑定
         List<Long> roleIds = records.stream().map(SysRole::getId).toList();
         Map<Long, List<Long>> orgMap = orgIdsOfRoles(roleIds);
         Map<Long, List<Long>> resourceMap = resourceIdsOfRoles(roleIds);
-        return PageResult.of(
-                records.stream()
-                        .map(
-                                role ->
-                                        toRoleItem(
-                                                role,
-                                                orgMap.getOrDefault(role.getId(), List.of()),
-                                                resourceMap.getOrDefault(role.getId(), List.of())))
-                        .toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+        return PageRecords.map(
+                result,
+                role ->
+                        toRoleItem(
+                                role,
+                                orgMap.getOrDefault(role.getId(), List.of()),
+                                resourceMap.getOrDefault(role.getId(), List.of())));
     }
 
     /**

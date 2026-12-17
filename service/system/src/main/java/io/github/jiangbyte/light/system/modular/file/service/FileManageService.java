@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
+import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.storage.StorageManager;
 import io.github.jiangbyte.light.system.core.support.DataScopeSupport;
 import cn.hutool.core.bean.BeanUtil;
@@ -14,7 +14,6 @@ import io.github.jiangbyte.light.system.modular.file.param.FileDeleteParam;
 import io.github.jiangbyte.light.system.modular.file.param.FileDetailParam;
 import io.github.jiangbyte.light.system.modular.file.param.FilePageParam;
 import io.github.jiangbyte.light.system.modular.file.result.FileResult;
-import io.github.jiangbyte.light.system.modular.file.result.FilePageResult;
 import io.github.jiangbyte.light.system.modular.file.entity.BizFile;
 import io.github.jiangbyte.light.system.modular.file.entity.SysFile;
 import io.github.jiangbyte.light.system.modular.file.mapper.BizFileMapper;
@@ -45,27 +44,21 @@ public class FileManageService {
     /**
      * 分页列表：biz 有权限即可看全量；sys 非全局仅看本人上传。
      */
-    public FilePageResult page(FilePageParam query) {
-        // 1. 解析分页与来源
-        PageParam.ResolvedPage p = PageParam.of(query.getPage(), query.getPage_size());
+    public Page<FileResult> page(Page<?> page, FilePageParam query) {
+        // 解析来源
         String src = normalizeSource(query.getSource());
         String originalName = query.getOriginal_name();
         String objectKey = query.getObject_key();
         String bizType = query.getBiz_type();
-        // 2. 按来源查表
-        FilePageResult resp = new FilePageResult();
-        resp.setPage(p.page());
-        resp.setPageSize(p.pageSize());
-        List<FileResult> items = new ArrayList<>();
+        // 按来源查表
         if (SOURCE_BIZ.equals(src)) {
             LambdaQueryWrapper<BizFile> q = new LambdaQueryWrapper<>();
             applyBizFilters(q, originalName, objectKey, bizType);
             q.orderByDesc(BizFile::getId);
-            Page<BizFile> result = bizFileMapper.selectPage(new Page<>(p.page(), p.pageSize()), q);
-            for (BizFile row : result.getRecords()) {
-                items.add(toBizFileResult(row));
-            }
-            resp.setTotal(result.getTotal());
+            Page<BizFile> result =
+                    bizFileMapper.selectPage(
+                            new Page<>(page.getCurrent(), page.getSize()), q);
+            return PageRecords.map(result, this::toBizFileResult);
         } else {
             LambdaQueryWrapper<SysFile> q = new LambdaQueryWrapper<>();
             applySysFilters(q, originalName, objectKey, bizType);
@@ -75,14 +68,11 @@ public class FileManageService {
                 q.eq(SysFile::getCreatedBy, CurrentUser.userId());
             }
             q.orderByDesc(SysFile::getId);
-            Page<SysFile> result = sysFileMapper.selectPage(new Page<>(p.page(), p.pageSize()), q);
-            for (SysFile row : result.getRecords()) {
-                items.add(toSysFileResult(row));
-            }
-            resp.setTotal(result.getTotal());
+            Page<SysFile> result =
+                    sysFileMapper.selectPage(
+                            new Page<>(page.getCurrent(), page.getSize()), q);
+            return PageRecords.map(result, this::toSysFileResult);
         }
-        resp.setItems(items);
-        return resp;
     }
 
     /**

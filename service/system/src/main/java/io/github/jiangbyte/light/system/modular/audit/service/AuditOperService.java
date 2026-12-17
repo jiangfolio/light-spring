@@ -3,10 +3,10 @@ package io.github.jiangbyte.light.system.modular.audit.service;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.common.mybatis.pagination.PageRecords;
 import io.github.jiangbyte.light.common.auth.CurrentUser;
 import io.github.jiangbyte.light.common.exception.BizException;
-import io.github.jiangbyte.light.common.page.PageParam;
-import io.github.jiangbyte.light.common.page.PageResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.jiangbyte.light.common.util.TimeUtil;
 import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.system.core.support.AuditSupport;
@@ -40,9 +40,8 @@ public class AuditOperService {
     /**
      * 操作日志分页（用户名 / 模块 / 结果过滤）。
      */
-    public PageResult<AuditOperResult> page(AuditOperPageParam query) {
+    public Page<AuditOperResult> page(Page<?> page, AuditOperPageParam query) {
         // 1. 解析分页参数
-        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 组装过滤条件
         LambdaQueryWrapper<SysOperLog> wrapper =
                 new LambdaQueryWrapper<SysOperLog>()
@@ -54,20 +53,15 @@ public class AuditOperService {
                         .eq(query.getResult() != null, SysOperLog::getResult, query.getResult())
                         .orderByDesc(SysOperLog::getId);
         Page<SysOperLog> result =
-                operLogMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(this::toOperAuditItem).toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+                operLogMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, this::toOperAuditItem);
     }
 
     /**
      * 我的操作日志分页（user_id 固定当前登录人）。
      */
-    public PageResult<AuditOperResult> myPage(AuditOperMyPageParam query) {
+    public Page<AuditOperResult> myPage(Page<?> page, AuditOperMyPageParam query) {
         // 1. 解析分页参数
-        var page = PageParam.of(query.getPage(), query.getPage_size());
         // 2. 组装过滤条件（user_id 强制当前登录人）
         LambdaQueryWrapper<SysOperLog> wrapper =
                 new LambdaQueryWrapper<SysOperLog>()
@@ -76,12 +70,8 @@ public class AuditOperService {
                         .eq(query.getResult() != null, SysOperLog::getResult, query.getResult())
                         .orderByDesc(SysOperLog::getId);
         Page<SysOperLog> result =
-                operLogMapper.selectPage(new Page<>(page.page(), page.pageSize()), wrapper);
-        return PageResult.of(
-                result.getRecords().stream().map(this::toOperAuditItem).toList(),
-                page.page(),
-                page.pageSize(),
-                result.getTotal());
+                operLogMapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        return PageRecords.map(result, this::toOperAuditItem);
     }
 
     /**
