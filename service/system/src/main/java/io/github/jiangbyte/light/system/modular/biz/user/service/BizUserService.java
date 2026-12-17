@@ -210,24 +210,30 @@ public class BizUserService {
                 update.set(BizUser::getFailCount, 0).set(BizUser::getLockedUntil, null);
             } else {
                 // 停用递增认证代际，使门户端旧 token 失效（跨服务吊销）
-                update.setSql("auth_version = auth_version + 1");
+                update.set(BizUser::getAuthVersion, nextAuthVersion(exist.getAuthVersion()));
             }
         }
         bizUserMapper.update(null, update);
         // 4. 密码单独列级更新（清锁 + 强制改密）
         if (newHash != null) {
-            bizUserMapper.update(
-                    null,
-                    new LambdaUpdateWrapper<BizUser>()
-                            .eq(BizUser::getId, id)
-                            .setSql("auth_version = auth_version + 1")
-                            .set(BizUser::getPasswordHash, newHash)
-                            .set(BizUser::getPasswordChangedAt, LocalDateTime.now())
-                            .set(BizUser::getMustChangePassword, 1)
-                            .set(BizUser::getFailCount, 0)
-                            .set(BizUser::getLockedUntil, null)
-                            .set(BizUser::getUpdatedBy, operator)
-                            .set(BizUser::getUpdatedAt, LocalDateTime.now()));
+            // 读最新代际再写入 next（主体更新可能已抬过一代）
+            BizUser current = bizUserMapper.selectById(id);
+            if (current != null) {
+                bizUserMapper.update(
+                        null,
+                        new LambdaUpdateWrapper<BizUser>()
+                                .eq(BizUser::getId, id)
+                                .set(
+                                        BizUser::getAuthVersion,
+                                        nextAuthVersion(current.getAuthVersion()))
+                                .set(BizUser::getPasswordHash, newHash)
+                                .set(BizUser::getPasswordChangedAt, LocalDateTime.now())
+                                .set(BizUser::getMustChangePassword, 1)
+                                .set(BizUser::getFailCount, 0)
+                                .set(BizUser::getLockedUntil, null)
+                                .set(BizUser::getUpdatedBy, operator)
+                                .set(BizUser::getUpdatedAt, LocalDateTime.now()));
+            }
         }
         AuditSummary.set("更新门户用户「" + StrUtil.blankToDefault(exist.getUsername(), "") + "」");
     }
@@ -301,5 +307,8 @@ public class BizUserService {
         }
     }
 
-
+    /** 下一认证代际：当前值 +1。 */
+    private static long nextAuthVersion(Long current) {
+        return (current == null ? 0L : current) + 1L;
+    }
 }

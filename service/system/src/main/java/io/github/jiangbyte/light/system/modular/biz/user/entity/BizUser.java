@@ -24,6 +24,12 @@ public class BizUser {
     private LocalDateTime lockedUntil;
     private LocalDateTime passwordChangedAt;
     private Integer mustChangePassword;
+
+    /**
+     * 认证代际：改密/停用递增，中间件比对会话快照吊销旧 token。
+     */
+    private Long authVersion;
+
     private Long createdBy;
     private Long updatedBy;
     private LocalDateTime createdAt;

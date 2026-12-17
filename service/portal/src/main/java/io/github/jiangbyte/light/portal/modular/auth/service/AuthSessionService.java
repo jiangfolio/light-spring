@@ -359,25 +359,44 @@ public class AuthSessionService {
     }
 
     /**
-     * 登录失败计数：单条原子 SQL 累加 fail_count，达阈同步写 locked_until（对齐 gozero IncrFailCount）。
+     * 登录失败计数：ORM 条件累加 fail_count，达阈同步写 locked_until。
      */
     private void recordLoginFailure(BizUser user) {
-        // 1. 计算锁定截止时间（仅当本次累加后达阈时由 SQL IF 写入）
+        // 1. 计算锁定截止时间（仅当本次累加后达阈时写入）
         LocalDateTime lockUntil = LocalDateTime.now().plusMinutes(LOCK_MINUTES);
-        // 2. 单语句原子更新：MySQL SET 左到右赋值，IF 比较的是 +1 后的 fail_count，避免先读后写丢更新
-        bizUserMapper.update(
-                null,
-                new LambdaUpdateWrapper<BizUser>()
-                        .eq(BizUser::getId, user.getId())
-                        .setSql(
-                                "fail_count = IFNULL(fail_count, 0) + 1, locked_until = IF(fail_count >= {0}, {1},"
-                                        + " locked_until)",
-                                MAX_FAIL_ATTEMPTS, lockUntil)
-                        .set(BizUser::getUpdatedAt, LocalDateTime.now()));
-        // 3. 回读失败次数写日志（不影响锁定裁决，裁决已由 SQL 完成）
-        BizUser latest = bizUserMapper.selectById(user.getId());
-        int fail = latest == null || latest.getFailCount() == null ? 1 : latest.getFailCount();
-        // 4. 达到阈值即强退该账号全部会话（对齐 gozero DeleteAllByUser）
+        LocalDateTime now = LocalDateTime.now();
+        // 2. 有限次乐观重试：读当前 fail_count，按旧值条件回写
+        int fail = 0;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            BizUser current = bizUserMapper.selectById(user.getId());
+            if (current == null) {
+                return;
+            }
+            int oldFail = current.getFailCount() == null ? 0 : current.getFailCount();
+            int newFail = oldFail + 1;
+            LambdaUpdateWrapper<BizUser> update =
+                    new LambdaUpdateWrapper<BizUser>()
+                            .eq(BizUser::getId, user.getId())
+                            .set(BizUser::getFailCount, newFail)
+                            .set(BizUser::getUpdatedAt, now);
+            if (current.getFailCount() == null) {
+                update.isNull(BizUser::getFailCount);
+            } else {
+                update.eq(BizUser::getFailCount, current.getFailCount());
+            }
+            if (newFail >= MAX_FAIL_ATTEMPTS) {
+                update.set(BizUser::getLockedUntil, lockUntil);
+            }
+            if (bizUserMapper.update(null, update) > 0) {
+                fail = newFail;
+                break;
+            }
+        }
+        if (fail == 0) {
+            BizUser latest = bizUserMapper.selectById(user.getId());
+            fail = latest == null || latest.getFailCount() == null ? 0 : latest.getFailCount();
+        }
+        // 3. 达到阈值即强退该账号全部会话（对齐 gozero DeleteAllByUser）
         if (fail >= MAX_FAIL_ATTEMPTS) {
             try {
                 SaTokenKits.PORTAL.logout(user.getId());

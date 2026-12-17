@@ -86,12 +86,12 @@ public class AuthPasswordService {
         String newPlain = pwdCipher.decryptPassword(req.getNewPassword());
         passwordSupport.validatePolicy(newPlain);
         passwordSupport.checkSysHistoryAndSave(userId, user.getPasswordHash(), newPlain);
-        // 3. 更新哈希与改密时间，清除强制改密标记
+        // 3. 更新哈希与改密时间，清除强制改密标记；ORM 写入下一认证代际
         LambdaUpdateWrapper<SysUser> update =
                 new LambdaUpdateWrapper<SysUser>()
                         .eq(SysUser::getId, userId)
                         .eq(SysUser::getPasswordHash, user.getPasswordHash())
-                        .setSql("auth_version = auth_version + 1")
+                        .set(SysUser::getAuthVersion, nextAuthVersion(user.getAuthVersion()))
                         .set(SysUser::getPasswordHash, passwordSupport.hash(newPlain))
                         .set(SysUser::getPasswordChangedAt, LocalDateTime.now())
                         .set(SysUser::getMustChangePassword, 0)
@@ -180,12 +180,12 @@ public class AuthPasswordService {
         String newPlain = pwdCipher.decryptPassword(req.getNewPassword());
         passwordSupport.validatePolicy(newPlain);
         passwordSupport.checkSysHistoryAndSave(userId, user.getPasswordHash(), newPlain);
-        // 4. 更新密码并清除锁定与失败计数
+        // 4. 更新密码并清除锁定与失败计数；ORM 写入下一认证代际
         LambdaUpdateWrapper<SysUser> update =
                 new LambdaUpdateWrapper<SysUser>()
                         .eq(SysUser::getId, userId)
                         .eq(SysUser::getPasswordHash, user.getPasswordHash())
-                        .setSql("auth_version = auth_version + 1")
+                        .set(SysUser::getAuthVersion, nextAuthVersion(user.getAuthVersion()))
                         .set(SysUser::getPasswordHash, passwordSupport.hash(newPlain))
                         .set(SysUser::getPasswordChangedAt, LocalDateTime.now())
                         .set(SysUser::getMustChangePassword, 0)
@@ -221,5 +221,10 @@ public class AuthPasswordService {
         if (!ch.isEmpty() && !"email".equals(ch)) {
             throw BizException.badRequest("暂不支持该发送通道");
         }
+    }
+
+    /** 下一认证代际：当前值 +1。 */
+    private static long nextAuthVersion(Long current) {
+        return (current == null ? 0L : current) + 1L;
     }
 }

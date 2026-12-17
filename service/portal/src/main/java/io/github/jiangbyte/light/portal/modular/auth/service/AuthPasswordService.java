@@ -237,13 +237,19 @@ public class AuthPasswordService {
      * 条件更新新密码并记录被替换的旧密码历史（清空锁定与失败计数、强制改密标记）。
      */
     private void applyNewPassword(long userId, String oldHash, String newHash) {
-        // 1. 主键条件更新目标列，显式清空锁定与计数
+        // 1. 读当前认证代际；主键 + 旧哈希条件更新，显式清空锁定与计数
+        BizUser current = bizUserMapper.selectById(userId);
+        if (current == null) {
+            throw BizException.of(409, "密码已被并发修改，请重新操作");
+        }
         LocalDateTime now = LocalDateTime.now();
         int rows =
                 bizUserMapper.update(
                         null,
                         new LambdaUpdateWrapper<BizUser>()
-                                .setSql("auth_version = auth_version + 1")
+                                .set(
+                                        BizUser::getAuthVersion,
+                                        nextAuthVersion(current.getAuthVersion()))
                                 .set(BizUser::getPasswordHash, newHash)
                                 .set(BizUser::getPasswordChangedAt, now)
                                 .set(BizUser::getMustChangePassword, 0)
@@ -263,5 +269,10 @@ public class AuthPasswordService {
             history.setCreatedAt(now);
             bizPasswordHistoryMapper.insert(history);
         }
+    }
+
+    /** 下一认证代际：当前值 +1。 */
+    private static long nextAuthVersion(Long current) {
+        return (current == null ? 0L : current) + 1L;
     }
 }

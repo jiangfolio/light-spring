@@ -316,29 +316,49 @@ public class AuthSessionService {
     }
 
     /**
-     * 认证失败处理：单条原子 SQL 累加失败计数并达阈锁定，锁定后踢下线。
+     * 认证失败处理：ORM 条件累加失败计数并达阈锁定，锁定后踢下线。
      */
     private boolean onAuthFail(SysUser user) {
         // 1. 读取阈值配置（非法配置回落默认值）
         int maxFail = Math.max(appConfig.getInt("auth.max_fail_attempts", 5), 1);
         int lockMinutes = Math.max(appConfig.getInt("auth.lock_minutes", 30), 1);
         LocalDateTime lockUntil = LocalDateTime.now().plusMinutes(lockMinutes);
-        // 2. 单语句原子更新：累加 fail_count，达阈同步写 locked_until（对齐 gozero IncrFailCount）
-        userMapper.update(
-                null,
-                new LambdaUpdateWrapper<SysUser>()
-                        .eq(SysUser::getId, user.getId())
-                        .setSql(
-                                "fail_count = IFNULL(fail_count, 0) + 1, locked_until = IF(fail_count >= {0}, {1},"
-                                        + " locked_until)",
-                                maxFail, lockUntil)
-                        .set(SysUser::getUpdatedBy, user.getId()));
-        // 3. 回读失败次数，判断是否已锁定（踢会话仅在锁定时执行）
-        SysUser latest = userMapper.selectById(user.getId());
-        int newCount = latest == null || latest.getFailCount() == null ? 1 : latest.getFailCount();
-        boolean locked = newCount >= maxFail;
+        // 2. 有限次乐观重试：读当前 fail_count，按旧值条件回写，达阈同步写 locked_until
+        boolean locked = false;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            SysUser current = userMapper.selectById(user.getId());
+            if (current == null) {
+                return false;
+            }
+            int oldFail = current.getFailCount() == null ? 0 : current.getFailCount();
+            int newFail = oldFail + 1;
+            LambdaUpdateWrapper<SysUser> update =
+                    new LambdaUpdateWrapper<SysUser>()
+                            .eq(SysUser::getId, user.getId())
+                            .set(SysUser::getFailCount, newFail)
+                            .set(SysUser::getUpdatedBy, user.getId());
+            if (current.getFailCount() == null) {
+                update.isNull(SysUser::getFailCount);
+            } else {
+                update.eq(SysUser::getFailCount, current.getFailCount());
+            }
+            if (newFail >= maxFail) {
+                update.set(SysUser::getLockedUntil, lockUntil);
+            }
+            if (userMapper.update(null, update) > 0) {
+                locked = newFail >= maxFail;
+                break;
+            }
+        }
+        if (!locked) {
+            // 重试耗尽：回读裁决是否已锁定
+            SysUser latest = userMapper.selectById(user.getId());
+            int count =
+                    latest == null || latest.getFailCount() == null ? 0 : latest.getFailCount();
+            locked = count >= maxFail;
+        }
         if (locked) {
-            // 4. 强退全部在线会话（登记簿 + 旁路元数据 + Sa-Token）
+            // 3. 强退全部在线会话（登记簿 + 旁路元数据 + Sa-Token）
             for (var entry : sessionRegistry.clearUser(SessionRegistry.REALM_ADMIN, user.getId())) {
                 sessionMetaStore.delete(entry.token());
                 try {

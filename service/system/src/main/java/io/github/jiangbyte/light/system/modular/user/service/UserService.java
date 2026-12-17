@@ -286,23 +286,29 @@ public class UserService {
             if (newStatus == 1) {
                 update.set(SysUser::getFailCount, 0).set(SysUser::getLockedUntil, null);
             } else {
-                update.setSql("auth_version = auth_version + 1");
+                update.set(SysUser::getAuthVersion, nextAuthVersion(exist.getAuthVersion()));
             }
         }
         userMapper.update(null, update);
         // 5. 密码列级更新（清锁 + 强制改密），随后踢掉全部会话
         if (newHash != null) {
-            userMapper.update(
-                    null,
-                    new LambdaUpdateWrapper<SysUser>()
-                            .eq(SysUser::getId, id)
-                            .setSql("auth_version = auth_version + 1")
-                            .set(SysUser::getPasswordHash, newHash)
-                            .set(SysUser::getPasswordChangedAt, LocalDateTime.now())
-                            .set(SysUser::getMustChangePassword, 1)
-                            .set(SysUser::getFailCount, 0)
-                            .set(SysUser::getLockedUntil, null)
-                            .set(SysUser::getUpdatedBy, operator));
+            // 读最新代际再写入 next（主体更新可能已抬过一代）
+            SysUser current = userMapper.selectById(id);
+            if (current != null) {
+                userMapper.update(
+                        null,
+                        new LambdaUpdateWrapper<SysUser>()
+                                .eq(SysUser::getId, id)
+                                .set(
+                                        SysUser::getAuthVersion,
+                                        nextAuthVersion(current.getAuthVersion()))
+                                .set(SysUser::getPasswordHash, newHash)
+                                .set(SysUser::getPasswordChangedAt, LocalDateTime.now())
+                                .set(SysUser::getMustChangePassword, 1)
+                                .set(SysUser::getFailCount, 0)
+                                .set(SysUser::getLockedUntil, null)
+                                .set(SysUser::getUpdatedBy, operator));
+            }
             kickSessions(id);
         }
         // 6. 停用时踢掉其全部会话
@@ -401,5 +407,8 @@ public class UserService {
         return item;
     }
 
-
+    /** 下一认证代际：当前值 +1。 */
+    private static long nextAuthVersion(Long current) {
+        return (current == null ? 0L : current) + 1L;
+    }
 }
