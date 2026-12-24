@@ -3,16 +3,15 @@ package io.github.jiangbyte.light.system.modular.file.controller;
 import io.github.jiangbyte.light.common.core.audit.AuditLog;
 
 import io.github.jiangbyte.light.common.core.response.Result;
+import io.github.jiangbyte.light.system.modular.file.param.FileKeyParam;
 import io.github.jiangbyte.light.system.modular.file.result.FileHeadResult;
 import io.github.jiangbyte.light.system.modular.file.service.FileHeadService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.Parameter;
 
 /**
  * 文件元信息接口。
@@ -38,7 +37,7 @@ public class FileHeadController {
             failSummary = "文件：head失败：#{#safeError}")
     @Operation(summary = "查询文件元信息")
     @GetMapping("/file/head")
-    public Result<FileHeadResult> head(@Parameter(description = "对象键") @RequestParam(name = "key") String key) {
-        return Result.success(fileHeadService.head(key));
+    public Result<FileHeadResult> head(FileKeyParam query) {
+        return Result.success(fileHeadService.head(query.getKey()));
     }
 }

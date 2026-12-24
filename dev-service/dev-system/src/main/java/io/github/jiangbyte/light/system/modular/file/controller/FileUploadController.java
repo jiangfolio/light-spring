@@ -11,8 +11,10 @@ import io.github.jiangbyte.light.system.modular.file.param.FileUploadCompletePar
 import io.github.jiangbyte.light.system.modular.file.result.FileUploadCompleteResult;
 import io.github.jiangbyte.light.system.modular.file.param.FileUploadInitParam;
 import io.github.jiangbyte.light.system.modular.file.result.FileUploadInitResult;
+import io.github.jiangbyte.light.system.modular.file.param.FileUploadPartParam;
 import io.github.jiangbyte.light.system.modular.file.param.FileUploadPartUrlParam;
 import io.github.jiangbyte.light.system.modular.file.result.FileUploadPartUrlResult;
+import io.github.jiangbyte.light.system.modular.file.param.FileUploadPartsParam;
 import io.github.jiangbyte.light.system.modular.file.result.FileUploadPartsResult;
 import io.github.jiangbyte.light.system.modular.file.service.FileUploadService;
 import lombok.RequiredArgsConstructor;
@@ -21,12 +23,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import io.github.jiangbyte.light.common.core.norepeat.NoRepeat;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.Parameter;
 
 /**
  * 分片上传接口：init / abort / complete / part(PUT) / part/url / parts（契约对齐 admin）。
@@ -97,11 +97,14 @@ public class FileUploadController {
     @Operation(summary = "上传分片")
     @PutMapping("/part")
     public Result<FilePutPartResult> putPart(
-            @Parameter(description = "对象键") @RequestParam(name = "object_key") String objectKey,
-            @Parameter(description = "上传 ID") @RequestParam(name = "upload_id") String uploadId,
-            @Parameter(description = "分片序号") @RequestParam(name = "part_number") String partNumber,
+            FileUploadPartParam query,
             @RequestBody byte[] body) {
-        return Result.success(fileUploadService.putPart(objectKey, uploadId, partNumber, body));
+        return Result.success(
+                fileUploadService.putPart(
+                        query.getObjectKey(),
+                        query.getUploadId(),
+                        query.getPartNumber(),
+                        body));
     }
 
     @SaCheckPermission(value = "system:file:upload", type = LoginTypes.SYSTEM)
@@ -128,9 +131,7 @@ public class FileUploadController {
             failSummary = "文件：parts失败：#{#safeError}")
     @Operation(summary = "查询已上传分片")
     @GetMapping("/parts")
-    public Result<FileUploadPartsResult> parts(
-            @Parameter(description = "对象键") @RequestParam(name = "object_key") String objectKey,
-            @Parameter(description = "上传 ID") @RequestParam(name = "upload_id") String uploadId) {
-        return Result.success(fileUploadService.listParts(objectKey, uploadId));
+    public Result<FileUploadPartsResult> parts(FileUploadPartsParam query) {
+        return Result.success(fileUploadService.listParts(query.getObjectKey(), query.getUploadId()));
     }
 }

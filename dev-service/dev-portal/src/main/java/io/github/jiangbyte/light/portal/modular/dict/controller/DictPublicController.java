@@ -4,16 +4,15 @@ import io.github.jiangbyte.light.common.core.audit.AuditLog;
 
 import cn.dev33.satoken.annotation.SaIgnore;
 import io.github.jiangbyte.light.common.core.response.Result;
+import io.github.jiangbyte.light.portal.modular.dict.param.DictByCodeParam;
 import io.github.jiangbyte.light.portal.modular.dict.result.DictByCodeResult;
 import io.github.jiangbyte.light.portal.modular.dict.service.DictPublicService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.Parameter;
 
 /**
  * 字典接口。
@@ -40,7 +39,7 @@ public class DictPublicController {
             failSummary = "字典：byCode失败：#{#safeError}")
     @Operation(summary = "按编码查询字典选项（无需登录）")
     @GetMapping("/by/code")
-    public Result<DictByCodeResult> byCode(@Parameter(description = "字典编码") @RequestParam(name = "dict_code") String dictCode) {
-        return Result.success(dictPublicService.byCode(dictCode));
+    public Result<DictByCodeResult> byCode(DictByCodeParam query) {
+        return Result.success(dictPublicService.byCode(query.getDictCode()));
     }
 }
