@@ -40,32 +40,7 @@
         <dependencies>
             <dependency>
                 <groupId>io.github.jiangbyte.light</groupId>
-                <artifactId>light-common-core</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.jiangbyte.light</groupId>
-                <artifactId>light-common-web</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.jiangbyte.light</groupId>
-                <artifactId>light-common-mybatis-plus</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.jiangbyte.light</groupId>
-                <artifactId>light-common-storage</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.jiangbyte.light</groupId>
-                <artifactId>light-common-cache</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.jiangbyte.light</groupId>
-                <artifactId>light-common-auth</artifactId>
+                <artifactId>common</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

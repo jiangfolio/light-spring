@@ -17,27 +17,7 @@
     <dependencies>
         <dependency>
             <groupId>io.github.jiangbyte.light</groupId>
-            <artifactId>light-common-core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.github.jiangbyte.light</groupId>
-            <artifactId>light-common-web</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.github.jiangbyte.light</groupId>
-            <artifactId>light-common-mybatis-plus</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.github.jiangbyte.light</groupId>
-            <artifactId>light-common-cache</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.github.jiangbyte.light</groupId>
-            <artifactId>light-common-auth</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.github.jiangbyte.light</groupId>
-            <artifactId>light-common-storage</artifactId>
+            <artifactId>common</artifactId>
         </dependency>
         <dependency>
             <groupId>cn.hutool</groupId>
