@@ -5,6 +5,7 @@ import io.github.jiangbyte.light.shared.core.audit.AuditLog;
 import cn.dev33.satoken.annotation.SaIgnore;
 import cn.hutool.core.bean.BeanUtil;
 import io.github.jiangbyte.light.portal.api.dict.IDictPublicApi;
+import io.github.jiangbyte.light.portal.api.dict.param.DictByCodeParam;
 import io.github.jiangbyte.light.portal.api.dict.result.DictByCodeItemResult;
 import io.github.jiangbyte.light.portal.api.dict.result.DictByCodeResult;
 import io.github.jiangbyte.light.portal.cases.dict.service.IDictPublicCase;
@@ -15,11 +16,9 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.Parameter;
 
 /**
  * 字典接口（只读）。
@@ -47,9 +46,9 @@ public class DictPublicController implements IDictPublicApi {
             failSummary = "字典：byCode失败：#{#safeError}")
     @Operation(summary = "按编码查询字典选项（无需登录）")
     @GetMapping("/by/code")
-    public Result<DictByCodeResult> byCode(@Parameter(description = "字典编码") @RequestParam(name = "dict_code") String dictCode) {
+    public Result<DictByCodeResult> byCode(DictByCodeParam query) {
         List<DictByCodeItemResult> items =
-                dictPublicCase.listEnabledByCode(dictCode).stream()
+                dictPublicCase.listEnabledByCode(query.getDictCode()).stream()
                         .map(row -> BeanUtil.toBean(row, DictByCodeItemResult.class))
                         .toList();
         DictByCodeResult resp = new DictByCodeResult();

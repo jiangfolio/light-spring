@@ -27,7 +27,6 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -82,20 +81,7 @@ public class AuditOperController implements IAuditOperApi {
             failSummary = "审计：导出失败：#{#safeError}")
     @Operation(summary = "审计-操作日志导出（CSV 流，需二次确认票据）")
     @GetMapping("/export")
-    public void export(
-            @RequestParam(name = "username", required = false) String username,
-            @RequestParam(name = "module", required = false) String module,
-            @RequestParam(name = "result", required = false) String result,
-            @RequestParam(name = "created_from", required = false) String createdFrom,
-            @RequestParam(name = "created_to", required = false) String createdTo,
-            HttpServletResponse response)
-            throws IOException {
-        AuditOperExportParam query = new AuditOperExportParam();
-        query.setUsername(username);
-        query.setModule(module);
-        query.setResult(result);
-        query.setCreatedFrom(createdFrom);
-        query.setCreatedTo(createdTo);
+    public void export(AuditOperExportParam query, HttpServletResponse response) throws IOException {
         auditExportHandler.oper(query, response);
     }
 }

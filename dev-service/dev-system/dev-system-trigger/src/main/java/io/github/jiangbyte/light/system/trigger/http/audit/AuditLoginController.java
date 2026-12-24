@@ -27,7 +27,6 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -82,18 +81,7 @@ public class AuditLoginController implements IAuditLoginApi {
             failSummary = "审计：导出失败：#{#safeError}")
     @Operation(summary = "审计-登录日志导出（CSV 流，需二次确认票据）")
     @GetMapping("/export")
-    public void export(
-            @RequestParam(name = "username", required = false) String username,
-            @RequestParam(name = "result", required = false) String result,
-            @RequestParam(name = "created_from", required = false) String createdFrom,
-            @RequestParam(name = "created_to", required = false) String createdTo,
-            HttpServletResponse response)
-            throws IOException {
-        AuditLoginExportParam query = new AuditLoginExportParam();
-        query.setUsername(username);
-        query.setResult(result);
-        query.setCreatedFrom(createdFrom);
-        query.setCreatedTo(createdTo);
+    public void export(AuditLoginExportParam query, HttpServletResponse response) throws IOException {
         auditExportHandler.login(query, response);
     }
 }

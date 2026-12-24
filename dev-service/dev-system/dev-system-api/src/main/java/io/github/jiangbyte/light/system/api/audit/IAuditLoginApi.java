@@ -1,5 +1,6 @@
 package io.github.jiangbyte.light.system.api.audit;
 
+import io.github.jiangbyte.light.system.api.audit.param.AuditLoginExportParam;
 import io.github.jiangbyte.light.system.api.audit.result.AuditLoginResult;
 import io.github.jiangbyte.light.system.api.audit.param.AuditLoginPageParam;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -21,11 +22,5 @@ public interface IAuditLoginApi {
     /**
      * 审计-登录日志导出（CSV 流，需二次确认票据）。
      */
-    void export(
-            String username,
-            String result,
-            String createdFrom,
-            String createdTo,
-            HttpServletResponse response)
-            throws IOException;
+    void export(AuditLoginExportParam query, HttpServletResponse response) throws IOException;
 }

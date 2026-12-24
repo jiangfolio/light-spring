@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Import;
     GlobalExceptionHandler.class,
     CsvExporter.class,
     JacksonDateTimeConfig.class,
+    JacksonQueryBindingConfig.class,
     JacksonNumberConfig.class
 })
 public class WebAutoConfiguration {

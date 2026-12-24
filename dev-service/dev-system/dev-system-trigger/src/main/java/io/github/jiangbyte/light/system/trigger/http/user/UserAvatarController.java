@@ -2,6 +2,7 @@ package io.github.jiangbyte.light.system.trigger.http.user;
 
 import io.github.jiangbyte.light.shared.core.audit.AuditLog;
 
+import io.github.jiangbyte.light.shared.core.response.IdParam;
 import io.github.jiangbyte.light.shared.core.response.Result;
 import io.github.jiangbyte.light.system.api.user.IUserAvatarApi;
 import io.github.jiangbyte.light.system.api.user.param.UserAvatarUpdateParam;
@@ -14,12 +15,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import io.github.jiangbyte.light.shared.core.norepeat.NoRepeat;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.Parameter;
 
 /**
  * 用户头像接口：GET 公开读流（二进制，非 JSON 包络）；POST 更新 object_key。
@@ -46,8 +45,8 @@ public class UserAvatarController implements IUserAvatarApi {
             failSummary = "用户：avatar失败：#{#safeError}")
     @Operation(summary = "获取用户头像（公开，直接回流式文件；异常时走 JSON 包络）")
     @GetMapping
-    public ResponseEntity<Resource> avatar(@Parameter(description = "主键；JSON 为数字字符串") @RequestParam("id") String id) {
-        return userAvatarCase.avatar(id);
+    public ResponseEntity<Resource> avatar(@Valid IdParam query) {
+        return userAvatarCase.avatar(String.valueOf(query.getId()));
     }
 
     /**

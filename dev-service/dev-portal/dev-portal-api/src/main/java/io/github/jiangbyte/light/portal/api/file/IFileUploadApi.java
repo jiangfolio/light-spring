@@ -6,8 +6,10 @@ import io.github.jiangbyte.light.portal.api.file.param.FileUploadCompleteParam;
 import io.github.jiangbyte.light.portal.api.file.result.FileUploadCompleteResult;
 import io.github.jiangbyte.light.portal.api.file.param.FileUploadInitParam;
 import io.github.jiangbyte.light.portal.api.file.result.FileUploadInitResult;
+import io.github.jiangbyte.light.portal.api.file.param.FileUploadPartParam;
 import io.github.jiangbyte.light.portal.api.file.param.FileUploadPartUrlParam;
 import io.github.jiangbyte.light.portal.api.file.result.FileUploadPartUrlResult;
+import io.github.jiangbyte.light.portal.api.file.param.FileUploadPartsParam;
 import io.github.jiangbyte.light.portal.api.file.result.FileUploadPartsResult;
 import io.github.jiangbyte.light.shared.core.response.Result;
 
@@ -34,8 +36,7 @@ public interface IFileUploadApi {
     /**
      * 直传分片（请求体为二进制）。
      */
-    Result<FilePutPartResult> putPart(
-            String key, String uploadId, String partNumber, byte[] body);
+    Result<FilePutPartResult> putPart(FileUploadPartParam query, byte[] body);
 
     /**
      * 获取分片签名上传 URL。
@@ -45,5 +46,5 @@ public interface IFileUploadApi {
     /**
      * 已上传分片列表。
      */
-    Result<FileUploadPartsResult> parts(String objectKey, String uploadId);
+    Result<FileUploadPartsResult> parts(FileUploadPartsParam query);
 }

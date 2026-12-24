@@ -6,8 +6,10 @@ import io.github.jiangbyte.light.system.api.file.param.FileUploadCompleteParam;
 import io.github.jiangbyte.light.system.api.file.result.FileUploadCompleteResult;
 import io.github.jiangbyte.light.system.api.file.param.FileUploadInitParam;
 import io.github.jiangbyte.light.system.api.file.result.FileUploadInitResult;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadPartParam;
 import io.github.jiangbyte.light.system.api.file.param.FileUploadPartUrlParam;
 import io.github.jiangbyte.light.system.api.file.result.FileUploadPartUrlResult;
+import io.github.jiangbyte.light.system.api.file.param.FileUploadPartsParam;
 import io.github.jiangbyte.light.system.api.file.result.FileUploadPartsResult;
 import io.github.jiangbyte.light.shared.core.response.Result;
 
@@ -34,8 +36,7 @@ public interface IFileUploadApi {
     /**
      * PUT /api/v1/file/upload/part
      */
-    Result<FilePutPartResult> putPart(
-            String objectKey, String uploadId, String partNumber, byte[] body);
+    Result<FilePutPartResult> putPart(FileUploadPartParam query, byte[] body);
 
     /**
      * POST /api/v1/file/upload/part/url
@@ -45,5 +46,5 @@ public interface IFileUploadApi {
     /**
      * GET /api/v1/file/upload/parts
      */
-    Result<FileUploadPartsResult> parts(String objectKey, String uploadId);
+    Result<FileUploadPartsResult> parts(FileUploadPartsParam query);
 }

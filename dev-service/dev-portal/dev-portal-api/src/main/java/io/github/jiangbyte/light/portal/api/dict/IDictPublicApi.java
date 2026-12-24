@@ -1,5 +1,6 @@
 package io.github.jiangbyte.light.portal.api.dict;
 
+import io.github.jiangbyte.light.portal.api.dict.param.DictByCodeParam;
 import io.github.jiangbyte.light.portal.api.dict.result.DictByCodeResult;
 import io.github.jiangbyte.light.shared.core.response.Result;
 
@@ -11,5 +12,5 @@ public interface IDictPublicApi {
     /**
      * 按编码查询字典选项（无需登录）。
      */
-    Result<DictByCodeResult> byCode(String dictCode);
+    Result<DictByCodeResult> byCode(DictByCodeParam query);
 }
