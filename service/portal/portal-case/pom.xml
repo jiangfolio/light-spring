@@ -14,10 +14,7 @@
     <dependencies>
         <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>portal-domain</artifactId></dependency>
         <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>portal-api</artifactId></dependency>
-        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-storage</artifactId></dependency>
-        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-security</artifactId></dependency>
-        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-auth</artifactId></dependency>
-        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-cache</artifactId></dependency>
+        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>shared</artifactId></dependency>
         <dependency><groupId>org.springframework</groupId><artifactId>spring-context</artifactId></dependency>
         <dependency><groupId>org.springframework</groupId><artifactId>spring-tx</artifactId></dependency>
         <dependency><groupId>cn.hutool</groupId><artifactId>hutool-captcha</artifactId></dependency>

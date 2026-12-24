@@ -12,7 +12,7 @@
     <name>portal-types</name>
     <description>portal 私有常量/枚举（Perm、ApiPaths、realm 等）</description>
     <dependencies>
-        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-types</artifactId></dependency>
+        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>shared</artifactId></dependency>
         <dependency><groupId>org.projectlombok</groupId><artifactId>lombok</artifactId><optional>true</optional></dependency>
     </dependencies>
 </project>

@@ -6,7 +6,7 @@ import io.github.jiangbyte.light.portal.domain.audit.adapter.port.IAuditHashPort
 import org.springframework.stereotype.Component;
 
 /**
- * 审计链哈希端口实现：委托 light-infrastructure-security 的 SM3 算法。
+ * 审计链哈希端口实现：委托 shared 的 SM3 算法。
  */
 @Component
 public class AuditHashAdapter implements IAuditHashPort {

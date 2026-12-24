@@ -30,27 +30,29 @@ trigger / infrastructure ← app
 
 ### 2.1 共享层 `shared/`
 
-| 模块 | 职责 | 何时新增 |
-|---|---|---|
-| `light-types` | 全局类型（`BizException`、`ApiResponse` 等）+ **跨应用端口契约**（`types.port`） | 多个应用都要用的纯类型/契约放这里；不引入持久化框架 |
-| `light-infrastructure-security` | 国密 SM2、BCrypt 密码策略、OTP、审计链哈希 | 安全相关基础能力 |
-| `light-infrastructure-web` | 全局异常、Jackson、CSV | Web 通用能力 |
-| `light-infrastructure-mybatis-plus` | MyBatis-Plus 装配、分页插件 | 持久化基础能力 |
-| `light-infrastructure-cache` | Caffeine/Redis、`sys_config` 代际缓存 | 缓存/动态配置 |
-| `light-infrastructure-storage` | local/S3 对象存储、文件类型校验 | 对象存储 |
-| `light-infrastructure-auth` | Sa-Token、`CurrentUser` | 认证会话 |
+单一 Maven 模块，一个 `src`，按职责分包：
 
-> 共享层只放「技术能力/纯类型」，不放任何业务上下文（订单、用户、权限等）。
+| 包 | 职责 | 何时新增 |
+|---|---|---|
+| `types` | 全局类型（`BizException`、`ApiResponse` 等）+ **跨应用端口契约**（`types.port`） | 多个应用都要用的纯类型/契约放这里 |
+| `infrastructure.security` | 国密 SM2、BCrypt 密码策略、OTP、审计链哈希 | 安全相关基础能力 |
+| `infrastructure.web` | 全局异常、Jackson、CSV | Web 通用能力 |
+| `infrastructure.mybatis` | MyBatis-Plus 装配、分页插件 | 持久化基础能力 |
+| `infrastructure.cache` | Caffeine/Redis、`sys_config` 代际缓存 | 缓存/动态配置 |
+| `infrastructure.storage` | local/S3 对象存储、文件类型校验 | 对象存储 |
+| `infrastructure.auth` | Sa-Token、`CurrentUser` | 认证会话 |
+
+> 共享层只放「技术能力/纯类型」，不放任何业务上下文（订单、用户、权限等）。各应用统一依赖 artifact `shared`。
 
 ### 2.2 用例层 `service/{system|portal}/`（每个应用七模块）
 
 | 模块 | 一句话 | 依赖 |
 |---|---|---|
-| `{app}-types` | 本应用私有常量/枚举（`Perm`、`ApiPaths`、realm） | `light-types` |
-| `{app}-api` | 对外 HTTP DTO + 接口 `I{X}Api`（Controller 实现） | `light-types` |
-| `{app}-domain` | 实体/值对象/聚合/领域服务/端口接口 | `{app}-types` + `light-types` |
+| `{app}-types` | 本应用私有常量/枚举（`Perm`、`ApiPaths`、realm） | `shared`（`types`） |
+| `{app}-api` | 对外 HTTP DTO + 接口 `I{X}Api`（Controller 实现） | `shared`（`types`） |
+| `{app}-domain` | 实体/值对象/聚合/领域服务/端口接口 | `{app}-types` + `shared`（`types`） |
 | `{app}-case` | **仅复杂编排**：跨上下文/多写/长流程用例 + 事务 + DTO↔Entity；简单 CRUD/只读不建 case | `{app}-domain` + `{app}-api`（横切能力见 §11） |
-| `{app}-infrastructure` | 出站适配器：PO/Mapper/仓储实现/端口实现/gateway | `{app}-domain` + `light-infrastructure-*` |
+| `{app}-infrastructure` | 出站适配器：PO/Mapper/仓储实现/端口实现/gateway | `{app}-domain` + `shared` |
 | `{app}-trigger` | 入站适配器：Controller/Job/Listener/AOP/Interceptor | `{app}-case` + `{app}-api` + web/auth |
 | `{app}-app` | 启动类 + config + resources | `{app}-trigger` + `{app}-infrastructure` |
 
@@ -300,7 +302,7 @@ trigger / infrastructure ← app
 
 **何时出现**：domain 声明了应用专属端口或共享端口。
 
-**负责**：用具体技术实现端口（安全、缓存、会话、配置、审计摘要等），内部可复用 `light-infrastructure-*`。
+**负责**：用具体技术实现端口（安全、缓存、会话、配置、审计摘要等），内部可复用 `shared` 的 `infrastructure.*`。
 
 **规则**：`@Component`；domain 只看到接口。
 
@@ -392,11 +394,11 @@ trigger / infrastructure ← app
 
 **规则**：保持弱业务语义；强业务状态放 `domain.{ctx}.model.valobj`。
 
-### 9.2 `light-types`
+### 9.2 `shared` 的 `types`
 
 **何时出现**：多个应用共享的纯类型、统一响应/分页/异常、以及**跨应用端口契约**（`types.port`）。
 
-**规则**：不放业务实体、不放 MyBatis/Web 实现。
+**规则**：不放业务实体、不放 MyBatis/Web 实现；实现类落在 `shared` 的 `infrastructure.*`。
 
 ---
 
@@ -421,7 +423,7 @@ DB ⇄ PO ⇄(infrastructure.convert)⇄ Entity ⇄(cases.convert)⇄ DTO ⇄ HT
 ## 11. 依赖与横切约定
 
 - `domain` **禁止** import：`com.baomidou.*`、`org.apache.ibatis.*`、`infrastructure.*`、`trigger.*`、`cases.*`。
-- `case` 依赖 `domain` + `api`（另可直接依赖共享 `light-infrastructure-*` 库，如 storage/security/auth）；**不依赖 `{app}-infrastructure`**。横切能力一律经 `domain.shared.adapter.port` 端口；业务持久化经仓储端口。
+- `case` 依赖 `domain` + `api`（另可直接依赖共享 `shared` 库的 `infrastructure.*`，如 storage/security/auth）；**不依赖 `{app}-infrastructure`**。横切能力一律经 `domain.shared.adapter.port` 端口；业务持久化经仓储端口。
 - `trigger` 依赖 `case` + `api`；不直接调仓储实现。
 - `@Transactional` 只出现在 `case`（多写方法）。
 - 领域服务可用 `@Service` 交给 Spring 扫描；若追求完全纯净，可改为在 `app/config` 显式声明 Bean。
@@ -456,7 +458,7 @@ DB ⇄ PO ⇄(infrastructure.convert)⇄ Entity ⇄(cases.convert)⇄ DTO ⇄ HT
 | Web 横切逻辑 | `trigger.aop` / `trigger.interceptor` | 日志/限流 | Spring 自动织入 |
 | 启动/第三方 Bean/配置 | `app.config` | 组装 | Spring 扫描 |
 | 应用私有常量 | `{app}-types` | 常量/枚举 | 全局引用 |
-| 跨应用纯类型/契约 | `light-types` / `types.port` | 共享类型 | 各模块依赖 |
+| 跨应用纯类型/契约 | `shared` 的 `types` / `types.port` | 共享类型 | 各模块依赖 |
 
 > **不要让目录空着**：没有对应诉求就不要创建目录；例如「只有单实体」就不要造 `aggregate`，「没有外部调用」就不要造 `gateway`。
 
@@ -489,7 +491,7 @@ DB ⇄ PO ⇄(infrastructure.convert)⇄ Entity ⇄(cases.convert)⇄ DTO ⇄ HT
 | 在 infrastructure 写复杂业务 if-else | 规则散落 | 规则上收 domain |
 | 一个 Mapper 透传成一个 Repository | 假的仓储抽象 | 仓储方法面向业务语义 |
 | `@Transactional` 打在 domain/trigger | 事务边界错位 | 事务放 case |
-| 把强业务状态枚举塞 `light-types` | 公共层被业务污染 | 放 `domain.{ctx}.model.valobj` |
+| 把强业务状态枚举塞 `shared` 的 `types` | 公共层被业务污染 | 放 `domain.{ctx}.model.valobj` |
 | 空目录/未使用端口/无消费者事件 | 结构噪声 | 有诉求才建目录 |
 | `biz.user` 写成 `bizuser` | 与原层级不一致 | 两级嵌套 `biz.user` |
 

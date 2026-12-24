@@ -14,13 +14,7 @@
     <dependencies>
         <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>portal-trigger</artifactId></dependency>
         <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>portal-infrastructure</artifactId></dependency>
-        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-types</artifactId></dependency>
-        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-security</artifactId></dependency>
-        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-web</artifactId></dependency>
-        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-mybatis-plus</artifactId></dependency>
-        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-cache</artifactId></dependency>
-        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-auth</artifactId></dependency>
-        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-storage</artifactId></dependency>
+        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>shared</artifactId></dependency>
         <dependency><groupId>cn.hutool</groupId><artifactId>hutool-captcha</artifactId></dependency>
         <dependency><groupId>com.mysql</groupId><artifactId>mysql-connector-j</artifactId><scope>runtime</scope></dependency>
         <dependency><groupId>org.projectlombok</groupId><artifactId>lombok</artifactId><optional>true</optional></dependency>

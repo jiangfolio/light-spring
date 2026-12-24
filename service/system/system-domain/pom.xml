@@ -13,9 +13,8 @@
     <description>system 领域：实体/值对象/聚合/领域服务/端口接口</description>
     <dependencies>
         <dependency><groupId>com.baomidou</groupId><artifactId>mybatis-plus-extension</artifactId></dependency>
-        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-infrastructure-mybatis-plus</artifactId></dependency>
+        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>shared</artifactId></dependency>
         <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>system-types</artifactId></dependency>
-        <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>light-types</artifactId></dependency>
         <dependency><groupId>org.springframework</groupId><artifactId>spring-context</artifactId></dependency>
         <dependency><groupId>org.springframework</groupId><artifactId>spring-tx</artifactId></dependency>
         <dependency><groupId>org.projectlombok</groupId><artifactId>lombok</artifactId><optional>true</optional></dependency>
