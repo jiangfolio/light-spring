@@ -28,33 +28,31 @@ trigger / infrastructure ← app
 
 ## 2. 模块清单
 
-### 2.1 共享层 `shared/`
+### 2.1 共享层 `dev-shared/`
 
 单一 Maven 模块，一个 `src`，按职责分包：
 
 | 包 | 职责 | 何时新增 |
 |---|---|---|
-| `types` | 全局类型（`BizException`、`ApiResponse` 等）+ **跨应用端口契约**（`types.port`） | 多个应用都要用的纯类型/契约放这里 |
-| `infrastructure.security` | 国密 SM2、BCrypt 密码策略、OTP、审计链哈希 | 安全相关基础能力 |
-| `infrastructure.web` | 全局异常、Jackson、CSV | Web 通用能力 |
-| `infrastructure.mybatis` | MyBatis-Plus 装配、分页插件 | 持久化基础能力 |
-| `infrastructure.cache` | Caffeine/Redis、`sys_config` 代际缓存 | 缓存/动态配置 |
-| `infrastructure.storage` | local/S3 对象存储、文件类型校验 | 对象存储 |
-| `infrastructure.auth` | Sa-Token、`CurrentUser` | 认证会话 |
+| `shared.core` | 全局类型与基础能力（响应、异常、工具、国密、OTP、审计哈希、`CurrentUser`） | 多个应用都要用的纯类型/基础能力 |
+| `shared.config` | Web / MyBatis-Plus / Cache / Sa-Token 自动装配 | 框架装配 |
+| `shared.web` | 全局异常处理、CSV | Web 通用能力 |
+| `shared.cache` | Caffeine/Redis、`sys_config` 代际缓存 | 缓存/动态配置 |
+| `shared.storage` | local/S3 对象存储、文件类型校验 | 对象存储 |
 
-> 共享层只放「技术能力/纯类型」，不放任何业务上下文（订单、用户、权限等）。各应用统一依赖 artifact `shared`。
+> 共享层只放「技术能力/纯类型」，不放任何业务上下文（订单、用户、权限等）。各应用统一依赖 artifact `dev-shared`。
 
-### 2.2 用例层 `service/{system|portal}/`（每个应用七模块）
+### 2.2 用例层 `dev-service/{dev-system|dev-portal}/`（每个应用七模块）
 
 | 模块 | 一句话 | 依赖 |
 |---|---|---|
-| `{app}-types` | 本应用私有常量/枚举（`Perm`、`ApiPaths`、realm） | `shared`（`types`） |
-| `{app}-api` | 对外 HTTP DTO + 接口 `I{X}Api`（Controller 实现） | `shared`（`types`） |
-| `{app}-domain` | 实体/值对象/聚合/领域服务/端口接口 | `{app}-types` + `shared`（`types`） |
-| `{app}-case` | **仅复杂编排**：跨上下文/多写/长流程用例 + 事务 + DTO↔Entity；简单 CRUD/只读不建 case | `{app}-domain` + `{app}-api`（横切能力见 §11） |
-| `{app}-infrastructure` | 出站适配器：PO/Mapper/仓储实现/端口实现/gateway | `{app}-domain` + `shared` |
-| `{app}-trigger` | 入站适配器：Controller/Job/Listener/AOP/Interceptor | `{app}-case` + `{app}-api` + web/auth |
-| `{app}-app` | 启动类 + config + resources | `{app}-trigger` + `{app}-infrastructure` |
+| `dev-{app}-types` | 本应用私有常量/枚举（`ApiPaths`、realm） | `dev-shared`（`core`） |
+| `dev-{app}-api` | 对外 HTTP DTO + 接口 `I{X}Api`（Controller 实现） | `dev-shared`（`core`） |
+| `dev-{app}-domain` | 实体/值对象/聚合/领域服务/端口接口 | `dev-{app}-types` + `dev-shared`（`core`） |
+| `dev-{app}-case` | **仅复杂编排**：跨上下文/多写/长流程用例 + 事务 + DTO↔Entity；简单 CRUD/只读不建 case | `dev-{app}-domain` + `dev-{app}-api`（横切能力见 §11） |
+| `dev-{app}-infrastructure` | 出站适配器：PO/Mapper/仓储实现/端口实现/gateway | `dev-{app}-domain` + `dev-shared` |
+| `dev-{app}-trigger` | 入站适配器：Controller/Job/Listener/AOP/Interceptor | `dev-{app}-case` + `dev-{app}-api` + web/auth |
+| `dev-{app}-app` | 启动类 + config + resources | `dev-{app}-trigger` + `dev-{app}-infrastructure` |
 
 ---
 
@@ -63,10 +61,10 @@ trigger / infrastructure ← app
 ```text
 {base} = io.github.jiangbyte.light.{system|portal}
 
-{base}.types                          # {app}-types
-{base}.api.{ctx}.dto                  # {app}-api
+{base}.types                          # dev-{app}-types
+{base}.api.{ctx}.dto                  # dev-{app}-api
 
-{base}.domain.{ctx}                   # {app}-domain
+{base}.domain.{ctx}                   # dev-{app}-domain
   ├── model/entity                    领域实体
   ├── model/valobj                    值对象
   ├── model/aggregate                 聚合（含工厂/不变量）
@@ -76,11 +74,11 @@ trigger / infrastructure ← app
   └── event                           领域事件定义
 {base}.domain.shared.adapter.port     # 跨上下文共享端口
 
-{base}.cases.{ctx}              # {app}-case
+{base}.cases.{ctx}              # dev-{app}-case
   ├── service                         {X}CaseService（按用例组织）
   └── convert                         Entity→DTO（MapStruct）
 
-{base}.infrastructure                 # {app}-infrastructure
+{base}.infrastructure                 # dev-{app}-infrastructure
   ├── dao.{ctx}                       MyBatis Mapper 接口 + xml/
   ├── dao.{ctx}.po                    PO（@TableName）
   ├── adapter/repository              {X}Repository 实现（PO↔Entity）
@@ -89,14 +87,14 @@ trigger / infrastructure ← app
   ├── gateway                         外部 HTTP/RPC/SDK 客户端与协议 DTO
   └── support                         横切能力助手（配置/权限/会话/审计/存储元数据等）
 
-{base}.trigger                        # {app}-trigger
+{base}.trigger                        # dev-{app}-trigger
   ├── http.{ctx}                      Controller
   ├── job                             定时任务
   ├── listener                        MQ/事件消费者
   ├── aop                             切面（如操作日志）
   └── interceptor                     拦截器（如限流）
 
-{base}.config                         # {app}-app：Application + 配置类
+{base}.config                         # dev-{app}-app：Application + 配置类
 ```
 
 > **上下文命名沿用两级**：`biz.user` 写作 `domain.biz.user`、`dao.biz.user`、`trigger.http.biz.user`，不要合并成 `bizuser`。未来 `biz.xxx` 同样按 `biz.{name}` 嵌套。
@@ -130,7 +128,7 @@ trigger / infrastructure ← app
 **规则**：
 
 - 优先用 `enum` 或不可变 `record`；避免可变值对象。
-- 不要把「订单状态」这类强业务枚举放进 `types`，应放对应 `domain.{ctx}.model.valobj`。
+- 不要把「订单状态」这类强业务枚举放进 `shared.core`，应放对应 `domain.{ctx}.model.valobj`。
 
 ### 4.3 `model/aggregate` — 聚合
 
@@ -302,7 +300,7 @@ trigger / infrastructure ← app
 
 **何时出现**：domain 声明了应用专属端口或共享端口。
 
-**负责**：用具体技术实现端口（安全、缓存、会话、配置、审计摘要等），内部可复用 `shared` 的 `infrastructure.*`。
+**负责**：用具体技术实现端口（安全、缓存、会话、配置、审计摘要等），内部可复用 `dev-shared` 的 `core` / `cache` / `storage` / `web`。
 
 **规则**：`@Component`；domain 只看到接口。
 
@@ -341,7 +339,7 @@ trigger / infrastructure ← app
 
 **何时出现**：新增/迁移一个 HTTP 端点。
 
-**负责**：实现 `I{X}Api`（对外契约，接口放在 `{app}-api`，不含 Spring 注解）；解析参数 → `@Valid` 校验 → 调 `I{X}Case` → 包装 `ApiResponse`；保留 `@SaCheckPermission`/`@SaCheckLogin`。
+**负责**：实现 `I{X}Api`（对外契约，接口放在 `dev-{app}-api`，不含 Spring 注解）；解析参数 → `@Valid` 校验 → 调 `I{X}Case` → 包装 `Result`；保留 `@SaCheckPermission`/`@SaCheckLogin`。
 
 **规则**：
 
@@ -371,7 +369,7 @@ trigger / infrastructure ← app
 
 ## 8. 组装根 `app`
 
-**位置**：`{app}-app` → `{base}.config` + `{base}.Application` + `resources`。
+**位置**：`dev-{app}-app` → `{base}.config` + `{base}.Application` + `resources`。
 
 **负责**：
 
@@ -388,17 +386,17 @@ trigger / infrastructure ← app
 
 ## 9. `types` 与共享层
 
-### 9.1 `{app}-types`
+### 9.1 `dev-{app}-types`
 
-**何时出现**：本应用私有、非业务实体语义的常量/枚举（权限码 `Perm`、路径常量 `ApiPaths`、realm 常量）。
+**何时出现**：本应用私有、非业务实体语义的常量/枚举（路径常量 `ApiPaths`、realm 常量）。权限码直接写在接口方法上，三段式 `{模块}:{资源}:{动作}`，段内多单词用 `_`。
 
 **规则**：保持弱业务语义；强业务状态放 `domain.{ctx}.model.valobj`。
 
-### 9.2 `shared` 的 `types`
+### 9.2 `shared.core`
 
-**何时出现**：多个应用共享的纯类型、统一响应/分页/异常、以及**跨应用端口契约**（`types.port`）。
+**何时出现**：多个应用共享的纯类型、统一响应/分页/异常、以及**跨应用端口契约**。
 
-**规则**：不放业务实体、不放 MyBatis/Web 实现；实现类落在 `shared` 的 `infrastructure.*`。
+**规则**：不放业务实体；装配类放 `shared.config`，Web 处理放 `shared.web`。
 
 ---
 
@@ -408,7 +406,7 @@ trigger / infrastructure ← app
 |---|---|---|---|
 | **PO** | `infrastructure.dao.{ctx}.po` | 表映射，带 MyBatis-Plus 注解 | 仅 infrastructure |
 | **领域 Entity/VO** | `domain.{ctx}.model` | 纯 Java，无持久化注解 | domain / case |
-| **API DTO** | `{app}-api` | 前后端契约，字段名即 JSON | trigger / case |
+| **API DTO** | `dev-{app}-api` | 前后端契约，字段名即 JSON | trigger / case |
 
 转换只发生在边界：
 
@@ -423,7 +421,7 @@ DB ⇄ PO ⇄(infrastructure.convert)⇄ Entity ⇄(cases.convert)⇄ DTO ⇄ HT
 ## 11. 依赖与横切约定
 
 - `domain` **禁止** import：`com.baomidou.*`、`org.apache.ibatis.*`、`infrastructure.*`、`trigger.*`、`cases.*`。
-- `case` 依赖 `domain` + `api`（另可直接依赖共享 `shared` 库的 `infrastructure.*`，如 storage/security/auth）；**不依赖 `{app}-infrastructure`**。横切能力一律经 `domain.shared.adapter.port` 端口；业务持久化经仓储端口。
+- `case` 依赖 `domain` + `api`（另可直接依赖共享 `dev-shared` 库的 `core` / `cache` / `storage`）；**不依赖 `dev-{app}-infrastructure`**。横切能力一律经 `domain.shared.adapter.port` 端口；业务持久化经仓储端口。
 - `trigger` 依赖 `case` + `api`；不直接调仓储实现。
 - `@Transactional` 只出现在 `case`（多写方法）。
 - 领域服务可用 `@Service` 交给 Spring 扫描；若追求完全纯净，可改为在 `app/config` 显式声明 Bean。
@@ -457,8 +455,8 @@ DB ⇄ PO ⇄(infrastructure.convert)⇄ Entity ⇄(cases.convert)⇄ DTO ⇄ HT
 | 消费 MQ/事件 | `trigger.listener` | 消息入口 | 调用例服务 |
 | Web 横切逻辑 | `trigger.aop` / `trigger.interceptor` | 日志/限流 | Spring 自动织入 |
 | 启动/第三方 Bean/配置 | `app.config` | 组装 | Spring 扫描 |
-| 应用私有常量 | `{app}-types` | 常量/枚举 | 全局引用 |
-| 跨应用纯类型/契约 | `shared` 的 `types` / `types.port` | 共享类型 | 各模块依赖 |
+| 应用私有常量 | `dev-{app}-types` | 常量/枚举 | 全局引用 |
+| 跨应用纯类型/契约 | `shared.core` | 共享类型 | 各模块依赖 |
 
 > **不要让目录空着**：没有对应诉求就不要创建目录；例如「只有单实体」就不要造 `aggregate`，「没有外部调用」就不要造 `gateway`。
 
@@ -491,7 +489,7 @@ DB ⇄ PO ⇄(infrastructure.convert)⇄ Entity ⇄(cases.convert)⇄ DTO ⇄ HT
 | 在 infrastructure 写复杂业务 if-else | 规则散落 | 规则上收 domain |
 | 一个 Mapper 透传成一个 Repository | 假的仓储抽象 | 仓储方法面向业务语义 |
 | `@Transactional` 打在 domain/trigger | 事务边界错位 | 事务放 case |
-| 把强业务状态枚举塞 `shared` 的 `types` | 公共层被业务污染 | 放 `domain.{ctx}.model.valobj` |
+| 把强业务状态枚举塞 `shared.core` | 公共层被业务污染 | 放 `domain.{ctx}.model.valobj` |
 | 空目录/未使用端口/无消费者事件 | 结构噪声 | 有诉求才建目录 |
 | `biz.user` 写成 `bizuser` | 与原层级不一致 | 两级嵌套 `biz.user` |
 
@@ -499,9 +497,9 @@ DB ⇄ PO ⇄(infrastructure.convert)⇄ Entity ⇄(cases.convert)⇄ DTO ⇄ HT
 
 ```bash
 # domain 不应依赖持久化/基础设施
-grep -rn "com.baomidou\|org.apache.ibatis\|\.infrastructure\." service/*/*-domain --include=*.java
+grep -rn "com.baomidou\|org.apache.ibatis\|\.infrastructure\." dev-service/*/*-domain --include=*.java
 # case 不应直接使用 PO/Mapper
-grep -rn "\.infrastructure\.dao" service/*/*-case --include=*.java
+grep -rn "\.infrastructure\.dao" dev-service/*/*-case --include=*.java
 # 旧包残留
 grep -rn "\.modular\.\|light\.common\." service shared --include=*.java --include=*.xml
 ```
@@ -523,5 +521,5 @@ grep -rn "\.modular\.\|light\.common\." service shared --include=*.java --includ
 - `system`（14 个上下文）与 `portal`（`audit/auth/biz.user/config/dict/file/profile`）均已完成七模块化；`*-app` 仅保留 `Application`、`config`、`resources`，无业务代码，无 `modular` 残留。
 - 每个上下文均具备：领域实体/值对象/聚合、领域服务、仓储端口、基础设施适配器（PO + Mapper + MapStruct）、用例服务（编排 + 事务 + DTO 转换）。
 - 持久化一律经仓储端口，`domain` 完全不依赖 MyBatis/PO/基础设施实现。
-- **横切能力已端口化**：`case` 不再直接依赖 `{app}-infrastructure`。配置、验证码、OTP、二次确认、RBAC、数据范围、保护校验、会话登记、会话元数据、审计写入、配置校验、文件元数据等均通过 `domain.shared.adapter.port` 端口使用，`infrastructure.adapter.port` 适配现有 `infrastructure.support` 实现。
+- **横切能力已端口化**：`case` 不再直接依赖 `dev-{app}-infrastructure`。配置、验证码、OTP、二次确认、RBAC、数据范围、保护校验、会话登记、会话元数据、审计写入、配置校验、文件元数据等均通过 `domain.shared.adapter.port` 端口使用，`infrastructure.adapter.port` 适配现有 `infrastructure.support` 实现。
 - 每个 Controller 都实现 `I{X}Api` 并经 `I{X}Case` 调用。复杂上下文 case 承载真实编排；`dict/notice/org/profile/resource`、portal `config/dict`、portal profile 昵称等简单用例使用**薄 case**（直接委托领域服务）；`Entity→DTO` 统一在 `trigger.http.{ctx}` 转换。

@@ -1,0 +1,121 @@
+package io.github.jiangbyte.light.system.infrastructure.adapter.repository.config;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.github.jiangbyte.light.shared.core.util.SafeIn;
+import io.github.jiangbyte.light.system.domain.config.adapter.repository.IConfigRepository;
+import io.github.jiangbyte.light.system.domain.config.model.entity.ConfigEntity;
+import io.github.jiangbyte.light.system.infrastructure.dao.config.SysConfigMapper;
+import io.github.jiangbyte.light.system.infrastructure.dao.config.po.SysConfig;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Repository;
+
+/**
+ * 系统配置仓储实现：MyBatis-Plus 落地 + PO↔Entity 转换。
+ */
+@Repository
+@RequiredArgsConstructor
+public class ConfigRepository implements IConfigRepository {
+
+    private final SysConfigMapper mapper;
+
+    @Override
+    public long save(ConfigEntity config) {
+        SysConfig po = BeanUtil.toBean(config, SysConfig.class);
+        mapper.insert(po);
+        return po.getId();
+    }
+
+    @Override
+    public void update(ConfigEntity config) {
+        mapper.updateById(BeanUtil.toBean(config, SysConfig.class));
+    }
+
+    @Override
+    public void updateValue(long id, String configValue, long operator) {
+        SysConfig patch = new SysConfig();
+        patch.setId(id);
+        patch.setConfigValue(configValue);
+        patch.setUpdatedBy(operator);
+        mapper.updateById(patch);
+    }
+
+    @Override
+    public ConfigEntity findById(long id) {
+        SysConfig po = mapper.selectById(id);
+        return po == null ? null : BeanUtil.toBean(po, ConfigEntity.class);
+    }
+
+    @Override
+    public ConfigEntity findByKey(String configKey) {
+        SysConfig po =
+                mapper.selectOne(
+                        new LambdaQueryWrapper<SysConfig>()
+                                .eq(SysConfig::getConfigKey, configKey));
+        return po == null ? null : BeanUtil.toBean(po, ConfigEntity.class);
+    }
+
+    @Override
+    public List<ConfigEntity> findByKeys(List<String> configKeys) {
+        return SafeIn.query(
+                configKeys,
+                chunk ->
+                        mapper.selectList(
+                                        new LambdaQueryWrapper<SysConfig>()
+                                                .in(SysConfig::getConfigKey, chunk))
+                                .stream()
+                                .map(po -> BeanUtil.toBean(po, ConfigEntity.class))
+                                .toList());
+    }
+
+    @Override
+    public Page<ConfigEntity> pageInGroups(
+            Page<?> page,
+            Collection<String> groupNames,
+            String configKey,
+            Integer status) {
+        LambdaQueryWrapper<SysConfig> wrapper = new LambdaQueryWrapper<>();
+        if (groupNames != null && !groupNames.isEmpty()) {
+            SafeIn.apply(wrapper, SysConfig::getGroupName, groupNames);
+        }
+        applyFilters(wrapper, configKey, status);
+        return page(wrapper, page);
+    }
+
+    @Override
+    public Page<ConfigEntity> pageExcludingGroups(
+            Page<?> page,
+            Collection<String> excludeGroupNames,
+            String configKey,
+            Integer status) {
+        LambdaQueryWrapper<SysConfig> wrapper = new LambdaQueryWrapper<>();
+        if (excludeGroupNames != null && !excludeGroupNames.isEmpty()) {
+            SafeIn.applyNotIn(wrapper, SysConfig::getGroupName, excludeGroupNames);
+        }
+        applyFilters(wrapper, configKey, status);
+        return page(wrapper, page);
+    }
+
+    private void applyFilters(
+            LambdaQueryWrapper<SysConfig> wrapper, String configKey, Integer status) {
+        wrapper.like(StrUtil.isNotBlank(configKey), SysConfig::getConfigKey, configKey)
+                .eq(status != null, SysConfig::getStatus, status)
+                .orderByAsc(SysConfig::getId);
+    }
+
+    private Page<ConfigEntity> page(
+            LambdaQueryWrapper<SysConfig> wrapper, Page<?> page) {
+        Page<SysConfig> result =
+                mapper.selectPage(new Page<>(page.getCurrent(), page.getSize()), wrapper);
+        Page target = BeanUtil.toBean(result, Page.class);
+        target.setRecords(result.getRecords().stream().map(po -> BeanUtil.toBean(po, ConfigEntity.class)).toList());
+        return target;
+    }
+}

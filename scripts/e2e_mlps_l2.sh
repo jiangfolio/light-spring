@@ -25,7 +25,7 @@ login_sys() {
   local CAP CID CCODE CPWD LOGIN
   CAP="$(curl -sS "$SYS/auth/captcha")"
   CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-  CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
+  CCODE="$(redis_cli GET "app:admin:captcha:$CID" | tr -d '\r')"
   CPWD="$(enc "$p")"
   LOGIN="$(curl -sS -X POST "$SYS/auth/login" -H 'Content-Type: application/json' \
     -d "{\"login_type\":\"password\",\"username\":\"$u\",\"password\":\"$CPWD\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"
@@ -33,8 +33,8 @@ login_sys() {
 }
 
 # 清限流，避免干扰
-redis_cli --scan --pattern 'admin:rl:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
-redis_cli --scan --pattern 'portal:rl:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
+redis_cli --scan --pattern 'app:admin:rl:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
+redis_cli --scan --pattern 'app:portal:rl:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
 
 echo "== 0. public config includes idle =="
 PUB="$(curl -sS "$SYS/config/public")"
@@ -94,7 +94,7 @@ BAD="$(enc 'WrongPass@999')"
 for i in 1 2 3 4 5; do
   CAP="$(curl -sS "$SYS/auth/captcha")"
   CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-  CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
+  CCODE="$(redis_cli GET "app:admin:captcha:$CID" | tr -d '\r')"
   curl -sS -X POST "$SYS/auth/login" -H 'Content-Type: application/json' \
     -d "{\"username\":\"mlps_lock\",\"password\":\"$BAD\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}" >/dev/null
 done
@@ -131,7 +131,7 @@ DELETE FROM rel_user_role WHERE user_id=@uid;
 INSERT INTO rel_user_role (user_id, role_id, created_by) VALUES (@uid, $RID, 0);
 " >/dev/null
 # 清 rbac 缓存
-redis_cli --scan --pattern 'rbac:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
+redis_cli --scan --pattern 'app:rbac:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
 RBAC_LOGIN="$(login_sys mlps_rbac "$PASS")"
 assert_ok rbac_user_login "$RBAC_LOGIN"
 RTOK="$(printf '%s' "$RBAC_LOGIN" | json_get "['data']['token']")"
@@ -156,7 +156,7 @@ assert_ok set_idle "$(curl -sS -X POST -H "Authorization: $IATOK" -H "X-Reauth-T
 IDLE_LOGIN="$(login_sys "$USER" "$PASS")"
 assert_ok idle_login "$IDLE_LOGIN"
 ITOK="$(printf '%s' "$IDLE_LOGIN" | json_get "['data']['token']")"
-KEY="admin:auth:token:$ITOK"
+KEY="app:admin:auth:token:$ITOK"
 RAW="$(redis_cli GET "$KEY")"
 python3 - <<PY
 import json,time
@@ -170,7 +170,7 @@ expect_code idle_expired 401 "$(curl -sS -H "Authorization: $ITOK" "$SYS/org/pag
 echo "OK   idle_timeout"
 
 echo "== 5. audit export =="
-redis_cli --scan --pattern 'admin:rl:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
+redis_cli --scan --pattern 'app:admin:rl:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
 ADMIN2="$(login_sys "$USER" "$PASS")"
 assert_ok admin_login2 "$ADMIN2"
 ATOK2="$(printf '%s' "$ADMIN2" | json_get "['data']['token']")"
@@ -213,7 +213,7 @@ echo "== 6. portal login + register rate limit =="
 PCAP="$(curl -sS "$PORTAL/auth/captcha")"
 assert_ok portal_captcha "$PCAP"
 PCID="$(printf '%s' "$PCAP" | json_get "['data']['captcha_id']")"
-PCCODE="$(redis_cli GET "portal:captcha:$PCID" | tr -d '\r')"
+PCCODE="$(redis_cli GET "app:portal:captcha:$PCID" | tr -d '\r')"
 # 注册一个用户
 REG_USER="mlps_p_$(date +%s)"
 REG_PWD="$(enc 'Portal@123456')"

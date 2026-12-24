@@ -1,4 +1,0 @@
-io.github.jiangbyte.light.infrastructure.web.config.WebAutoConfiguration
-io.github.jiangbyte.light.infrastructure.mybatis.config.MybatisPlusAutoConfiguration
-io.github.jiangbyte.light.infrastructure.cache.config.CacheAutoConfiguration
-io.github.jiangbyte.light.infrastructure.auth.config.AuthAutoConfiguration

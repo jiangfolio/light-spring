@@ -1,0 +1,145 @@
+server:
+  port: 8890
+
+spring:
+  profiles:
+    default: local
+  application:
+    name: portal
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/light_spring?useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_0900_ai_ci&serverTimezone=Asia/Shanghai
+    username: root
+    password: infra123!
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: infra123!
+
+mybatis-plus:
+  # 常规用注解/BaseMapper；特殊场景 XML 放源码树 .../mapper/xml/ 下（随 src/main/java 打包）
+  mapper-locations: classpath*:io/github/jiangbyte/light/**/xml/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+
+app:
+  # 门户前端根地址（密码重置邮件链接）
+  frontend-base-url: http://127.0.0.1:8082
+  #；同时作为本地存储 HMAC 签名密钥（不进 Storage yaml）
+  pwd:
+    private-key: c351ebb6ad36d77acffaa929e770d040033d67d454b3aacc543fc957524e5925
+  #；运营项在 sys_config
+  storage:
+    allow-insecure-public-url: true
+  # 路径白名单：登录放行（OpenAPI 公开接口）、拦截器排除
+  security:
+    public-paths:
+      - /api/v1/auth/captcha
+      - /api/v1/auth/login
+      - /api/v1/auth/register
+      - /api/v1/auth/public/key
+      - /api/v1/auth/email/send/code
+      - /api/v1/auth/password/forgot/reset
+      - /api/v1/auth/password/forgot/send/code
+      - /api/v1/config/public
+      - /api/v1/profile/avatar
+      - /api/v1/dict/by/code
+      - /api/v1/file/public
+      - /api/v1/file/download
+      - /api/v1/file/signed
+      - /actuator/health
+    interceptor-exclude-paths:
+      - /actuator/health
+      - /actuator/info
+    oper-log-skip-paths: []
+
+sa-token:
+  token-name: Authorization
+  token-prefix: ""
+  is-read-header: true
+  is-read-cookie: false
+  timeout: 604800
+  active-timeout: 7200
+  is-concurrent: true
+  is-share: false
+  alone-redis:
+    database: 2
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+    disable-swagger-default-url: true
+  # 门户按模块分组，避免全部落入默认分组
+  group-configs:
+    - group: auth
+      display-name: auth
+      paths-to-match:
+        - /api/v1/auth/**
+    - group: profile
+      display-name: profile
+      paths-to-match:
+        - /api/v1/profile
+        - /api/v1/profile/**
+    - group: file
+      display-name: file
+      paths-to-match:
+        - /api/v1/file/**
+    - group: dict
+      display-name: dict
+      paths-to-match:
+        - /api/v1/dict/**
+    - group: config
+      display-name: config
+      paths-to-match:
+        - /api/v1/config/**
+
+knife4j:
+  enable: false
+  setting:
+    language: zh_cn
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+app:
+  security:
+    interceptor-exclude-paths:
+      - /actuator/health
+      - /actuator/info
+      - /doc.html
+      - /webjars/**
+      - /knife4j/**
+      - /v3/api-docs
+      - /v3/api-docs/**
+      - /swagger-ui.html
+      - /swagger-ui/**

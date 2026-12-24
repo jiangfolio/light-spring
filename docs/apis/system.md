@@ -2809,7 +2809,7 @@ type SessionKickReq struct {
 type SessionPageReq struct {
 	Page string `form:"page"`
 	PageSize string `form:"page_size"`
-	Realm string `form:"realm,optional"` // admin | biz；缺省由逻辑返回业务错误
+	Realm string `form:"realm,optional"` // admin | portal；缺省由逻辑返回业务错误
 	Username string `form:"username,optional"`
 }
 ```
@@ -2844,9 +2844,9 @@ type SessionStatsResp struct {
 	IssuedTotal string `json:"issued_total"`
 	Issued1h string `json:"issued_1h"`
 	AdminOnline string `json:"admin_online"`
-	BizOnline string `json:"biz_online"`
+	PortalOnline string `json:"portal_online"`
 	AdminRatioPct string `json:"admin_ratio_pct"`
-	BizRatioPct string `json:"biz_ratio_pct"`
+	PortalRatioPct string `json:"portal_ratio_pct"`
 }
 ```
 

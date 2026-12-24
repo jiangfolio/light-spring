@@ -1,0 +1,26 @@
+package io.github.jiangbyte.light.system.domain.user.model.entity;
+
+import java.time.LocalDateTime;
+
+import lombok.Data;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/**
+ * 密码历史领域实体（无持久化注解）。
+ */
+@Data
+@Schema(description = "密码历史领域实体（无持久化注解）")
+public class PasswordHistoryEntity {
+    @Schema(description = "主键；JSON 为数字字符串")
+    private Long id;
+    @Schema(description = "用户 ID；JSON 为数字字符串")
+    private Long userId;
+    @Schema(description = "密码哈希", hidden = true)
+    private String passwordHash;
+    @Schema(description = "创建时间")
+    private LocalDateTime createdAt;
+
+    /** 逻辑删除标记：0未删除 1已删除。当前未启用逻辑删除，删除仍为物理删除。 */
+    @Schema(description = "逻辑删除标记：0未删除 1已删除；JSON 为数字字符串")
+    private Integer deleted;
+}

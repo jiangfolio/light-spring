@@ -3,6 +3,9 @@
 CREATE DATABASE IF NOT EXISTS light_spring DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE light_spring;
 
+DROP TABLE IF EXISTS sys_job_log;
+DROP TABLE IF EXISTS sys_job;
+DROP TABLE IF EXISTS sys_audit_outbox;
 DROP TABLE IF EXISTS sys_oper_log;
 DROP TABLE IF EXISTS sys_login_log;
 DROP TABLE IF EXISTS sys_password_history;
@@ -35,6 +38,7 @@ CREATE TABLE sys_org (
     updated_by  BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '更新人ID',
     created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     UNIQUE KEY uk_sys_org_code (code),
     KEY idx_sys_org_parent (parent_id)
@@ -58,6 +62,7 @@ CREATE TABLE sys_user (
     updated_by            BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '更新人ID',
     created_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     UNIQUE KEY uk_sys_user_username (username),
     UNIQUE KEY uk_sys_user_email (email),
@@ -75,6 +80,7 @@ CREATE TABLE sys_role (
     updated_by BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '更新人ID',
     created_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     UNIQUE KEY uk_sys_role_code (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统角色表';
@@ -99,6 +105,7 @@ CREATE TABLE sys_resources (
     updated_by     BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '更新人ID',
     created_at     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     UNIQUE KEY uk_sys_resources_perm_code (perm_code),
     KEY idx_sys_resources_parent (parent_id)
@@ -149,6 +156,7 @@ CREATE TABLE sys_config (
     updated_by   BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '更新人ID',
     created_at   DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at   DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     UNIQUE KEY uk_sys_config_key (config_key),
     KEY idx_sys_config_group (group_name, status)
@@ -167,6 +175,7 @@ CREATE TABLE sys_dict (
     updated_by BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '更新人ID',
     created_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     UNIQUE KEY uk_sys_dict_code_value (dict_code, value),
     KEY idx_sys_dict_parent (parent_id),
@@ -187,6 +196,7 @@ CREATE TABLE sys_notice (
     updated_by BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '更新人ID',
     created_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     KEY idx_sys_notice_side_status_publish (side, status, publish_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='通知公告';
@@ -207,6 +217,7 @@ CREATE TABLE sys_file (
     updated_by      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '更新人',
     created_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     UNIQUE KEY uk_sys_file_object_key (object_key),
     KEY idx_sys_file_created_by (created_by),
@@ -230,6 +241,7 @@ CREATE TABLE biz_file (
     updated_by      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '更新人',
     created_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     UNIQUE KEY uk_biz_file_object_key (object_key),
     KEY idx_biz_file_created_by (created_by),
@@ -250,6 +262,7 @@ CREATE TABLE sys_file_upload (
     created_by      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '创建人（sys_user）',
     created_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     UNIQUE KEY uk_sys_file_upload_id (upload_id),
     KEY idx_sys_file_upload_owner (created_by, status),
@@ -269,6 +282,7 @@ CREATE TABLE biz_file_upload (
     created_by      BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '创建人（biz_user）',
     created_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at      DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     UNIQUE KEY uk_biz_file_upload_id (upload_id),
     KEY idx_biz_file_upload_owner (created_by, status),
@@ -284,6 +298,7 @@ CREATE TABLE sys_user_shortcut (
     updated_by  BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '更新人ID',
     created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     UNIQUE KEY uk_user_shortcut_resource (user_id, resource_id),
     KEY idx_user_shortcut_user_sort (user_id, sort)
@@ -306,6 +321,7 @@ CREATE TABLE biz_user (
     updated_by            BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '更新人ID',
     created_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at            DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     UNIQUE KEY uk_biz_user_username (username),
     UNIQUE KEY uk_biz_user_email (email)
@@ -316,16 +332,17 @@ CREATE TABLE biz_password_history (
     user_id       BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '门户用户ID',
     password_hash VARCHAR(100) NOT NULL COMMENT '历史密码哈希',
     created_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     KEY idx_biz_pwd_hist_user (user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='业务门户用户密码历史表';
-
 
 CREATE TABLE sys_password_history (
     id            BIGINT UNSIGNED       NOT NULL AUTO_INCREMENT COMMENT '主键ID',
     user_id       BIGINT UNSIGNED       NOT NULL DEFAULT 0 COMMENT '用户ID',
     password_hash VARCHAR(100) NOT NULL COMMENT '历史密码哈希',
     created_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     KEY idx_pwd_hist_user (user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='密码历史表';
@@ -342,6 +359,7 @@ CREATE TABLE sys_login_log (
     row_hash   VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '本行 SM3',
     hash_version TINYINT     NOT NULL DEFAULT 0 COMMENT '哈希算法版本：0/1=|拼接 2=长度前缀',
     created_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     KEY idx_login_log_time (created_at),
     KEY idx_login_log_user (username, created_at)
@@ -364,12 +382,12 @@ CREATE TABLE sys_oper_log (
     row_hash    VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '本行 SM3',
     hash_version TINYINT     NOT NULL DEFAULT 0 COMMENT '哈希算法版本：0/1=|拼接 2=长度前缀',
     created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     KEY idx_oper_log_time (created_at),
     KEY idx_oper_log_user (user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作审计日志';
 
-DROP TABLE IF EXISTS sys_audit_outbox;
 CREATE TABLE sys_audit_outbox (
     id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
     user_id       BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '操作人ID',
@@ -391,17 +409,53 @@ CREATE TABLE sys_audit_outbox (
     last_error    VARCHAR(512) NOT NULL DEFAULT '' COMMENT '最近错误',
     created_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
     updated_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
     PRIMARY KEY (id),
     KEY idx_outbox_scan (status, next_retry_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作审计异步外箱';
+
+CREATE TABLE sys_job (
+    id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    code             VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '任务编码（唯一）',
+    name             VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '任务名称',
+    handler_code     VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '执行器编码（须为已注册 Bean）',
+    cron_expression  VARCHAR(64)     NOT NULL DEFAULT '' COMMENT 'Cron 表达式',
+    job_status       VARCHAR(16)     NOT NULL DEFAULT 'stopped' COMMENT '状态：stopped|running',
+    ext_json         VARCHAR(2000)   NOT NULL DEFAULT '' COMMENT '扩展参数 JSON',
+    created_by       BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '创建人ID',
+    updated_by       BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '更新人ID',
+    created_at       DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    updated_at       DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_sys_job_code (code),
+    KEY idx_sys_job_status (job_status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='定时任务';
+
+CREATE TABLE sys_job_log (
+    id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    job_id        BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '任务ID',
+    job_code      VARCHAR(64)     NOT NULL DEFAULT '' COMMENT '任务编码快照',
+    trigger_type  VARCHAR(16)     NOT NULL DEFAULT '' COMMENT '触发类型：cron|manual',
+    start_at      DATETIME(3)     NOT NULL COMMENT '开始时间',
+    end_at        DATETIME(3)     NULL COMMENT '结束时间',
+    run_status    VARCHAR(16)     NOT NULL DEFAULT '' COMMENT '结果：success|fail',
+    error_msg     VARCHAR(500)    NOT NULL DEFAULT '' COMMENT '失败摘要',
+    created_at    DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+    deleted     TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除 1已删除',
+    PRIMARY KEY (id),
+    KEY idx_sys_job_log_job (job_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='定时任务执行日志';
+
 
 SET @org_id = 1;
 SET @user_id = 1;
 SET @role_id = 1;
 SET @sys = 0;
+SET @dir_access = 224;
 SET @dir_system = 10;
+SET @dir_ops = 12;
 SET @dir_security = 11;
-SET @menu_security_config = 12;
 SET @btn_security_config_p = 13;
 SET @btn_security_config_u = 14;
 SET @menu_org = 15;
@@ -490,7 +544,10 @@ SET @cfg_otp_interval = 93;
 SET @cfg_bind_ip = 94;
 SET @cfg_bind_ua = 95;
 SET @cfg_audit_read = 96;
-SET @menu_storage_config = 200;
+SET @cfg_audit_enabled = 97;
+SET @cfg_audit_login = 98;
+SET @cfg_audit_params = 99;
+SET @cfg_audit_max_len = 100;
 SET @menu_file = 230;
 SET @btn_file_upload = 231;
 SET @btn_file_page = 232;
@@ -521,6 +578,28 @@ SET @cfg_st_s3_ak = 221;
 SET @cfg_st_s3_sk = 222;
 SET @cfg_st_allowed_ext = 223;
 SET @rel_ur = 89;
+SET @menu_job = 240;
+SET @btn_job_page = 241;
+SET @btn_job_detail = 242;
+SET @btn_job_create = 243;
+SET @btn_job_update = 244;
+SET @btn_job_delete = 245;
+SET @btn_job_start = 246;
+SET @btn_job_stop = 247;
+SET @btn_job_run = 248;
+SET @btn_job_options = 249;
+SET @btn_job_log_page = 250;
+SET @menu_monitor = 251;
+SET @btn_monitor_server = 252;
+SET @btn_monitor_network = 253;
+SET @cfg_mail_mode = 254;
+SET @cfg_mail_host = 255;
+SET @cfg_mail_port = 256;
+SET @cfg_mail_username = 257;
+SET @cfg_mail_password = 258;
+SET @cfg_mail_from = 259;
+SET @cfg_mail_ssl = 260;
+SET @job_upload_gc = 1;
 
 INSERT INTO sys_org (id, parent_id, name, code, sort, status, created_by, updated_by) VALUES
 (@org_id, 0, '默认组织', 'default', 0, 1, @sys, @sys);
@@ -529,29 +608,34 @@ INSERT INTO sys_user (id, org_id, username, password_hash, nickname, status, fai
 (@user_id, @org_id, 'superadmin', '$2a$10$h82iSyCZiOwJV9EbIq5awOd3zdB6WGMR8MHfgtzQoBTIpxymvz6zK', '超级管理员', 1, 0, NULL, NOW(3), 0, @sys, @sys);
 
 INSERT INTO sys_role (id, name, code, data_scope, remark, status, created_by, updated_by) VALUES
-(@role_id, '超级管理员', 'super_admin', 5, '拥有全部权限', 1, @sys, @sys);
+(@role_id, '超级管理员', 'super_admin', 5, '拥有全部权限', 1, @sys, @sys),
+(2, '系统管理员', 'sys_admin', 5, '业务与组织用户管理（三员）', 1, @sys, @sys),
+(3, '安全管理员', 'sec_admin', 5, '安全配置与会话管控（三员）', 1, @sys, @sys),
+(4, '审计管理员', 'audit_admin', 5, '审计查询导出与完整性（三员）', 1, @sys, @sys);
 
 INSERT INTO sys_resources
 (id, parent_id, name, type, perm_code, path, component_path, redirect, route_name, icon, hidden, keep_alive, affix, sort, status, created_by, updated_by)
 VALUES
-(@dir_system, 0, '系统管理', 'directory', NULL, '/system', '', '/system/org', 'System', 'setting-two', 0, 0, 0, 1, 1, @sys, @sys),
-(@dir_security, 0, '网络安全', 'directory', NULL, '/security', '', '/security/config', 'Security', 'protect', 0, 0, 0, 2, 1, @sys, @sys),
-(@menu_org, @dir_system, '组织管理', 'menu', NULL, 'org', 'org/index', '', 'SystemOrg', 'building-one', 0, 1, 0, 1, 1, @sys, @sys),
-(@menu_user, @dir_system, '用户管理', 'menu', NULL, 'user', 'user/index', '', 'SystemUser', 'user', 0, 1, 0, 2, 1, @sys, @sys),
-(@menu_biz_user, @dir_system, '门户用户', 'menu', NULL, 'biz/user', 'biz/user/index', '', 'BizUser', 'peoples', 0, 1, 0, 3, 1, @sys, @sys),
-(@menu_role, @dir_system, '角色管理', 'menu', NULL, 'role', 'role/index', '', 'SystemRole', 'peoples', 0, 1, 0, 4, 1, @sys, @sys),
-(@menu_res, @dir_system, '资源管理', 'menu', NULL, 'resource', 'resource/index', '', 'SystemResource', 'building-one', 0, 1, 0, 5, 1, @sys, @sys),
-(@menu_config, @dir_system, '系统配置', 'menu', NULL, 'config', 'config/index', '', 'SystemConfig', 'tool', 0, 1, 0, 6, 1, @sys, @sys),
-(@menu_dict, @dir_system, '字典管理', 'menu', NULL, 'dict', 'dict/index', '', 'SystemDict', 'book-open', 0, 1, 0, 7, 1, @sys, @sys),
-(@menu_notice, @dir_system, '通知公告', 'menu', NULL, 'notice', 'notice/index', '', 'SystemNotice', 'volume-notice', 0, 1, 0, 8, 1, @sys, @sys),
-(@menu_storage_config, @dir_system, '存储配置', 'menu', NULL, 'storage', 'config/storage/index', '', 'SystemStorageConfig', 'cloud-server', 0, 1, 0, 9, 1, @sys, @sys),
-(@menu_file, @dir_system, '文件管理', 'menu', NULL, 'file', 'file/index', '', 'SystemFile', 'folder-open', 0, 1, 0, 10, 1, @sys, @sys),
-(@menu_security_config, @dir_security, '安全配置', 'menu', NULL, 'config', 'security/config/index', '', 'SecurityConfig', 'protect', 0, 1, 0, 1, 1, @sys, @sys),
-(@menu_session, @dir_security, '会话管理', 'menu', NULL, 'session', 'security/session/index', '', 'SecuritySession', 'connection', 0, 1, 0, 2, 1, @sys, @sys),
-(@menu_audit_login, @dir_security, '登录日志', 'menu', NULL, 'login-log', 'audit/login/index', '', 'SecurityLoginLog', 'file-search', 0, 1, 0, 3, 1, @sys, @sys),
-(@menu_audit_oper, @dir_security, '操作日志', 'menu', NULL, 'oper-log', 'audit/oper/index', '', 'SecurityOperLog', 'file-search', 0, 1, 0, 4, 1, @sys, @sys),
-(@btn_security_config_p, @menu_security_config, '安全配置分页', 'button', 'system:security_config:page', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
-(@btn_security_config_u, @menu_security_config, '安全配置更新', 'button', 'system:security_config:update', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
+(@dir_access, 0, '组织权限', 'directory', NULL, '/access', '', '/access/org', 'Access', 'permissions', 0, 0, 0, 1, 1, @sys, @sys),
+(@dir_system, 0, '系统管理', 'directory', NULL, '/system', '', '/system/config', 'System', 'setting-two', 0, 0, 0, 2, 1, @sys, @sys),
+(@dir_ops, 0, '运维管理', 'directory', NULL, '/ops', '', '/ops/file', 'Ops', 'server', 0, 0, 0, 3, 1, @sys, @sys),
+(@dir_security, 0, '安全审计', 'directory', NULL, '/security', '', '/security/session', 'Security', 'protect', 0, 0, 0, 4, 1, @sys, @sys),
+(@menu_org, @dir_access, '组织管理', 'menu', NULL, 'org', 'org/index', '', 'SystemOrg', 'building-one', 0, 1, 0, 1, 1, @sys, @sys),
+(@menu_user, @dir_access, '用户管理', 'menu', NULL, 'user', 'user/index', '', 'SystemUser', 'user', 0, 1, 0, 2, 1, @sys, @sys),
+(@menu_biz_user, @dir_access, '门户用户', 'menu', NULL, 'biz/user', 'biz/user/index', '', 'BizUser', 'peoples', 0, 1, 0, 3, 1, @sys, @sys),
+(@menu_role, @dir_access, '角色管理', 'menu', NULL, 'role', 'role/index', '', 'SystemRole', 'peoples', 0, 1, 0, 4, 1, @sys, @sys),
+(@menu_res, @dir_access, '资源管理', 'menu', NULL, 'resource', 'resource/index', '', 'SystemResource', 'building-one', 0, 1, 0, 5, 1, @sys, @sys),
+(@menu_config, @dir_system, '系统配置', 'menu', NULL, 'config', 'config/index', '', 'SystemConfig', 'tool', 0, 1, 0, 1, 1, @sys, @sys),
+(@menu_dict, @dir_system, '字典管理', 'menu', NULL, 'dict', 'dict/index', '', 'SystemDict', 'book-open', 0, 1, 0, 2, 1, @sys, @sys),
+(@menu_notice, @dir_system, '通知公告', 'menu', NULL, 'notice', 'notice/index', '', 'SystemNotice', 'volume-notice', 0, 1, 0, 3, 1, @sys, @sys),
+(@menu_file, @dir_ops, '文件管理', 'menu', NULL, 'file', 'file/index', '', 'SystemFile', 'folder-open', 0, 1, 0, 1, 1, @sys, @sys),
+(@menu_job, @dir_ops, '定时任务', 'menu', NULL, 'job', 'job/index', '', 'SystemJob', 'time', 0, 1, 0, 2, 1, @sys, @sys),
+(@menu_monitor, @dir_ops, '服务监控', 'menu', NULL, 'monitor', 'security/monitor/index', '', 'SecurityMonitor', 'dashboard', 0, 1, 0, 3, 1, @sys, @sys),
+(@menu_session, @dir_security, '会话管理', 'menu', NULL, 'session', 'security/session/index', '', 'SecuritySession', 'connection', 0, 1, 0, 1, 1, @sys, @sys),
+(@menu_audit_login, @dir_security, '登录日志', 'menu', NULL, 'login-log', 'audit/login/index', '', 'SecurityLoginLog', 'file-search', 0, 1, 0, 2, 1, @sys, @sys),
+(@menu_audit_oper, @dir_security, '操作日志', 'menu', NULL, 'oper-log', 'audit/oper/index', '', 'SecurityOperLog', 'file-search', 0, 1, 0, 3, 1, @sys, @sys),
+(@btn_security_config_p, @menu_config, '安全配置分页', 'button', 'system:security_config:page', '', '', '', '', '', 1, 0, 0, 4, 1, @sys, @sys),
+(@btn_security_config_u, @menu_config, '安全配置更新', 'button', 'system:security_config:update', '', '', '', '', '', 1, 0, 0, 5, 1, @sys, @sys),
 (@btn_session_page, @menu_session, '会话分页', 'button', 'system:session:page', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
 (@btn_session_stats, @menu_session, '会话统计', 'button', 'system:session:stats', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
 (@btn_session_tokens, @menu_session, '会话令牌', 'button', 'system:session:tokens', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
@@ -612,7 +696,19 @@ VALUES
 (@btn_file_page, @menu_file, '文件分页', 'button', 'system:file:page', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
 (@btn_file_detail, @menu_file, '文件详情', 'button', 'system:file:detail', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
 (@btn_file_delete, @menu_file, '文件删除', 'button', 'system:file:delete', '', '', '', '', '', 1, 0, 0, 4, 1, @sys, @sys),
-(@btn_file_download_url, @menu_file, '文件下载链接', 'button', 'system:file:download_url', '', '', '', '', '', 1, 0, 0, 5, 1, @sys, @sys);
+(@btn_file_download_url, @menu_file, '文件下载链接', 'button', 'system:file:download_url', '', '', '', '', '', 1, 0, 0, 5, 1, @sys, @sys),
+(@btn_job_page, @menu_job, '任务分页', 'button', 'system:job:page', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
+(@btn_job_detail, @menu_job, '任务详情', 'button', 'system:job:detail', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys),
+(@btn_job_create, @menu_job, '任务创建', 'button', 'system:job:create', '', '', '', '', '', 1, 0, 0, 3, 1, @sys, @sys),
+(@btn_job_update, @menu_job, '任务更新', 'button', 'system:job:update', '', '', '', '', '', 1, 0, 0, 4, 1, @sys, @sys),
+(@btn_job_delete, @menu_job, '任务删除', 'button', 'system:job:delete', '', '', '', '', '', 1, 0, 0, 5, 1, @sys, @sys),
+(@btn_job_start, @menu_job, '任务启动', 'button', 'system:job:start', '', '', '', '', '', 1, 0, 0, 6, 1, @sys, @sys),
+(@btn_job_stop, @menu_job, '任务停止', 'button', 'system:job:stop', '', '', '', '', '', 1, 0, 0, 7, 1, @sys, @sys),
+(@btn_job_run, @menu_job, '立即执行', 'button', 'system:job:run_now', '', '', '', '', '', 1, 0, 0, 8, 1, @sys, @sys),
+(@btn_job_options, @menu_job, '执行器选项', 'button', 'system:job:options', '', '', '', '', '', 1, 0, 0, 9, 1, @sys, @sys),
+(@btn_job_log_page, @menu_job, '任务执行记录分页', 'button', 'system:job:log_page', '', '', '', '', '', 1, 0, 0, 10, 1, @sys, @sys),
+(@btn_monitor_server, @menu_monitor, '服务器监控', 'button', 'system:monitor:server', '', '', '', '', '', 1, 0, 0, 1, 1, @sys, @sys),
+(@btn_monitor_network, @menu_monitor, '网络监控', 'button', 'system:monitor:network', '', '', '', '', '', 1, 0, 0, 2, 1, @sys, @sys);
 
 INSERT INTO sys_notice (id, title, content, type, status, side, sort, publish_at, remark, created_by, updated_by) VALUES
 (@notice_welcome, '欢迎使用 light-spring', '本系统已内置组织、用户、角色、资源、字典、配置与通知公告等基础能力，可按业务继续扩展。', 2, 1, 'admin', 1, NOW(3), '', @sys, @sys),
@@ -662,9 +758,47 @@ INSERT INTO sys_config (id, config_key, config_value, value_type, group_name, re
 (@cfg_st_s3_sk, 'storage.s3.secret_key', '', 'string', 'storage', 'S3 SecretKey', 1, @sys, @sys),
 (@cfg_st_s3_path, 'storage.s3.force_path_style', 'true', 'bool', 'storage', 'S3 是否强制 path-style', 1, @sys, @sys),
 (@cfg_st_s3_presign, 'storage.s3.presign_expire_seconds', '900', 'int', 'storage', 'S3 预签名过期（秒）', 1, @sys, @sys),
-(@cfg_st_allowed_ext, 'storage.allowed_extensions', 'jpg,jpeg,png,gif,webp,bmp,pdf,txt,csv,doc,docx,xls,xlsx,ppt,pptx,zip,7z,mp3,mp4', 'string', 'storage', '允许上传的文件扩展名（逗号分隔；* 表示不限制扩展名）', 1, @sys, @sys);
+(@cfg_st_allowed_ext, 'storage.allowed_extensions', 'jpg,jpeg,png,gif,webp,bmp,pdf,txt,csv,doc,docx,xls,xlsx,ppt,pptx,zip,7z,mp3,mp4', 'string', 'storage', '允许上传的文件扩展名（逗号分隔；* 表示不限制扩展名）', 1, @sys, @sys),
+(@cfg_mail_mode, 'mail.mode', 'stub', 'string', 'mail', '邮件通道：stub|smtp', 1, @sys, @sys),
+(@cfg_mail_host, 'mail.host', '', 'string', 'mail', 'SMTP 主机', 1, @sys, @sys),
+(@cfg_mail_port, 'mail.port', '465', 'int', 'mail', 'SMTP 端口', 1, @sys, @sys),
+(@cfg_mail_username, 'mail.username', '', 'string', 'mail', 'SMTP 用户名', 1, @sys, @sys),
+(@cfg_mail_password, 'mail.password', '', 'string', 'mail', 'SMTP 密码', 1, @sys, @sys),
+(@cfg_mail_from, 'mail.from', '', 'string', 'mail', '发件人地址', 1, @sys, @sys),
+(@cfg_mail_ssl, 'mail.ssl', 'true', 'bool', 'mail', '是否启用 SMTP SSL', 1, @sys, @sys);
+
+INSERT INTO sys_job (id, code, name, handler_code, cron_expression, job_status, ext_json, created_by, updated_by) VALUES
+(@job_upload_gc, 'upload_expired_gc', '上传会话过期清理', 'upload_expired_gc', '0 */15 * * * ?', 'running', '', @sys, @sys);
 
 INSERT INTO rel_user_role (id, user_id, role_id, created_by) VALUES (@rel_ur, @user_id, @role_id, @sys);
 
 INSERT INTO rel_role_resources (role_id, resource_id, resource_type, created_by)
 SELECT @role_id, id, type, @sys FROM sys_resources;
+
+-- 三员按职责绑定资源（与原补丁口径一致）
+INSERT INTO rel_role_resources (role_id, resource_id, resource_type, created_by)
+SELECT 4, r.id, r.type, @sys FROM sys_resources r
+WHERE r.perm_code LIKE 'system:audit:%' OR r.name LIKE '%审计%' OR r.name LIKE '%日志%';
+
+INSERT INTO rel_role_resources (role_id, resource_id, resource_type, created_by)
+SELECT 3, r.id, r.type, @sys FROM sys_resources r
+WHERE r.perm_code LIKE 'system:security_config:%'
+   OR r.perm_code LIKE 'system:session:%'
+   OR r.perm_code = 'system:user:unlock'
+   OR r.perm_code LIKE 'system:config:%'
+   OR r.perm_code LIKE 'system:monitor:%';
+
+INSERT INTO rel_role_resources (role_id, resource_id, resource_type, created_by)
+SELECT 2, r.id, r.type, @sys FROM sys_resources r
+WHERE (
+    r.perm_code LIKE 'system:org:%'
+    OR r.perm_code LIKE 'system:user:%'
+    OR r.perm_code LIKE 'system:role:%'
+    OR r.perm_code LIKE 'system:resource:%'
+    OR r.perm_code LIKE 'system:dict:%'
+    OR r.perm_code LIKE 'system:notice:%'
+    OR r.perm_code LIKE 'biz:user:%'
+    OR r.perm_code LIKE 'system:shortcut:%'
+    OR r.perm_code LIKE 'system:job:%'
+  )
+  AND r.perm_code <> 'system:user:unlock';

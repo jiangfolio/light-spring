@@ -14,7 +14,7 @@ def patch(path: Path, old: str, new: str) -> None:
 
 
 # --- BizUserCase ---
-p = ROOT / "service/system/system-case/src/main/java/io/github/jiangbyte/light/system/cases/biz/user/service/BizUserCase.java"
+p = ROOT / "dev-service/dev-system/dev-system-case/src/main/java/io/github/jiangbyte/light/system/cases/biz/user/service/BizUserCase.java"
 patch(
     p,
     """import io.github.jiangbyte.light.system.cases.biz.user.convert.BizUserConvert;
@@ -29,7 +29,7 @@ patch(
 )
 
 # --- UserCase ---
-p = ROOT / "service/system/system-case/src/main/java/io/github/jiangbyte/light/system/cases/user/service/UserCase.java"
+p = ROOT / "dev-service/dev-system/dev-system-case/src/main/java/io/github/jiangbyte/light/system/cases/user/service/UserCase.java"
 patch(
     p,
     """import io.github.jiangbyte.light.system.cases.user.convert.UserConvert;
@@ -69,7 +69,7 @@ if "toUserResult(" in text and "private UserResult toUserResult" not in text:
     p.write_text(text, encoding="utf-8")
 
 # --- UserResourceCase ---
-p = ROOT / "service/system/system-case/src/main/java/io/github/jiangbyte/light/system/cases/user/service/UserResourceCase.java"
+p = ROOT / "dev-service/dev-system/dev-system-case/src/main/java/io/github/jiangbyte/light/system/cases/user/service/UserResourceCase.java"
 patch(
     p,
     """import io.github.jiangbyte.light.system.cases.user.convert.UserConvert;
@@ -86,7 +86,7 @@ patch(
 )
 
 # --- ShortcutCase ---
-p = ROOT / "service/system/system-case/src/main/java/io/github/jiangbyte/light/system/cases/shortcut/service/ShortcutCase.java"
+p = ROOT / "dev-service/dev-system/dev-system-case/src/main/java/io/github/jiangbyte/light/system/cases/shortcut/service/ShortcutCase.java"
 patch(
     p,
     """import io.github.jiangbyte.light.system.cases.shortcut.convert.ShortcutConvert;

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.github.jiangbyte.light</groupId>
+        <artifactId>dev-service</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>dev-portal</artifactId>
+    <packaging>pom</packaging>
+    <name>dev-portal</name>
+    <description>门户端 portal :8890（六边形多模块）</description>
+
+    <modules>
+        <module>dev-portal-types</module>
+        <module>dev-portal-api</module>
+        <module>dev-portal-domain</module>
+        <module>dev-portal-case</module>
+        <module>dev-portal-infrastructure</module>
+        <module>dev-portal-trigger</module>
+        <module>dev-portal-app</module>
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>dev-portal-types</artifactId><version>${project.version}</version></dependency>
+            <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>dev-portal-api</artifactId><version>${project.version}</version></dependency>
+            <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>dev-portal-domain</artifactId><version>${project.version}</version></dependency>
+            <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>dev-portal-case</artifactId><version>${project.version}</version></dependency>
+            <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>dev-portal-infrastructure</artifactId><version>${project.version}</version></dependency>
+            <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>dev-portal-trigger</artifactId><version>${project.version}</version></dependency>
+            <dependency><groupId>io.github.jiangbyte.light</groupId><artifactId>dev-portal-app</artifactId><version>${project.version}</version></dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

@@ -1,0 +1,23 @@
+package io.github.jiangbyte.light.system.api.config.param;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import lombok.Data;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/**
+ * 安全配置分页查询。
+ */
+@Data
+@Schema(description = "安全配置分页查询")
+public class SecurityConfigPageParam {
+    @Schema(description = "configKey")
+    private String configKey;
+    @Schema(description = "状态；JSON 为数字字符串")
+    private Integer status;
+}
