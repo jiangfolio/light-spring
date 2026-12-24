@@ -96,13 +96,13 @@ assert isinstance(data['total'], str) and data['total'].isdigit(), data['total']
 clear_admin_rl() {
   while IFS= read -r k; do
     [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null || true
-  done < <(redis_cli --scan --pattern 'admin:rl:*' 2>/dev/null || true)
+  done < <(redis_cli --scan --pattern 'app:admin:rl:*' 2>/dev/null || true)
 }
 
 clear_rbac_cache() {
   while IFS= read -r k; do
     [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null || true
-  done < <(redis_cli --scan --pattern 'rbac:user:*' 2>/dev/null || true)
+  done < <(redis_cli --scan --pattern 'app:rbac:user:*' 2>/dev/null || true)
 }
 
 # login_sys USER PASS → 打印完整 login JSON
@@ -111,7 +111,7 @@ login_sys() {
   local CAP CID CCODE CPWD LOGIN
   CAP="$(curl -sS "$BASE/auth/captcha")"
   CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-  CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
+  CCODE="$(redis_cli GET "app:admin:captcha:$CID" | tr -d '\r')"
   CPWD="$(enc "$p")"
   LOGIN="$(curl -sS -X POST "$BASE/auth/login" -H 'Content-Type: application/json' \
     -d "{\"login_type\":\"password\",\"username\":\"$u\",\"password\":\"$CPWD\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"

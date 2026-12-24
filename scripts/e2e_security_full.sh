@@ -63,7 +63,7 @@ clear_rbac_cache
 clear_portal_rl() {
   while IFS= read -r k; do
     [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null || true
-  done < <(redis_cli --scan --pattern 'portal:rl:*' 2>/dev/null || true)
+  done < <(redis_cli --scan --pattern 'app:portal:rl:*' 2>/dev/null || true)
 }
 clear_portal_rl
 
@@ -324,7 +324,7 @@ for i in $(seq 1 $((MAX_FAIL + 3))); do
   (
     CAP="$(curl -sS "$BASE/auth/captcha")"
     CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-    CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
+    CCODE="$(redis_cli GET "app:admin:captcha:$CID" | tr -d '\r')"
     curl -sS -X POST "$BASE/auth/login" -H 'Content-Type: application/json' \
       -d "{\"login_type\":\"password\",\"username\":\"$RACE_USER\",\"password\":\"$BAD\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}" \
       >"$WORKDIR/fails/$i.json"
@@ -354,7 +354,7 @@ echo "======== 6. OTP 错码不烧 + token 竞态消费 ========"
 # 错码不烧：直接写 redis code，经邮箱登录路径不便，改用 redis 校验后读 key 仍在
 OTP_EMAIL="e2e_otp_${TS}@example.invalid"
 OTP_CODE="424242"
-redis_cli SETEX "admin:otp:login:email:code:${OTP_EMAIL}" 120 "$OTP_CODE" >/dev/null
+redis_cli SETEX "app:admin:otp:login:email:code:${OTP_EMAIL}" 120 "$OTP_CODE" >/dev/null
 # 错码
 WRONG_OK="$(redis_cli EVAL "
 local v=redis.call('GET', KEYS[1])
@@ -362,9 +362,9 @@ if not v then return 0 end
 if string.lower(v)~=string.lower(ARGV[1]) then return 0 end
 redis.call('DEL', KEYS[1])
 return 1
-" 1 "admin:otp:login:email:code:${OTP_EMAIL}" "000000")"
+" 1 "app:admin:otp:login:email:code:${OTP_EMAIL}" "000000")"
 [[ "$WRONG_OK" == "0" ]] || { echo "FAIL otp_wrong_should_not_match got=$WRONG_OK" >&2; exit 1; }
-STILL="$(redis_cli GET "admin:otp:login:email:code:${OTP_EMAIL}" | tr -d '\r')"
+STILL="$(redis_cli GET "app:admin:otp:login:email:code:${OTP_EMAIL}" | tr -d '\r')"
 [[ "$STILL" == "$OTP_CODE" ]] || { echo "FAIL otp_wrong_burned still=$STILL" >&2; exit 1; }
 echo "OK   otp_wrong_does_not_burn"
 # 正码消费一次
@@ -374,9 +374,9 @@ if not v then return 0 end
 if string.lower(v)~=string.lower(ARGV[1]) then return 0 end
 redis.call('DEL', KEYS[1])
 return 1
-" 1 "admin:otp:login:email:code:${OTP_EMAIL}" "$OTP_CODE")"
+" 1 "app:admin:otp:login:email:code:${OTP_EMAIL}" "$OTP_CODE")"
 [[ "$RIGHT" == "1" ]] || { echo "FAIL otp_right_consume got=$RIGHT" >&2; exit 1; }
-GONE="$(redis_cli GET "admin:otp:login:email:code:${OTP_EMAIL}" | tr -d '\r')"
+GONE="$(redis_cli GET "app:admin:otp:login:email:code:${OTP_EMAIL}" | tr -d '\r')"
 [[ "$GONE" == "(nil)" || -z "$GONE" ]] || { echo "FAIL otp_not_deleted $GONE" >&2; exit 1; }
 echo "OK   otp_right_consumes_once"
 
@@ -384,7 +384,7 @@ echo "OK   otp_right_consumes_once"
 TOK_HEX="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
 # 给 race 用户绑邮箱后写 token
 mysql_cli -e "USE light_spring; UPDATE sys_user SET email='race_${TS}@example.invalid', locked_until=NULL, fail_count=0 WHERE id=$RACE_UID;"
-redis_cli SETEX "admin:otp:reset_password:email:token:${TOK_HEX}" 300 "race_${TS}@example.invalid" >/dev/null
+redis_cli SETEX "app:admin:otp:reset_password:email:token:${TOK_HEX}" 300 "race_${TS}@example.invalid" >/dev/null
 NPWD="$(enc 'ResetRace@123456')"
 (
   curl -sS -X POST -H 'Content-Type: application/json' "$BASE/auth/password/forgot/reset" \
@@ -434,14 +434,14 @@ PU="e2e_pr_${TS}"
 PPASS='Portal@123456'
 CAP="$(curl -sS "$POR/auth/captcha")"
 CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-CCODE="$(redis_cli GET "portal:captcha:$CID" | tr -d '\r')"
+CCODE="$(redis_cli GET "app:portal:captcha:$CID" | tr -d '\r')"
 REG="$(curl -sS -X POST "$POR/auth/register" -H 'Content-Type: application/json' \
   -d "{\"username\":\"$PU\",\"password\":\"$(enc "$PPASS")\",\"nickname\":\"门户安\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"
 assert_ok portal_reg "$REG"
 clear_portal_rl
 PCAP="$(curl -sS "$POR/auth/captcha")"
 PCID="$(printf '%s' "$PCAP" | json_get "['data']['captcha_id']")"
-PCCODE="$(redis_cli GET "portal:captcha:$PCID" | tr -d '\r')"
+PCCODE="$(redis_cli GET "app:portal:captcha:$PCID" | tr -d '\r')"
 PLOGIN="$(curl -sS -X POST "$POR/auth/login" -H 'Content-Type: application/json' \
   -d "{\"login_type\":\"password\",\"username\":\"$PU\",\"password\":\"$(enc "$PPASS")\",\"captcha_id\":\"$PCID\",\"captcha_code\":\"$PCCODE\"}")"
 assert_ok portal_login "$PLOGIN"
@@ -462,7 +462,7 @@ expect_code portal_old_tok 401 "$(curl -sS "${PAUTH[@]}" "$POR/profile/me")"
 clear_portal_rl
 PCAP2="$(curl -sS "$POR/auth/captcha")"
 PCID2="$(printf '%s' "$PCAP2" | json_get "['data']['captcha_id']")"
-PCCODE2="$(redis_cli GET "portal:captcha:$PCID2" | tr -d '\r')"
+PCCODE2="$(redis_cli GET "app:portal:captcha:$PCID2" | tr -d '\r')"
 PLOGIN2="$(curl -sS -X POST "$POR/auth/login" -H 'Content-Type: application/json' \
   -d "{\"login_type\":\"password\",\"username\":\"$PU\",\"password\":\"$(enc "$PNEW")\",\"captcha_id\":\"$PCID2\",\"captcha_code\":\"$PCCODE2\"}")"
 assert_ok portal_relogin "$PLOGIN2"
@@ -474,7 +474,7 @@ expect_code portal_forgot_empty 400 "$(curl -sS -X POST -H 'Content-Type: applic
   "$POR/auth/password/forgot/send/code" -d '{}')"
 FCAP="$(curl -sS "$POR/auth/captcha")"
 FCID="$(printf '%s' "$FCAP" | json_get "['data']['captcha_id']")"
-FCCODE="$(redis_cli GET "portal:captcha:$FCID" | tr -d '\r')"
+FCCODE="$(redis_cli GET "app:portal:captcha:$FCID" | tr -d '\r')"
 assert_ok portal_forgot_unknown "$(curl -sS -X POST -H 'Content-Type: application/json' \
   "$POR/auth/password/forgot/send/code" \
   -d "{\"email\":\"nobody_${TS}@example.invalid\",\"captcha_id\":\"$FCID\",\"captcha_code\":\"$FCCODE\"}")"

@@ -12,15 +12,15 @@
     </parent>
 
     <groupId>io.github.jiangbyte.light</groupId>
-    <artifactId>light-spring</artifactId>
+    <artifactId>dev-spring</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
-    <name>light-spring</name>
+    <name>dev-spring</name>
     <description>light-spring：多应用 Spring Boot 脚手架（system / portal / demoservice）</description>
 
     <modules>
-        <module>common</module>
-        <module>service</module>
+        <module>dev-common</module>
+        <module>dev-service</module>
     </modules>
 
     <properties>
@@ -33,6 +33,10 @@
         <hutool.version>5.8.48</hutool.version>
         <bouncycastle.version>1.87</bouncycastle.version>
         <aws-sdk.version>2.30.30</aws-sdk.version>
+        <springdoc.version>3.3.1</springdoc.version>
+        <knife4j.version>5.0.0</knife4j.version>
+        <swagger.version>3.0.0</swagger.version>
+        <oshi.version>6.8.3</oshi.version>
         <versions-maven-plugin.version>2.18.0</versions-maven-plugin.version>
     </properties>
 
@@ -40,7 +44,7 @@
         <dependencies>
             <dependency>
                 <groupId>io.github.jiangbyte.light</groupId>
-                <artifactId>common</artifactId>
+                <artifactId>dev-common</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -86,6 +90,31 @@
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcprov-jdk18on</artifactId>
                 <version>${bouncycastle.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>${springdoc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+                <version>${springdoc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.github.xiaoymin</groupId>
+                <artifactId>knife4j-openapi3-boot4-spring-boot-starter</artifactId>
+                <version>${knife4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-annotations</artifactId>
+                <version>${swagger.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.github.oshi</groupId>
+                <artifactId>oshi-core</artifactId>
+                <version>${oshi.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.projectlombok</groupId>

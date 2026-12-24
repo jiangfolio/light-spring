@@ -53,7 +53,7 @@
 - 审计：登录日志、操作日志、中文摘要、敏感字段脱敏、CSV 导出
 - 运行时防护：公开接口限流（含门户注册）；敏感操作二次确认（`X-Reauth-Ticket`）
 - 管理端：登录、工作台、个人中心；侧边 / 顶部布局；菜单与按钮权限跟资源树走
-- 扩展：`system` 底座 + `portal` 门户 + `demoservice` 示例；公共能力在 `common/`；前端在 `web/admin`、`web/portal`
+- 扩展：`dev-system` 底座 + `dev-portal` 门户 + `demoservice` 示例；公共能力在 `dev-common/`；前端在 `web/admin`、`web/portal`
 
 ## 安全情况
 
@@ -76,16 +76,15 @@
 
 ```text
 .
-├── common/              跨服务公共能力（响应、异常、分页、存储、国密等）
-├── deploy/sql/          初始化库表（含种子账号）与补丁
-├── docs/apis/           HTTP API 契约说明
+├── dev-common/          跨服务公共能力（响应、异常、分页、存储、国密等）
+├── deploy/sql/          最终初始化 DDL（含种子账号）
 ├── scripts/             e2e / 冒烟脚本
 ├── web/
 │   ├── admin/           管理端
 │   └── portal/          门户端（公开站点 + 个人中心）
-└── service/
-    ├── system/          账号、权限、字典、配置、审计、文件
-    ├── portal/          门户后端（注册、登录、资料、改密）
+└── dev-service/
+    ├── dev-system/      账号、权限、字典、配置、审计、文件
+    ├── dev-portal/      门户后端（注册、登录、资料、改密）
     └── demoservice/     扩服务时的最小样例
 ```
 
@@ -120,7 +119,7 @@ make portal-web-dev    # 门户前端 :8082
 
 全量接口回归：`bash scripts/e2e_all.sh`（需已启动 system / portal + MySQL / Redis）。
 
-主配置：[`service/system/src/main/resources/application.yml`](service/system/src/main/resources/application.yml)；运营存储等配置在 `sys_config`，可热更新。
+主配置：[`dev-service/dev-system/src/main/resources/application.yml`](dev-service/dev-system/src/main/resources/application.yml)；运营存储等配置在 `sys_config`，可热更新。
 
 ## License
 

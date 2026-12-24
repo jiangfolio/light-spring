@@ -40,7 +40,7 @@ for it in items:
 clear_portal_rl() {
   while IFS= read -r k; do
     [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null || true
-  done < <(redis_cli --scan --pattern 'portal:rl:*' 2>/dev/null || true)
+  done < <(redis_cli --scan --pattern 'app:portal:rl:*' 2>/dev/null || true)
 }
 
 # 仅向 stdout 打印 login JSON（断言放调用方，避免 OK 日志污染捕获）
@@ -49,7 +49,7 @@ login_portal() {
   local CAP CID CCODE CPWD LOGIN
   CAP="$(curl -sS "$POR/auth/captcha")"
   CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-  CCODE="$(redis_cli GET "portal:captcha:$CID" | tr -d '\r')"
+  CCODE="$(redis_cli GET "app:portal:captcha:$CID" | tr -d '\r')"
   [[ -n "$CCODE" && "$CCODE" != "(nil)" ]] || { echo "FAIL portal captcha redis miss $CID" >&2; exit 1; }
   CPWD="$(enc "$pass")"
   LOGIN="$(curl -sS -X POST "$POR/auth/login" -H 'Content-Type: application/json' \
@@ -133,7 +133,7 @@ clear_portal_rl
 CAP="$(curl -sS "$POR/auth/captcha")"
 assert_ok portal_reg_captcha "$CAP"
 CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-CCODE="$(redis_cli GET "portal:captcha:$CID" | tr -d '\r')"
+CCODE="$(redis_cli GET "app:portal:captcha:$CID" | tr -d '\r')"
 [[ -n "$CCODE" && "$CCODE" != "(nil)" ]] || { echo "FAIL portal reg captcha redis miss $CID" >&2; exit 1; }
 CPWD="$(enc "$PU_PASS")"
 REG="$(curl -sS -X POST "$POR/auth/register" -H 'Content-Type: application/json' \
@@ -271,7 +271,7 @@ expect_code portal_forgot_empty 400 "$(curl -sS -X POST -H 'Content-Type: applic
   "$POR/auth/password/forgot/send/code" -d '{}')"
 FCAP="$(curl -sS "$POR/auth/captcha")"
 FCID="$(printf '%s' "$FCAP" | json_get "['data']['captcha_id']")"
-FCCODE="$(redis_cli GET "portal:captcha:$FCID" | tr -d '\r')"
+FCCODE="$(redis_cli GET "app:portal:captcha:$FCID" | tr -d '\r')"
 assert_ok portal_forgot_unknown "$(curl -sS -X POST -H 'Content-Type: application/json' \
   "$POR/auth/password/forgot/send/code" \
   -d "{\"email\":\"nobody_${TS}@example.invalid\",\"captcha_id\":\"$FCID\",\"captcha_code\":\"$FCCODE\"}")"

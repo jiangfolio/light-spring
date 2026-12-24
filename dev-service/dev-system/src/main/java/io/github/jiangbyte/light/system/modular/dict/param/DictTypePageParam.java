@@ -1,0 +1,23 @@
+package io.github.jiangbyte.light.system.modular.dict.param;
+
+import jakarta.validation.constraints.NotBlank;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import lombok.Data;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/**
+ * 字典类型分页查询。
+ */
+@Data
+@Schema(description = "字典类型分页查询")
+public class DictTypePageParam {
+    @Schema(description = "dictCode")
+    private String dictCode;
+    @Schema(description = "label")
+    private String label;
+    @Schema(description = "状态；JSON 为数字字符串")
+    private Integer status;
+}

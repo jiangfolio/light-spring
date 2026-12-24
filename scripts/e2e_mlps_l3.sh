@@ -21,15 +21,15 @@ login_sys() {
   local CAP CID CCODE CPWD LOGIN
   CAP="$(curl -sS "$SYS/auth/captcha")"
   CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-  CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
+  CCODE="$(redis_cli GET "app:admin:captcha:$CID" | tr -d '\r')"
   CPWD="$(enc "$p")"
   LOGIN="$(curl -sS -X POST "$SYS/auth/login" -H 'Content-Type: application/json' \
     -d "{\"login_type\":\"password\",\"username\":\"$u\",\"password\":\"$CPWD\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"
   printf '%s' "$LOGIN"
 }
 
-redis_cli --scan --pattern 'admin:rl:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
-redis_cli --scan --pattern 'light:otp:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
+redis_cli --scan --pattern 'app:admin:rl:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
+redis_cli --scan --pattern 'app:admin:otp:*' | while read -r k; do [[ -n "$k" ]] && redis_cli DEL "$k" >/dev/null; done || true
 
 echo "== 0. ensure email + patches =="
 mysql_cli light_spring -e "UPDATE sys_user SET email='$EMAIL' WHERE username='$USER';" >/dev/null
@@ -43,7 +43,7 @@ AUTH=(-H "Authorization: $TOK" -H 'Content-Type: application/json')
 echo "== 2. email otp login =="
 CAP="$(curl -sS "$SYS/auth/captcha")"
 CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
+CCODE="$(redis_cli GET "app:admin:captcha:$CID" | tr -d '\r')"
 SEND="$(curl -sS -X POST "$SYS/auth/email/send/code" -H 'Content-Type: application/json' \
   -d "{\"email\":\"$EMAIL\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\",\"channel\":\"email\"}")"
 SEND_CODE="$(printf '%s' "$SEND" | code_of)"
@@ -53,21 +53,21 @@ if [[ "$SEND_CODE" != "200" && "$SEND_CODE" != "429" ]]; then
   exit 1
 fi
 echo "OK   send_login_code ($SEND_CODE)"
-OTP="$(redis_cli GET "light:otp:code:login:$EMAIL" | tr -d '\r')"
+OTP="$(redis_cli GET "app:admin:otp:code:login:$EMAIL" | tr -d '\r')"
 [[ -n "$OTP" ]] || { echo "FAIL empty otp"; exit 1; }
 # OTP 登录同样要求图形验证码（防撞库/刷票）
 CAP="$(curl -sS "$SYS/auth/captcha")"
 CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
+CCODE="$(redis_cli GET "app:admin:captcha:$CID" | tr -d '\r')"
 EMAIL_LOGIN="$(curl -sS -X POST "$SYS/auth/login" -H 'Content-Type: application/json' \
   -d "{\"login_type\":\"email_otp\",\"email\":\"$EMAIL\",\"otp_code\":\"$OTP\",\"channel\":\"email\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\"}")"
 assert_ok email_login "$EMAIL_LOGIN"
 
 echo "== 3. forgot password send link (no reset to keep demo password) =="
-redis_cli DEL "light:otp:sendat:login:$EMAIL" >/dev/null || true
+redis_cli DEL "app:admin:otp:sendat:login:$EMAIL" >/dev/null || true
 CAP="$(curl -sS "$SYS/auth/captcha")"
 CID="$(printf '%s' "$CAP" | json_get "['data']['captcha_id']")"
-CCODE="$(redis_cli GET "admin:captcha:$CID" | tr -d '\r')"
+CCODE="$(redis_cli GET "app:admin:captcha:$CID" | tr -d '\r')"
 FSEND="$(curl -sS -X POST "$SYS/auth/password/forgot/send/code" -H 'Content-Type: application/json' \
   -d "{\"email\":\"$EMAIL\",\"captcha_id\":\"$CID\",\"captcha_code\":\"$CCODE\",\"channel\":\"email\"}")"
 FSEND_CODE="$(printf '%s' "$FSEND" | code_of)"
@@ -76,8 +76,8 @@ if [[ "$FSEND_CODE" != "200" && "$FSEND_CODE" != "429" ]]; then
   exit 1
 fi
 echo "OK   forgot_send ($FSEND_CODE)"
-# spring：light:pwdreset:{token}=userId；发信成功即视为链路可用
-RESET_KEYS="$(redis_cli --scan --pattern 'light:pwdreset:*' | head -5)"
+# spring：app:admin:otp:reset_password:email:token:{token}=email；发信成功即视为链路可用
+RESET_KEYS="$(redis_cli --scan --pattern 'app:admin:otp:reset_password:email:token:*' | head -5)"
 [[ -n "$RESET_KEYS" || "$FSEND_CODE" == "200" || "$FSEND_CODE" == "429" ]] || { echo "FAIL empty reset token"; exit 1; }
 echo "OK   forgot_token_present"
 

@@ -13,13 +13,13 @@ build:
 	$(MVN) -DskipTests package
 
 run-system:
-	$(MVN) -pl service/system -am spring-boot:run
+	$(MVN) -pl dev-service/dev-system -am spring-boot:run
 
 run-portal:
-	$(MVN) -pl service/portal -am spring-boot:run
+	$(MVN) -pl dev-service/dev-portal -am spring-boot:run
 
 run-demo:
-	$(MVN) -pl service/demoservice -am spring-boot:run
+	$(MVN) -pl dev-service/demoservice -am spring-boot:run
 
 init-sql:
 	docker exec -i $(MYSQL_CONTAINER) mysql -uroot -pinfra123! < deploy/sql/light_spring_init_auto_increment.sql
