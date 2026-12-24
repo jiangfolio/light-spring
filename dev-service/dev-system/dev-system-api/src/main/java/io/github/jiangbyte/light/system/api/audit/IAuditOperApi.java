@@ -1,6 +1,5 @@
 package io.github.jiangbyte.light.system.api.audit;
 
-import io.github.jiangbyte.light.system.api.audit.param.AuditOperExportParam;
 import io.github.jiangbyte.light.system.api.audit.result.AuditOperResult;
 import io.github.jiangbyte.light.system.api.audit.param.AuditOperPageParam;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -22,5 +21,12 @@ public interface IAuditOperApi {
     /**
      * 审计-操作日志导出（CSV 流，需二次确认票据）。
      */
-    void export(AuditOperExportParam query, HttpServletResponse response) throws IOException;
+    void export(
+            String username,
+            String module,
+            String result,
+            String createdFrom,
+            String createdTo,
+            HttpServletResponse response)
+            throws IOException;
 }
